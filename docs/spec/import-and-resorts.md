@@ -59,6 +59,8 @@ The staged copy and the preview JPEG of the current pick are tracked together (`
 | Batch stop | Preserve completed items, stop further iterations, return summary |
 | Cloud-only picker content | Current picker may download using `shouldDownloadFromNetwork: true`; no per-attempt preference gate |
 
+`scripts/tests/importService.test.cjs` runs `importVideo` against the shipped video and tag repositories on SQLite with a recording fake file system. It covers the thumbnail, copy, insert and tag-write failure rows above, the poster fallback to the staged source, the storage mode, and that the poster and managed movie are protected from orphan cleanup before they are written and released afterwards. Real file-system and thumbnail behaviour on iOS is outside that test.
+
 ## Known architecture debt and planned change
 
 `video-import.tsx` owns substantial orchestration despite the project's preferred thin-route architecture (Issue #80). The target controlled media acquisition under Issue #86 would replace the picker/materialization path, but **no new PhotoKit picker, verified transfer queue, or consumer preference screen is wired** at this baseline. Treat `src/types/media.ts` and `modules/snowlog-media` as forward-compatible groundwork, not a reason to describe the current UI as Wi-Fi-only or copy-by-default.

@@ -275,6 +275,9 @@ function createRepositoryHarness(entryPoints, options = {}) {
 
     return {
         load: (relativePath) => require(path.join(outDir, relativePath)),
+        // Where the emit lives, for a test that adds its own module next to the
+        // compiled repositories (importService.test.cjs).
+        outDir,
         sqlite,
         queries,
         resetQueries: () => {
