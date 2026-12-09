@@ -49,7 +49,8 @@ These gates are necessary but insufficient for native media, SQLite live-driver 
 | `.maestro/02_import.yaml` | Single video through system Photos picker; asserts the GPS resort suggestion; Save, Home, Dashboard and Calendar. The first-frame preview sits inside the pick button's accessibility element, so it is checked on `12_selected.png` rather than asserted |
 | `.maestro/03_detail_and_search.yaml` | Detail title and memo typed, screen left at once, reopened: both saved. Search `a_x` (no result), `a_r` and `100%` (result) |
 | `.maestro/04_resort_input.yaml` | Detail resort field: an exact master name is saved on blur; clearing the text removes the resort |
-| `.maestro/05_techniques.yaml` | Delete a default technique, add one (appended last), restart the app: the deletion persists |
+| `.maestro/05_techniques.yaml` | Delete a default technique; type a new one and tap Add with the keyboard up (appended last); restart the app: the deletion persists |
+| `.maestro/06_tags.yaml` | Type a custom tag and tap Add with the keyboard up; restart the app: the tag persists |
 | Uploaded artifact | Screenshots, Maestro debug/hierarchy, app log, and observed Photos test-asset metadata |
 
 Always **inspect the uploaded screenshots**, not just the green status: visual regressions can coexist with a passing tap script. Flows 03–05 reuse the video imported by 02 and run in file-name order. The sample movies are rebuilt by `scripts/make_maestro_media.sh`, which writes the capture date and location as iPhone-style `moov/meta` keys (`scripts/write_quicktime_metadata.py`); Photos ignores the keys that ffmpeg's `use_metadata_tags` writes into `moov/udta/meta` (Issue #98). Simulator success does not verify iCloud downloads, limited-selection permission changes, actual mobile data or backup restore. These require a physical device.

@@ -27,6 +27,10 @@ Resort favorites are string names with a uniqueness constraint. They support sug
 
 Tag types are `technique`, `skier` and `custom`. The tag management screen is focused on user-defined custom tags. `tagRepository.deleteCustomTag` verifies type **before** deleting any links, then deletes `video_tags` links and the tag in a synchronous transaction. Removing a custom tag therefore removes that association from every video; it is not merely a UI hide operation.
 
+### Add rows above the keyboard
+
+The Techniques and Tags screens keep their add row (text field and Add button) at the bottom of the screen. On iOS, while the keyboard is up, the row sits directly above it, so the typed text is readable and Add can be tapped. `useKeyboardBottomInset` measures the screen's container in window coordinates on each keyboard frame change and pads it by the part the keyboard covers. It does not derive the overlap from the header height: `KeyboardAvoidingView` only knows its frame relative to its parent and needs the header height supplied as an offset, which left the row behind the iOS 26 keyboard (Issue #99). Other platforms leave the layout unchanged.
+
 ## Duplicate-candidate inspection
 
 `duplicateDetectionService.detectDuplicateCandidates` analyzes candidate videos using length difference, capture-time proximity, normalized filename similarity and resort-name equality. Filename normalization removes common suffixes and preserves Unicode letters/numbers. Common generic names (`video`, `movie`, `fullsizerender`) provide no filename-match evidence.
