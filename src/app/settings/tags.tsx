@@ -2,8 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
     Alert,
     FlatList,
-    KeyboardAvoidingView,
-    Platform,
     StyleSheet,
     Text,
     TextInput,
@@ -17,6 +15,7 @@ import {
     getOrCreateTag,
 } from "@/database/repositories/tagRepository";
 import { Colors } from "@/constants/colors";
+import { useKeyboardBottomInset } from "@/hooks/useKeyboardBottomInset";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { Tag } from "@/types";
 
@@ -26,6 +25,7 @@ import type { Tag } from "@/types";
  */
 export default function TagsSettingsScreen() {
     const { t } = useTranslation();
+    const keyboard = useKeyboardBottomInset();
     const [customTags, setCustomTags] = useState<Tag[]>([]);
     const [input, setInput] = useState("");
 
@@ -77,9 +77,9 @@ export default function TagsSettingsScreen() {
     );
 
     return (
-        <KeyboardAvoidingView
-            style={styles.container}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
+        <View
+            ref={keyboard.ref}
+            style={[styles.container, { paddingBottom: keyboard.inset }]}
         >
             <FlatList
                 data={customTags}
@@ -127,7 +127,7 @@ export default function TagsSettingsScreen() {
                     <Text style={styles.addButtonText}>{t("common.add")}</Text>
                 </TouchableOpacity>
             </View>
-        </KeyboardAvoidingView>
+        </View>
     );
 }
 

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
     Alert,
-    KeyboardAvoidingView,
     Platform,
     StyleSheet,
     Text,
@@ -10,7 +9,6 @@ import {
     View,
     type ViewStyle,
 } from "react-native";
-import { useHeaderHeight } from "@react-navigation/elements";
 import DraggableFlatList, { type RenderItemParams } from "react-native-draggable-flatlist";
 
 import {
@@ -20,6 +18,7 @@ import {
     reorderTechniqueOptions,
 } from "@/database/repositories/techniqueOptionRepository";
 import { Colors } from "@/constants/colors";
+import { useKeyboardBottomInset } from "@/hooks/useKeyboardBottomInset";
 import type { TechniqueOptionSelect } from "@/database/schema";
 import { useTranslation } from "@/i18n/useTranslation";
 
@@ -39,7 +38,7 @@ const WEB_DRAG_HANDLE_STYLE =
  */
 export default function TechniquesSettingsScreen() {
     const { t } = useTranslation();
-    const headerHeight = useHeaderHeight();
+    const keyboard = useKeyboardBottomInset();
     const [options, setOptions] = useState<TechniqueOptionSelect[]>([]);
     const [input, setInput] = useState("");
 
@@ -123,10 +122,9 @@ export default function TechniquesSettingsScreen() {
     );
 
     return (
-        <KeyboardAvoidingView
-            style={styles.container}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-            keyboardVerticalOffset={headerHeight}
+        <View
+            ref={keyboard.ref}
+            style={[styles.container, { paddingBottom: keyboard.inset }]}
         >
             <DraggableFlatList
                 data={options}
@@ -162,7 +160,7 @@ export default function TechniquesSettingsScreen() {
                     <Text style={styles.addButtonText}>{t("common.add")}</Text>
                 </TouchableOpacity>
             </View>
-        </KeyboardAvoidingView>
+        </View>
     );
 }
 

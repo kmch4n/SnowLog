@@ -9,7 +9,7 @@ Entries are short navigation descriptions, not invented call-graph or product-av
 
 ## Coverage and repository boundaries
 
-The tracked baseline contains **145 application TS/TSX/JS source files under `src/`** (including the Web mock), **10 native Swift source/test files**, **16 Astro site source files**, **30 Remotion source/test files**, and **7 root helper scripts**. The Node test directory holds **47 direct test files plus one shared helper**. Static assets, data files, schema SQL snapshots, dependency locks and historical docs are outside this source-file inventory, but remain part of the repository.
+The tracked baseline contains **146 application TS/TSX/JS source files under `src/`** (including the Web mock), **10 native Swift source/test files**, **16 Astro site source files**, **30 Remotion source/test files**, and **7 root helper scripts**. The Node test directory holds **47 direct test files plus one shared helper**. Static assets, data files, schema SQL snapshots, dependency locks and historical docs are outside this source-file inventory, but remain part of the repository.
 
 The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the reviewed baseline). The schema migration history lives in `drizzle/`; only the editable schema in `src/database/schema.ts` should be authored by hand. Native packaging metadata is in `modules/snowlog-media/expo-module.config.json` and the CocoaPods specs. See [Data model](data-model.md) before changing migrations.
 
@@ -81,6 +81,7 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | `src/hooks/useCalendarEnhanced.ts` | Calendar month/week state, day info and data refresh. |
 | `src/hooks/useDashboard.ts` | Season selection, stats fetch and recent video enrichment. |
 | `src/hooks/useDiaryEntry.ts` | Read, upsert and delete one diary by local date key. |
+| `src/hooks/useKeyboardBottomInset.ts` | iOS keyboard overlap of a view, measured in window coordinates, as bottom padding. |
 | `src/hooks/usePlaybackSource.ts` | Resolve reference/copy movie URI and availability/permission state. |
 | `src/hooks/useSelectionMode.ts` | Selected-video set and transition into/out of bulk selection. |
 | `src/hooks/useSkiResortSuggestions.ts` | Suggestions from date context, recents and stored resorts. |
