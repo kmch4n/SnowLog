@@ -41,7 +41,7 @@ The staged copy and the preview JPEG of the current pick are tracked together (`
 - A **suggestion** is not a proven visit. Resort proximity can be ambiguous. The single importer shows selectable candidates; the batch uses nearest-resort candidates followed by confirmation.
 - `SkiResortSearch` also supports saved favorites, search results, recent resorts and same-day suggestions. Manual changes replace the GPS-suggested choice and should not unexpectedly trigger the GPS same-day prompt.
 - Newly assigned resort names are strings in `videos.ski_resort_name`, not foreign keys. A curated catalog name is an autocomplete aid; historical values should remain readable if the catalog changes.
-- Simulator media inserted with `simctl addmedia` has not reliably preserved embedded movie GPS in this project's verification. GPS behavior requires a real-device check.
+- The simulator flow `.maestro/02_import.yaml` asserts the single-import GPS resort suggestion. Its sample movies keep their location in Photos only because `scripts/make_maestro_media.sh` writes it as iPhone-style `moov/meta` keys; Photos drops a location that ffmpeg's `use_metadata_tags` writes into `moov/udta/meta` (Issue #98). Footage from a real camera, iCloud-only movies and the batch GPS confirmation still require a real-device check.
 
 ## Failure and ownership matrix
 

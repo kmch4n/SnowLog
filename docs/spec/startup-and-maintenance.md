@@ -84,7 +84,7 @@ After the app is interactive, `cleanupOrphanedFiles` can reclaim unreferenced JP
 
 ## Optional App Store update lookup
 
-`updateCheckService.getOptionalUpdateInfo` fetches Apple's `https://itunes.apple.com/lookup?id=6761445679&country=jp` API with a **five-second** abort timeout. It compares the App Store version to `Constants.expoConfig.version`. If remote is newer and not dismissed in `dismissed_update_prompt_version`, the app shows a nonmandatory alert: postpone, or open the App Store URL. A dismissal applies to that exact reported version, not all future versions. Offline/API/parse failures do not block normal startup.
+`updateCheckService.getOptionalUpdateInfo` fetches Apple's `https://itunes.apple.com/lookup?id=6761445679&country=jp` API with a **five-second** abort timeout. It compares the App Store version to `Constants.expoConfig.version`. If remote is newer and not dismissed in `dismissed_update_prompt_version`, the app shows a nonmandatory alert: postpone, or open the App Store URL. **Either** button records that exact reported version in `dismissed_update_prompt_version`, so opening the App Store without updating also silences the prompt for that version; a later, newer version prompts again. Offline/API/parse failures do not block normal startup.
 
 This is a real external network request; SnowLog's lack of a personal backend does not mean there are no network requests whatsoever.
 

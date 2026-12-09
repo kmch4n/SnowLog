@@ -1,6 +1,6 @@
 # Source Module Catalog
 
-> **Baseline:** `848264a`, reviewed 2026-11-21
+> **Baseline:** `c96517d`, reviewed 2026-12-09
 > **Status:** Repository source index, not a second functional specification
 
 This index enumerates the source-level implementation ownership across the Expo application, Swift media groundwork, Astro website, Remotion film and root utilities. It complements [Architecture](architecture.md), [Feature traceability](traceability.md), and [Verification](verification-and-release.md): those chapters define **behavior and invariants**, while this catalog answers **where to inspect a specific concern**.
@@ -9,7 +9,7 @@ Entries are short navigation descriptions, not invented call-graph or product-av
 
 ## Coverage and repository boundaries
 
-The tracked baseline contains **144 application TS/TSX/JS source files under `src/`** (including the Web mock), **10 native Swift source/test files**, **16 Astro site source files**, **30 Remotion source/test files**, and **5 root helper scripts**. The Node test directory holds **45 direct test files plus one shared helper**. Static assets, data files, schema SQL snapshots, dependency locks and historical docs are outside this source-file inventory, but remain part of the repository.
+The tracked baseline contains **145 application TS/TSX/JS source files under `src/`** (including the Web mock), **10 native Swift source/test files**, **16 Astro site source files**, **30 Remotion source/test files**, and **7 root helper scripts**. The Node test directory holds **47 direct test files plus one shared helper**. Static assets, data files, schema SQL snapshots, dependency locks and historical docs are outside this source-file inventory, but remain part of the repository.
 
 The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the reviewed baseline). The schema migration history lives in `drizzle/`; only the editable schema in `src/database/schema.ts` should be authored by hand. Native packaging metadata is in `modules/snowlog-media/expo-module.config.json` and the CocoaPods specs. See [Data model](data-model.md) before changing migrations.
 

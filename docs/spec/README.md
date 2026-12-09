@@ -1,7 +1,7 @@
 # SnowLog — Implementation Specification
 
 > **Status:** Current-implementation reference
-> **Baseline:** `main` at `848264a` (reviewed 2026-11-21)
+> **Baseline:** `main` at `c96517d` (reviewed 2026-12-09)
 > **Language:** English
 > **Scope:** iOS app, browser preview, native media groundwork, and companion website/video
 
