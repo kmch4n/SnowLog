@@ -131,6 +131,9 @@ export default function TechniquesSettingsScreen() {
                 keyExtractor={(item) => String(item.id)}
                 renderItem={renderItem}
                 onDragEnd={handleDragEnd}
+                // The list's own wrapper does not shrink by default; without this
+                // the keyboard padding pushes the add row off screen instead (#99).
+                containerStyle={styles.listContainer}
                 {...WEB_LIST_GESTURE_PROPS}
                 ListEmptyComponent={
                     <Text style={styles.empty}>{t("settings.techniques.emptyWithHint")}</Text>
@@ -168,6 +171,9 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: Colors.glacierWhite,
+    },
+    listContainer: {
+        flex: 1,
     },
     list: {
         padding: 16,
