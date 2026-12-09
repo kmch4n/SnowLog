@@ -154,7 +154,7 @@ export const diaryEntries = sqliteTable("diary_entries", {
     dateKey: text("date_key").notNull().unique(),          // "YYYY-MM-DD"
     skiResortName: text("ski_resort_name"),
     weather: text("weather"),                              // "sunny" | "cloudy" | etc.
-    snowCondition: text("snow_condition"),                  // "powder" | "packed" | etc.
+    snowCondition: text("snow_condition"),                  // JSON array of codes, e.g. '["powder","packed"]'; legacy rows hold one bare code
     impressions: text("impressions").notNull().default(""),
     temperature: int("temperature"),                        // Celsius
     companions: text("companions"),                         // free text
