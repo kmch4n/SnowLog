@@ -9,7 +9,7 @@ Entries are short navigation descriptions, not invented call-graph or product-av
 
 ## Coverage and repository boundaries
 
-The tracked baseline contains **146 application TS/TSX/JS source files under `src/`** (including the Web mock), **10 native Swift source/test files**, **16 Astro site source files**, **30 Remotion source/test files**, and **9 root helper scripts**. The Node test directory holds **48 direct test files plus one shared helper**. Static assets, data files, schema SQL snapshots, dependency locks and historical docs are outside this source-file inventory, but remain part of the repository.
+The tracked baseline contains **146 application TS/TSX/JS source files under `src/`** (including the Web mock), **10 native Swift source/test files**, **16 Astro site source files**, **30 Remotion source/test files**, and **9 root helper scripts**. The Node test directory holds **51 direct test files plus one shared helper**. Static assets, data files, schema SQL snapshots, dependency locks and historical docs are outside this source-file inventory, but remain part of the repository.
 
 The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the reviewed baseline). The schema migration history lives in `drizzle/`; only the editable schema in `src/database/schema.ts` should be authored by hand. Native packaging metadata is in `modules/snowlog-media/expo-module.config.json` and the CocoaPods specs. See [Data model](data-model.md) before changing migrations.
 
@@ -281,14 +281,14 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 
 ## Node test suite
 
-The root test runner discovers **48** top-level `scripts/tests/*.test.cjs` files. The additional helper `scripts/tests/helpers/repositoryHarness.cjs` implements reusable SQLite harness infrastructure rather than an independent test entrypoint. The suite is organized by file, not by one universal mock model.
+The root test runner discovers **51** top-level `scripts/tests/*.test.cjs` files. The additional helper `scripts/tests/helpers/repositoryHarness.cjs` implements reusable SQLite harness infrastructure rather than an independent test entrypoint. The suite is organized by file, not by one universal mock model.
 
 | Test area | Files and representative assertions |
 | --- | --- |
-| Persistence and migrations | `appPreferenceRepository.test.cjs`, `deleteCustomTag.test.cjs`, `tagRepository.test.cjs`, `syncTransactions.test.cjs`, `migrationForeignKeys.test.cjs`, `repositoryHarnessDriver.test.cjs`, `repositoryHarnessMigrations.test.cjs` |
-| Video storage, import and deletion | `assetId.test.cjs`, `assetLookup.test.cjs`, `bulkImportProgressUtils.test.cjs`, `managedVideoPath.test.cjs`, `thumbnailPath.test.cjs`, `videoDeletionOrder.test.cjs`, `orphanCleanupRun.test.cjs`, `videoStorageBackfill.test.cjs`, `videoStorageMigration.test.cjs`, `videoStorageMode.test.cjs` |
+| Persistence and migrations | `appPreferenceRepository.test.cjs`, `deleteCustomTag.test.cjs`, `diaryEntryRepository.test.cjs` (also favorite resorts), `tagRepository.test.cjs`, `syncTransactions.test.cjs`, `migrationForeignKeys.test.cjs`, `repositoryHarnessDriver.test.cjs`, `repositoryHarnessMigrations.test.cjs` |
+| Video storage, import and deletion | `importService.test.cjs` (import row, files and failure cleanup on real SQLite), `assetId.test.cjs`, `assetLookup.test.cjs`, `bulkImportProgressUtils.test.cjs`, `managedVideoPath.test.cjs`, `thumbnailPath.test.cjs`, `videoDeletionOrder.test.cjs`, `orphanCleanupRun.test.cjs`, `videoStorageBackfill.test.cjs`, `videoStorageMigration.test.cjs`, `videoStorageMode.test.cjs` |
 | Transfer/network groundwork | `mediaMutationCoordinator.test.cjs`, `mediaPolicy.test.cjs`, `mediaPolicyService.test.cjs`, `snowlogMediaContract.test.cjs`, `videoTransferJob.test.cjs`, `videoTransferJobRepository.test.cjs`, `videoTransferRecovery.test.cjs`, `videoTransferRunner.test.cjs`, `photosErrors.test.cjs`, `playbackSource.test.cjs` |
-| User features and dates | `calendarUtils.test.cjs`, `dashboardStats.test.cjs`, `dateUtils.test.cjs`, `debouncedTask.test.cjs`, `duplicateDetectionService.test.cjs`, `geoUtils.test.cjs`, `homeSwipeDelete.test.cjs`, `parseTechniques.test.cjs`, `techniqueSeeding.test.cjs`, `videoDetailKeyboardAccessory.test.cjs`, `videoListEquality.test.cjs`, `videoSearch.test.cjs`, `versionUtils.test.cjs` |
+| User features and dates | `calendarUtils.test.cjs`, `dashboardStats.test.cjs`, `dateUtils.test.cjs`, `debouncedTask.test.cjs`, `duplicateDetectionService.test.cjs`, `geoUtils.test.cjs`, `homeSwipeDelete.test.cjs`, `parseTechniques.test.cjs`, `searchRouteParams.test.cjs`, `techniqueSeeding.test.cjs`, `videoDetailKeyboardAccessory.test.cjs`, `videoListEquality.test.cjs`, `videoSearch.test.cjs`, `versionUtils.test.cjs` |
 | Web and localization | `i18nKeys.test.cjs`, `i18nPlural.test.cjs`, `webAlertQueue.test.cjs`, `webEmptyModules.test.cjs`, `webShimParity.test.cjs` |
 | Verification tooling | `maestroSuite.test.cjs` (simulator flow selection and run report) |
 

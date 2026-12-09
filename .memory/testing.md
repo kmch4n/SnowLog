@@ -13,7 +13,7 @@ npm test            # node --test "scripts/tests/*.test.cjs"
 npm run test:web    # Web をビルドし、headless Chrome で全ルートを描画して確かめる
 ```
 
-`scripts/tests/` に `node:test` ベースのテストが 48 ファイル・374 ケースある（2026-12-09 時点）。Swift の `SnowLogMediaCore` には別に XCTest が 26 ケースあり、EAS の `ios-test` プロファイルで走る（下の節）。
+`scripts/tests/` に `node:test` ベースのテストが 51 ファイル・397 ケースある（2026-12-10 時点）。Swift の `SnowLogMediaCore` には別に XCTest が 26 ケースあり、EAS の `ios-test` プロファイルで走る（下の節）。
 `scripts/tests/helpers/` はテストではなく共有ハーネス（後述）。ファイル一覧はここに書かない（書くと腐る）。
 
 - `npm test` は 2026-10-26 に追加した。それまで `test` script が無く、テストの存在に気づきにくかった。
@@ -163,6 +163,9 @@ Issue [#38](https://github.com/kmch4n/SnowLog/issues/38)（closed）は「テス
 | **エイリアス**の型 import | `calendarUtils.ts`（`@/types`） | **TS2307 で失敗** | 一時 tsconfig が必要 |
 | エイリアスの**値** import | `geoUtils.ts`（`@/constants/skiResorts.json`） | **失敗** | tsconfig + ランタイムフックが必要 |
 
+- **エイリアスの import が型だけなら `ts.transpileModule` で 1 ファイルだけ変換してもよい**（2026-12-10、
+  `searchRouteParams.test.cjs`）。型チェックをしないので `import type` は消え、一時 tsconfig が要らない。
+  型の正しさは CI の `tsc --noEmit` が見る。値の import が残るモジュールには使えない。
 - 型 import でも**エイリアスなら素の tsc は解決できない**（`paths` が無いため）。`import type` だから安全、ではない。
 - 相対 import があると rootDir が `src/` に繰り上がり、emit が `out/utils/*.js` に**ネスト**する。
   require パスを間違えやすい（既存の `videoListEquality.test.cjs` も `outDir/utils/...` を見ている）。
@@ -276,6 +279,27 @@ proxy のコールバックが全クエリを記録するので、**往復回数
   `<out>/` 直下へ emit される。同じレシピで置き場所が変わる。
 - **`statement.setReturnArrays(true)` が要る。** sqlite-proxy は行を**位置配列**で受け取る。
   `Object.values()` で代用すると同名カラムが黙って潰れる。join では容易に起きる。
+
+### サービスを実 SQLite のリポジトリと組み合わせる（2026-12-10、`importService.test.cjs`）
+
+`importService.ts` は harness に入れられない。依存するファイル系サービスが `@/` エイリアスと Expo のネイティブ
+モジュールを持ち込み、tsc が TS2307 で落ちるため。やり方:
+
+1. harness で使うリポジトリと純粋な util（`videoRepository`・`tagRepository`・`dateUtils` など）をコンパイルする
+2. `importService.ts` だけを `ts.transpileModule` で `<harness.outDir>/services/` に置く。相対 import の
+   リポジトリと util は本物の emit に解決される（`harness.outDir` はこのために公開した）
+3. 残り（`expo-crypto`・`../i18n`・ファイル系サービス）は `Module._load` で記録つきの偽物に差し替える
+
+これで「失敗したら行・タグ・管理コピー・サムネイルが残らない」を実際の行で確かめられる。タグの書き込み失敗は、
+存在しないタグ ID の外部キー違反で起こせる（動画の行が入った後に落ちるので、行の後始末まで試せる）。
+12 通りの変異（後始末の削除、保存方式の固定、保護の解放忘れ、フォールバックの削除など）をすべて捕まえた。
+
+### 日記の upsert は列の一覧を実行時に読む（2026-12-10）
+
+`upsertDiaryEntry` は ON CONFLICT で更新する列を手で並べている。列を足して一覧を伸ばし忘れると、初回は保存され
+編集は黙って捨てられる。`diaryEntryRepository.test.cjs` は `PRAGMA table_info` から列を読んで値を作るので、
+その時点で落ちる。なお **drizzle は `undefined` の値を set から外す**ので、省いた項目は前の値のまま残る。
+アプリは `DiaryEditModal` が毎回全項目を渡し、消すときは `null` を送っている。
 
 ### 原子性が未検証のトランザクション
 
