@@ -1,5 +1,6 @@
-# The automated gates. They run in seconds and need no native build; EAS builds
-# and the iOS device walk-through stay manual (see docs/spec/verification-and-release.md).
+# The fast automated gates. They run in minutes and need no native build. App changes
+# also get the iOS simulator smoke suite (ios-simulator.yml); EAS builds and checks
+# only a physical device can make stay manual (see docs/spec/verification-and-release.md).
 name: CI
 
 on:
