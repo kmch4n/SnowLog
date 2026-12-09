@@ -153,6 +153,7 @@ export default function TechniquesSettingsScreen() {
                     onSubmitEditing={handleAdd}
                 />
                 <TouchableOpacity
+                    testID="technique-add-button"
                     style={[styles.addButton, !input.trim() && styles.addButtonDisabled]}
                     onPress={handleAdd}
                     disabled={!input.trim()}

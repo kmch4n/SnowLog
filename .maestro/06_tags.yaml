@@ -1,0 +1,45 @@
+# A custom tag is added with the keyboard up and is still there after the app
+# restarts.
+appId: com.kmch4n.snowlog
+name: Custom tag added above the keyboard
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-import-button"
+    timeout: 60000
+- tapOn: "設定"
+# The row reads "タグ, 動画に付けるタグを管理します, 詳細を表示".
+- tapOn: "タグ,.*"
+- extendedWaitUntil:
+    visible:
+      id: "tag-add-input"
+    timeout: 20000
+- tapOn:
+    id: "tag-add-input"
+- inputText: "Test tag"
+- waitForAnimationToEnd
+- takeScreenshot: 50_tag_typed
+# Tap 「追加」 with the keyboard still up. If the keyboard covers the add row
+# (#99), the tap lands on a key and no tag row appears.
+- tapOn:
+    id: "tag-add-button"
+- extendedWaitUntil:
+    visible:
+      id: "tag-delete-Test tag"
+    timeout: 10000
+- takeScreenshot: 51_tag_added
+
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-import-button"
+    timeout: 60000
+- tapOn: "設定"
+- tapOn: "タグ,.*"
+- extendedWaitUntil:
+    visible:
+      id: "tag-delete-Test tag"
+    timeout: 20000
+- takeScreenshot: 52_tag_after_restart

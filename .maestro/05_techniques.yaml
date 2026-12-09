@@ -31,17 +31,23 @@ name: Technique defaults stay deleted
 - tapOn:
     id: "technique-add-input"
 - inputText: "Test run"
-# Submit from the keyboard: with the keyboard up, the add row sits behind it
-# on iOS 26 and 「追加」 cannot be tapped (#99).
-- pressKey: Enter
+- waitForAnimationToEnd
+- takeScreenshot: 41_technique_typed
+# Tap 「追加」 with the keyboard still up. The add row must sit above the
+# keyboard (#99); if the keyboard covers it, the tap lands on a key instead
+# and the row below never appears. The field still holds the typed text then,
+# so check the new row's delete button rather than the text.
+- tapOn:
+    id: "technique-add-button"
 - waitForAnimationToEnd
 - scrollUntilVisible:
-    element: "Test run"
+    element:
+      id: "technique-delete-Test run"
     direction: DOWN
 - assertVisible:
     text: "Test run"
     below: "その他"
-- takeScreenshot: 41_technique_added
+- takeScreenshot: 42_technique_added
 
 - stopApp
 - launchApp
@@ -60,4 +66,4 @@ name: Technique defaults stay deleted
     direction: DOWN
 - assertNotVisible:
     id: "technique-delete-ハーフパイプ"
-- takeScreenshot: 42_technique_after_restart
+- takeScreenshot: 43_technique_after_restart

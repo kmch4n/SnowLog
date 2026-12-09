@@ -93,6 +93,7 @@ export default function TagsSettingsScreen() {
                     <View style={styles.row}>
                         <Text style={styles.rowText}>{item.name}</Text>
                         <TouchableOpacity
+                            testID={`tag-delete-${item.name}`}
                             style={styles.deleteButton}
                             onPress={() => handleDelete(item)}
                             accessibilityRole="button"
@@ -108,6 +109,7 @@ export default function TagsSettingsScreen() {
             {/* 追加フォーム */}
             <View style={styles.addForm}>
                 <TextInput
+                    testID="tag-add-input"
                     style={styles.addInput}
                     value={input}
                     onChangeText={setInput}
@@ -116,6 +118,7 @@ export default function TagsSettingsScreen() {
                     onSubmitEditing={handleAdd}
                 />
                 <TouchableOpacity
+                    testID="tag-add-button"
                     style={[styles.addButton, !input.trim() && styles.addButtonDisabled]}
                     onPress={handleAdd}
                     disabled={!input.trim()}
