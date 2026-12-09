@@ -3,6 +3,7 @@
 # Hakuba one carries a location, so the import screen must suggest nearby resorts.
 appId: com.kmch4n.snowlog
 name: Single import
+tags: [smoke]
 ---
 - launchApp
 - extendedWaitUntil:

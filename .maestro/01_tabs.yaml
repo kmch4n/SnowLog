@@ -3,6 +3,7 @@
 # Japanese first and collects the screenshots into the artifact.
 appId: com.kmch4n.snowlog
 name: Tabs render on a fresh install
+tags: [smoke]
 ---
 - launchApp:
     clearState: true
