@@ -4,6 +4,7 @@
 # 白馬八方尾根スキー場 from the GPS suggestion, so a different resort is typed here.
 appId: com.kmch4n.snowlog
 name: Resort input commits on blur
+tags: [needs-import]
 ---
 - launchApp
 - tapOn: "ホーム"

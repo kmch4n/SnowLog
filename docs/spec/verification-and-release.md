@@ -41,19 +41,57 @@ These gates are necessary but insufficient for native media, SQLite live-driver 
 
 ## iOS simulator workflow
 
-`.github/workflows/ios-simulator.yml` is manually dispatched (`workflow_dispatch`) and uses a macOS runner. It creates a clean iOS project with `expo prebuild --platform ios --clean`, builds with Xcode, installs a simulator app, seeds sample movies and drives Maestro scripts under `.maestro/`.
+`.github/workflows/ios-simulator.yml` uses a GitHub-hosted macOS runner. It creates a clean iOS project with `expo prebuild --platform ios --clean`, builds a Release simulator app with Xcode, installs it on a Japanese, Asia/Tokyo iPhone simulator, seeds sample movies and drives Maestro flows under `.maestro/`.
 
-| Flow | Current scope |
+### Triggers and suites
+
+| Trigger | Suite | Notes |
+| --- | --- | --- |
+| Push to `main` touching native-relevant paths | `smoke` | Automatic; reports a failing check on the commit |
+| Pull request touching native-relevant paths | `smoke` | Automatic; reports a failing PR check |
+| `workflow_dispatch` | `full` by default; `smoke` or an explicit flow list selectable | Any ref; used for extended/pre-release runs and agent checks |
+
+Native-relevant paths are the app and bundle inputs (`src/`, `modules/`, `assets/`, `locales/`, `drizzle/`, `app.json`, `package.json`, `package-lock.json`, Babel/Metro/TypeScript configuration, `scripts/patchImageUtilsCache.js`), the flows and their tooling (`.maestro/`, `scripts/maestroSuite.cjs`) and the workflow itself. Documentation-only and Node-test-only changes run only the fast CI workflow. Automatic runs for the same event and ref cancel an older in-progress run; each dispatched run has its own concurrency group and is never cancelled by another run.
+
+A flow belongs to the `smoke` suite when its Maestro header has the `smoke` tag; `full` runs every top-level `.maestro/*.yaml`. Flows run in file-name order. A flow tagged `needs-import` reuses the video imported by `02_import`; when such a flow is requested by name, the selector adds `02_import` before it. An unknown flow name fails the run before the build. `scripts/maestroSuite.cjs` implements selection and reporting and is covered by `scripts/tests/maestroSuite.test.cjs`.
+
+### Running it from Ubuntu
+
+`scripts/ios-sim.sh` dispatches a run for a pushed ref, finds its run ID through a request tag placed in the run name, waits with `gh run watch`, downloads the `ios-simulator` artifact and prints `report.md`. It exits non-zero when the run fails. `scripts/ios-sim.sh --run <id>` only waits for and downloads an existing run (for example an automatic push or PR run). The ref must already be pushed; the workflow tests the remote ref, not the local working tree.
+
+### Pass/fail contract and evidence
+
+| Outcome | Meaning |
 | --- | --- |
-| `.maestro/01_tabs.yaml` | Launch fresh install; open and screenshot Home, Dashboard, Calendar, Search and Settings |
-| `.maestro/02_import.yaml` | Single video through system Photos picker; asserts the GPS resort suggestion; Save, Home, Dashboard and Calendar. The first-frame preview sits inside the pick button's accessibility element, so it is checked on `12_selected.png` rather than asserted |
-| `.maestro/03_detail_and_search.yaml` | Detail title and memo typed, screen left at once, reopened: both saved. Search `a_x` (no result), `a_r` and `100%` (result) |
-| `.maestro/04_resort_input.yaml` | Detail resort field: an exact master name is saved on blur; clearing the text removes the resort |
-| `.maestro/05_techniques.yaml` | Delete a default technique; type a new one and tap Add with the keyboard up (appended last); restart the app: the deletion persists |
-| `.maestro/06_tags.yaml` | Type a custom tag and tap Add with the keyboard up; restart the app: the tag persists |
-| Uploaded artifact | Screenshots, Maestro debug/hierarchy, app log, and observed Photos test-asset metadata |
+| `passed` | Maestro exited 0 and every `takeScreenshot` named in the flow produced a PNG |
+| `failed` | Maestro exited non-zero (an assertion, a missing element or a crash), or a passed flow is missing an expected screenshot |
+| `timeout` | The flow ran longer than its per-flow limit and was killed |
+| `not-run` | A selected flow has no result, for example after a build failure or a cancelled step |
 
-Always **inspect the uploaded screenshots**, not just the green status: visual regressions can coexist with a passing tap script. Flows 03–05 reuse the video imported by 02 and run in file-name order. The sample movies are rebuilt by `scripts/make_maestro_media.sh`, which writes the capture date and location as iPhone-style `moov/meta` keys (`scripts/write_quicktime_metadata.py`); Photos ignores the keys that ffmpeg's `use_metadata_tags` writes into `moov/udta/meta` (Issue #98). Simulator success does not verify iCloud downloads, limited-selection permission changes, actual mobile data or backup restore. These require a physical device.
+The run fails when the build fails, when no flow result exists, or when any selected flow is not `passed`. Flows are not retried automatically; a flaky failure stays red and is recorded in `.memory/testing.md`. The job and the flow step also have time limits.
+
+The artifact `ios-simulator` is uploaded on success and failure and holds:
+
+| File | Content |
+| --- | --- |
+| `report.json`, `report.md` | Result per flow (status, seconds, missing screenshots), overall result, problems, commit, ref, event, suite, run ID/attempt/URL, macOS, Xcode, simulator device and runtime, locale and time zone. `report.md` is also the job summary |
+| `screens/*.png` | Every `takeScreenshot`, the launch screen and the screen at each flow's end |
+| `hierarchy_*.json` | The UI hierarchy Maestro sees at launch and at each flow's end |
+| `junit/*.xml`, `maestro/` | Maestro's JUnit result and debug output per flow |
+| `app.log`, `xcodebuild.log`, `photos_assets.txt` | App log, build log, and the capture date and location Photos recorded for the sample movies |
+
+Every run rebuilds the app from a clean prebuild. React Native core comes prebuilt (`RCT_USE_PREBUILT_RNCORE`), so the build compiles mainly Swift modules, Expo pods and the JavaScript bundle; path filtering, not a compiler cache, keeps unrelated changes off the runner.
+
+| Flow | Tags | Current scope |
+| --- | --- | --- |
+| `.maestro/01_tabs.yaml` | `smoke` | Launch fresh install; open and screenshot Home, Dashboard, Calendar, Search and Settings |
+| `.maestro/02_import.yaml` | `smoke` | Single video through system Photos picker; asserts the GPS resort suggestion; Save, Home, Dashboard and Calendar. The first-frame preview sits inside the pick button's accessibility element, so it is checked on `12_selected.png` rather than asserted |
+| `.maestro/03_detail_and_search.yaml` | `needs-import` | Detail title and memo typed, screen left at once, reopened: both saved. Search `a_x` (no result), `a_r` and `100%` (result) |
+| `.maestro/04_resort_input.yaml` | `needs-import` | Detail resort field: an exact master name is saved on blur; clearing the text removes the resort |
+| `.maestro/05_techniques.yaml` | | Delete a default technique; type a new one and tap Add with the keyboard up (appended last); restart the app: the deletion persists |
+| `.maestro/06_tags.yaml` | | Type a custom tag and tap Add with the keyboard up; restart the app: the tag persists |
+
+Always **inspect the uploaded screenshots**, not just the green status: visual regressions can coexist with a passing tap script. The flows select by Japanese text in places, so the run is Japanese only. The sample movies are rebuilt by `scripts/make_maestro_media.sh`, which writes the capture date and location as iPhone-style `moov/meta` keys (`scripts/write_quicktime_metadata.py`); Photos ignores the keys that ffmpeg's `use_metadata_tags` writes into `moov/udta/meta` (Issue #98). Simulator success does not verify iCloud downloads, limited-selection permission changes, actual mobile data or backup restore. These require a physical device.
 
 ## Native Swift media core tests
 
@@ -105,4 +143,4 @@ Before implementation, write or update the relevant `docs/spec/` contracts. Befo
 
 ## Sources
 
-`.github/workflows/ci.yml`; `.github/workflows/ios-simulator.yml`; `.maestro/{01_tabs,02_import}.yaml`; `.eas/build/ios-test.yml`; `eas.json`; `scripts/{webSmoke.cjs,release-testflight.sh}`; `scripts/tests/`; `modules/snowlog-media/ios/Core/Tests/`; `.memory/testing.md`; `docs/verification/`; `.codex/release-prompt.md`.
+`.github/workflows/ci.yml`; `.github/workflows/ios-simulator.yml`; `.maestro/*.yaml`; `.eas/build/ios-test.yml`; `eas.json`; `scripts/{webSmoke.cjs,release-testflight.sh,maestroSuite.cjs,ios-sim.sh}`; `scripts/tests/`; `modules/snowlog-media/ios/Core/Tests/`; `.memory/testing.md`; `docs/verification/`; `.codex/release-prompt.md`.

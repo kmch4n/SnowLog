@@ -13,7 +13,7 @@ npm test            # node --test "scripts/tests/*.test.cjs"
 npm run test:web    # Web をビルドし、headless Chrome で全ルートを描画して確かめる
 ```
 
-`scripts/tests/` に `node:test` ベースのテストが 47 ファイル・364 ケースある（2026-11-27 時点）。Swift の `SnowLogMediaCore` には別に XCTest が 26 ケースあり、EAS の `ios-test` プロファイルで走る（下の節）。
+`scripts/tests/` に `node:test` ベースのテストが 48 ファイル・374 ケースある（2026-12-09 時点）。Swift の `SnowLogMediaCore` には別に XCTest が 26 ケースあり、EAS の `ios-test` プロファイルで走る（下の節）。
 `scripts/tests/helpers/` はテストではなく共有ハーネス（後述）。ファイル一覧はここに書かない（書くと腐る）。
 
 - `npm test` は 2026-10-26 に追加した。それまで `test` script が無く、テストの存在に気づきにくかった。
@@ -328,12 +328,32 @@ PR 前には `npm run lint` も実行する。
 実機も Mac も使わずに、**本物の iOS アプリの画面**を確かめる手段。`.github/workflows/ios-simulator.yml` が
 GitHub の `macos-26` ランナー（Xcode 26.2。EAS と同じ）でシミュレータ向けにビルドし、日本語・Asia/Tokyo の
 iPhone シミュレータに入れて `.maestro/*.yaml` を流す。公開リポジトリなので無料で、EAS のビルド回数も使わない。
-1 回 25〜35 分。
 
-- 実行: `gh workflow run ios-simulator.yml --ref main`（`repo` 権限のトークンで動く）。
-  結果: `gh run download <id> -n ios-simulator` で、`screens/*.png`（各ステップのスクリーンショット）、
-  `hierarchy_*.json`（各フローが終わった時点の画面を Maestro がどう見ているか）、`app.log`、`photos_assets.txt`、
-  `xcodebuild.log` が取れる。**変更を入れたら、ここで画面を見てから報告する。**
+- いつ走るか（2026-12-09 から、#96 Phase C）:
+  - アプリに関わるパス（`src/`・`modules/`・`.maestro/` など。一覧はワークフローの `paths`）を変えた main への push と PR で、
+    **smoke**（`01_tabs`・`02_import`）が自動で走る。ドキュメントやテストだけの変更では走らない。
+  - 手動実行（dispatch）は既定で **full**（全フロー）。フロー名を指定して一部だけ流すこともできる。
+  - smoke に入れるフローはヘッダーに `tags: [smoke]`。02 で取り込んだ動画を使うフローは `tags: [needs-import]` を付け、
+    名前で指定されたら 02 が自動で前に足される（`scripts/maestroSuite.cjs`）。
+- 実行と結果の取得は **`scripts/ios-sim.sh`** を使う。dispatch → run ID の特定 → 完了待ち → 証拠のダウンロード →
+  `report.md` の表示までやり、run が失敗なら終了コードが 0 以外になる。
+  - `scripts/ios-sim.sh --ref <branch> [--suite smoke|full] [--flows "05_techniques"]`（ブランチは push 済みであること）
+  - 自動で走った run は `scripts/ios-sim.sh --run <id>`
+- 時間の実測: full（run 48280188246）は全体で約 55 分、smoke（PR #100 の run 48324860272）は約 35 分。full の内訳はビルド 11 分、シミュレータ起動 9 分
+  （起動を 2 回するため）、Maestro ドライバーの準備 6 分、6 フローで 24 分（1 フロー 3〜5 分）。
+- 結果は `ios-simulator` アーティファクトに入る。成功でも失敗でも上がる:
+  - `report.json`・`report.md`: フローごとの passed/failed/timeout/not-run・秒数・足りないスクリーンショット、
+    コミット・イベント・suite・macOS・Xcode・端末・ランタイム。`report.md` は run のサマリーにも出る
+  - `screens/*.png`（各ステップのスクリーンショット）、`hierarchy_*.json`（各フローが終わった時点の画面を Maestro が
+    どう見ているか）、`junit/*.xml`、`app.log`、`photos_assets.txt`、`xcodebuild.log`
+  - **変更を入れたら、ここで画面を見てから報告する。** 緑でも見た目が崩れていることはある。
+- 失敗の判定: Maestro が失敗した、1 フローが 15 分を超えた、成功したのに `takeScreenshot` の PNG が欠けている、
+  ビルドが失敗した、結果の無いフローがある。どれか一つで run は赤になる。**自動リトライはしない**
+  （たまに落ちるものは下の「落とし穴」に記録する）。
+- **ccache は効かなかったので入れていない**（2026-12-09、run 48324860272）。`USE_CCACHE=1` で pod install し、
+  Expo SDK 55 のテンプレートの Podfile もそれを読むのに、ビルド後の ccache は 0 件だった（libwebp などの C は
+  コンパイルされていた）。SDK 55 は React Native 本体をビルド済みのもの（`RCT_USE_PREBUILT_RNCORE=1`）で使うので、
+  毎回のビルドは主に Swift と Expo の pod と JS バンドル。効果が小さい割に原因を追う run が高いので見送った。
 - フロー（ファイル名の順に流れ、03 以降は 02 で取り込んだ動画を使う）:
   - `01_tabs`: 新規インストールで全タブ
   - `02_import`: 写真ピッカーで動画を選び、GPS からのスキー場候補を確かめて保存し、ホーム・統計・カレンダーに出る
@@ -351,6 +371,8 @@ iPhone シミュレータに入れて `.maestro/*.yaml` を流す。公開リポ
   当たって、ボタンではなく説明文をタップしていた）。写真ピッカーのセルは「ビデオ, 三秒, 11月07日, 1:15」のような
   ラベルを持つので、長さと日付で選べる。新しい画面のセレクタは、前の実行の `hierarchy_*.json` から拾う。
 - 落とし穴:
+  - フローのループは一覧を fd 3 から読み、Maestro には `/dev/null` を渡している。標準入力から読ませると、
+    Maestro が残りのフロー名を食ってしまう恐れがある。
   - Maestro の初回のドライバー起動は遅い（数分）。ワークフローは先に `maestro hierarchy` を流して温める。
   - `takeScreenshot` は隠しディレクトリ `.maestro/` の下に書く。`upload-artifact` は隠しファイルを既定で
     上げないので、ワークフローが PNG をコピーしている。絶対パスは受け付けない。

@@ -2,27 +2,73 @@
 # Maestro, so changes can be looked at on iOS without a Mac or a device. Free for this
 # public repository and independent of the EAS build quota.
 #
-# Run it from the Actions tab or `gh workflow run ios-simulator.yml`. The screenshots,
-# the Maestro output and the app's log are uploaded as the `ios-simulator` artifact.
-# Flows live in .maestro/; the simulator is switched to Japanese before they run.
-# See .memory/testing.md, "iOS シミュレータで画面を確かめる".
+# Pushes to main and pull requests that touch the app run the smoke suite; a dispatch
+# runs the full suite or chosen flows on any ref. From Ubuntu, scripts/ios-sim.sh
+# dispatches a run, waits for it and downloads the `ios-simulator` artifact
+# (report.json/report.md, screenshots, hierarchies, logs). Flows live in .maestro/;
+# the simulator is switched to Japanese before they run.
+# See docs/spec/verification-and-release.md and .memory/testing.md.
 name: iOS simulator
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch'
+  && format('iOS simulator {0} on {1} [{2}]', inputs.flows || inputs.suite, github.ref_name, inputs.request_id)
+  || format('iOS simulator smoke on {0}', github.ref_name) }}
 
 on:
+  push:
+    branches: [main]
+    paths: &app-paths
+      - "src/**"
+      - "modules/**"
+      - "assets/**"
+      - "locales/**"
+      - "drizzle/**"
+      - "app.json"
+      - "package.json"
+      - "package-lock.json"
+      - "babel.config.js"
+      - "metro.config.js"
+      - "tsconfig.json"
+      - "scripts/patchImageUtilsCache.js"
+      - "scripts/maestroSuite.cjs"
+      - ".maestro/**"
+      - ".github/workflows/ios-simulator.yml"
+  pull_request:
+    paths: *app-paths
   workflow_dispatch:
+    inputs:
+      suite:
+        description: "smoke (tabs and import) or full (every flow)"
+        type: choice
+        options: [full, smoke]
+        default: full
+      flows:
+        description: "Flow names to run instead of the suite, space or comma separated (e.g. 05_techniques)"
+        type: string
+        default: ""
+      request_id:
+        description: "Tag placed in the run name so scripts/ios-sim.sh can find this run"
+        type: string
+        default: ""
 
+# Automatic runs on the same ref replace each other; every dispatched run gets its own
+# group so an agent's run is never cancelled by a push.
 concurrency:
-  group: ios-simulator-${{ github.ref }}
-  cancel-in-progress: true
+  group: ios-simulator-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   simulator:
     name: Build and drive the app
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 100
     env:
       APP_ID: com.kmch4n.snowlog
       OUT: ${{ github.workspace }}/artifacts
+      SUITE: ${{ inputs.suite || 'smoke' }}
+      REQUESTED_FLOWS: ${{ inputs.flows }}
+      # A flow that runs longer than this is killed and reported as a timeout.
+      FLOW_TIMEOUT_SECONDS: "900"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -34,7 +80,13 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_26.2.app
           xcodebuild -version
-          mkdir -p "$OUT/screens"
+          mkdir -p "$OUT/screens" "$OUT/junit"
+
+      - name: Select the flows
+        # Before the build, so a mistyped flow name fails in seconds.
+        run: |
+          set -o pipefail
+          node scripts/maestroSuite.cjs select --suite "$SUITE" --flows "$REQUESTED_FLOWS" | tee "$OUT/flows.txt"
 
       - run: npm ci
 
@@ -44,6 +96,7 @@ jobs:
         run: npx expo prebuild --platform ios --clean
 
       - name: Build for the simulator
+        id: build
         run: |
           build() {
             xcodebuild -workspace ios/SnowLog.xcworkspace -scheme SnowLog \
@@ -64,14 +117,19 @@ jobs:
           # The simulator takes the host's time zone; the app groups by local day.
           sudo systemsetup -settimezone Asia/Tokyo > /dev/null
           date
-          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          info=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]
           phones = [(rt, d) for rt, ds in devices.items() if "iOS" in rt for d in ds if d["name"].startswith("iPhone")]
           phones.sort(key=lambda p: (p[0], p[1]["name"]))
           preferred = [p for p in phones if p[1]["name"] == "iPhone 17"] or phones
-          print(preferred[-1][1]["udid"])')
-          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          runtime, device = preferred[-1]
+          version = runtime.rsplit(".", 1)[-1].replace("iOS-", "").replace("-", ".")
+          print("UDID=" + device["udid"])
+          print("SIM_DEVICE=" + device["name"])
+          print("SIM_RUNTIME=iOS " + version)')
+          echo "$info" | tee -a "$GITHUB_ENV"
+          UDID=$(echo "$info" | sed -n 's/^UDID=//p')
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array ja-JP
@@ -110,18 +168,38 @@ jobs:
           xcrun simctl io "$UDID" screenshot "$OUT/screens/00_launch.png"
 
       - name: Run the flows
+        timeout-minutes: 75
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: "600000"
         run: |
-          status=0
+          # Each flow runs in its own process group so a watchdog can kill Maestro and
+          # its Java child together. The result of each flow goes to results.tsv; the
+          # report step below turns it into the pass/fail verdict. No retries.
+          # The list is read on fd 3 and Maestro gets /dev/null, so nothing inside the
+          # loop can swallow the remaining flow names.
+          set -m
           cd "$OUT/screens"
-          for flow in "$GITHUB_WORKSPACE"/.maestro/*.yaml; do
+          while IFS= read -r flow <&3; do
             name=$(basename "$flow" .yaml)
             echo "::group::$name"
-            if ! maestro --device "$UDID" test "$flow" --debug-output "$OUT/maestro/$name"; then
-              echo "::error::flow $name failed"
-              status=1
+            started=$SECONDS
+            maestro --device "$UDID" test "$flow" --debug-output "$OUT/maestro/$name" \
+              --format junit --output "$OUT/junit/$name.xml" < /dev/null &
+            pid=$!
+            ( sleep "$FLOW_TIMEOUT_SECONDS"; touch "$OUT/timeout_$name"; kill -TERM -- -"$pid" ) 2>/dev/null &
+            watchdog=$!
+            code=0
+            wait "$pid" || code=$?
+            kill -- -"$watchdog" 2>/dev/null || true
+            if [ -e "$OUT/timeout_$name" ]; then
+              status=timeout
+            elif [ "$code" -eq 0 ]; then
+              status=passed
+            else
+              status=failed
             fi
+            [ "$status" = passed ] || echo "::error::flow $name $status"
+            printf '%s\t%s\t%s\n' "$name" "$status" "$((SECONDS - started))" >> "$OUT/results.tsv"
             # takeScreenshot output lands in a hidden .maestro/ directory (under the
             # debug output, the flow's directory or ~/.maestro/tests depending on the
             # Maestro version), which upload-artifact skips; copy the PNGs out.
@@ -130,10 +208,9 @@ jobs:
             xcrun simctl io "$UDID" screenshot "$OUT/screens/${name}__end.png" || true
             # Whatever is on screen when the flow ends, as Maestro sees it: the
             # selectors for the next step of a flow come from here.
-            maestro --device "$UDID" hierarchy > "$OUT/hierarchy_${name}.json" || true
+            maestro --device "$UDID" hierarchy < /dev/null > "$OUT/hierarchy_${name}.json" || true
             echo "::endgroup::"
-          done
-          exit $status
+          done 3< "$OUT/flows.txt"
 
       - name: Collect the app log
         if: always()
@@ -141,6 +218,17 @@ jobs:
           xcrun simctl spawn "$UDID" log show --last 20m --style compact \
             --predicate 'process == "SnowLog"' > "$OUT/app.log" 2>&1 || true
           tail -50 "$OUT/app.log" || true
+
+      - name: Write the report
+        if: always()
+        env:
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          SIM_LOCALE: ja_JP
+          SIM_TIME_ZONE: Asia/Tokyo
+        run: |
+          MACOS_VERSION=$(sw_vers -productVersion) XCODE_VERSION=$(xcodebuild -version | head -1) \
+            node scripts/maestroSuite.cjs report --flows-file "$OUT/flows.txt" \
+            --results "$OUT/results.tsv" --screens "$OUT/screens" --out "$OUT"
 
       - uses: actions/upload-artifact@v7
         if: always()

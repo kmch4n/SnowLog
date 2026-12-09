@@ -3,6 +3,7 @@
 # and "%" literally. Runs after 02_import.yaml, which leaves hakuba_run.mov imported.
 appId: com.kmch4n.snowlog
 name: Detail autosave and search
+tags: [needs-import]
 ---
 - launchApp
 - extendedWaitUntil:
