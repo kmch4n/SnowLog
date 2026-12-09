@@ -78,9 +78,9 @@ The artifact `ios-simulator` is uploaded on success and failure and holds:
 | `screens/*.png` | Every `takeScreenshot`, the launch screen and the screen at each flow's end |
 | `hierarchy_*.json` | The UI hierarchy Maestro sees at launch and at each flow's end |
 | `junit/*.xml`, `maestro/` | Maestro's JUnit result and debug output per flow |
-| `app.log`, `xcodebuild.log`, `ccache_stats.txt`, `photos_assets.txt` | App log, build log, compiler cache statistics, and the capture date and location Photos recorded for the sample movies |
+| `app.log`, `xcodebuild.log`, `photos_assets.txt` | App log, build log, and the capture date and location Photos recorded for the sample movies |
 
-C, C++ and Objective-C compilation is cached with ccache (`USE_CCACHE=1` at pod install). Only runs on `main` save the cache; other refs restore the latest `main` cache. Swift sources and the JavaScript bundle are rebuilt each time.
+Every run rebuilds the app from a clean prebuild. React Native core comes prebuilt (`RCT_USE_PREBUILT_RNCORE`), so the build compiles mainly Swift modules, Expo pods and the JavaScript bundle; path filtering, not a compiler cache, keeps unrelated changes off the runner.
 
 | Flow | Tags | Current scope |
 | --- | --- | --- |

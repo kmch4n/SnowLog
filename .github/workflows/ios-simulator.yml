@@ -69,7 +69,6 @@ jobs:
       REQUESTED_FLOWS: ${{ inputs.flows }}
       # A flow that runs longer than this is killed and reported as a timeout.
       FLOW_TIMEOUT_SECONDS: "900"
-      CCACHE_MAXSIZE: 3G
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -82,7 +81,6 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_26.2.app
           xcodebuild -version
           mkdir -p "$OUT/screens" "$OUT/junit"
-          echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
 
       - name: Select the flows
         # Before the build, so a mistyped flow name fails in seconds.
@@ -92,31 +90,14 @@ jobs:
 
       - run: npm ci
 
-      # C, C++ and Objective-C objects (React Native, Hermes, Pods) are reused across
-      # runs; Swift and the JS bundle are rebuilt. Only main saves the cache.
-      - name: Install ccache
-        run: command -v ccache || brew install ccache
-
-      - name: Restore the compiler cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/.ccache
-          key: ccache-xcode26.2-${{ hashFiles('package-lock.json') }}-${{ github.run_id }}
-          restore-keys: |
-            ccache-xcode26.2-${{ hashFiles('package-lock.json') }}-
-            ccache-xcode26.2-
-
       - name: Generate the iOS project
         env:
           CI: "1"
-          # Read by React Native's pod post-install to route clang through ccache.
-          USE_CCACHE: "1"
         run: npx expo prebuild --platform ios --clean
 
       - name: Build for the simulator
         id: build
         run: |
-          ccache --zero-stats
           build() {
             xcodebuild -workspace ios/SnowLog.xcworkspace -scheme SnowLog \
               -configuration Release -sdk iphonesimulator \
@@ -130,14 +111,6 @@ jobs:
             tail -80 "$OUT/xcodebuild.log"; exit 1;
           }
           ls -d ios/build/Build/Products/Release-iphonesimulator/SnowLog.app
-          ccache --show-stats | tee "$OUT/ccache_stats.txt"
-
-      - name: Save the compiler cache
-        if: always() && github.ref == 'refs/heads/main' && steps.build.outcome == 'success'
-        uses: actions/cache/save@v6
-        with:
-          path: ~/.ccache
-          key: ccache-xcode26.2-${{ hashFiles('package-lock.json') }}-${{ github.run_id }}
 
       - name: Boot a Japanese iPhone simulator with test videos
         run: |

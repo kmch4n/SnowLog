@@ -339,19 +339,21 @@ iPhone シミュレータに入れて `.maestro/*.yaml` を流す。公開リポ
   `report.md` の表示までやり、run が失敗なら終了コードが 0 以外になる。
   - `scripts/ios-sim.sh --ref <branch> [--suite smoke|full] [--flows "05_techniques"]`（ブランチは push 済みであること）
   - 自動で走った run は `scripts/ios-sim.sh --run <id>`
-- 時間の実測（2026-12-09、run 48280188246、ccache 導入前の full）: 全体で約 55 分。内訳はビルド 11 分、シミュレータ起動 9 分
+- 時間の実測: full（run 48280188246）は全体で約 55 分、smoke（PR #100 の run 48324860272）は約 35 分。full の内訳はビルド 11 分、シミュレータ起動 9 分
   （起動を 2 回するため）、Maestro ドライバーの準備 6 分、6 フローで 24 分（1 フロー 3〜5 分）。
 - 結果は `ios-simulator` アーティファクトに入る。成功でも失敗でも上がる:
   - `report.json`・`report.md`: フローごとの passed/failed/timeout/not-run・秒数・足りないスクリーンショット、
     コミット・イベント・suite・macOS・Xcode・端末・ランタイム。`report.md` は run のサマリーにも出る
   - `screens/*.png`（各ステップのスクリーンショット）、`hierarchy_*.json`（各フローが終わった時点の画面を Maestro が
-    どう見ているか）、`junit/*.xml`、`app.log`、`photos_assets.txt`、`xcodebuild.log`、`ccache_stats.txt`
+    どう見ているか）、`junit/*.xml`、`app.log`、`photos_assets.txt`、`xcodebuild.log`
   - **変更を入れたら、ここで画面を見てから報告する。** 緑でも見た目が崩れていることはある。
 - 失敗の判定: Maestro が失敗した、1 フローが 15 分を超えた、成功したのに `takeScreenshot` の PNG が欠けている、
   ビルドが失敗した、結果の無いフローがある。どれか一つで run は赤になる。**自動リトライはしない**
   （たまに落ちるものは下の「落とし穴」に記録する）。
-- C/C++/Objective-C のコンパイル結果は ccache で使い回す。キャッシュを保存するのは main の run だけで、
-  PR やほかのブランチは main のキャッシュを読む。Swift と JS バンドルは毎回ビルドされる。
+- **ccache は効かなかったので入れていない**（2026-12-09、run 48324860272）。`USE_CCACHE=1` で pod install し、
+  Expo SDK 55 のテンプレートの Podfile もそれを読むのに、ビルド後の ccache は 0 件だった（libwebp などの C は
+  コンパイルされていた）。SDK 55 は React Native 本体をビルド済みのもの（`RCT_USE_PREBUILT_RNCORE=1`）で使うので、
+  毎回のビルドは主に Swift と Expo の pod と JS バンドル。効果が小さい割に原因を追う run が高いので見送った。
 - フロー（ファイル名の順に流れ、03 以降は 02 で取り込んだ動画を使う）:
   - `01_tabs`: 新規インストールで全タブ
   - `02_import`: 写真ピッカーで動画を選び、GPS からのスキー場候補を確かめて保存し、ホーム・統計・カレンダーに出る
