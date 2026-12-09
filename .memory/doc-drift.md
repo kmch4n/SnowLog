@@ -1,6 +1,6 @@
 ---
 title: ドキュメントとコードの乖離
-updated: 2026-11-09
+updated: 2026-12-09
 status: active
 ---
 
@@ -61,10 +61,10 @@ status: active
 
 ## 3. ファイルサイズ規約の逸脱
 
-`.claude/CLAUDE.md` と `AGENTS.md` はファイルを ~500〜700 行に収めるよう定めているが、`src/` に超えているファイルが 1 つ残っている
-（2026-11-16 に計測）。
+`.memory/agent-rules.md` は 500〜700 行を超えた画面を分割候補として扱うよう定めているが、`src/` に超えているファイルが 1 つ残っている
+（2026-12-09 に計測）。
 
-- `src/app/video-import.tsx` — **1,447 行**。Issue [#80](https://github.com/kmch4n/SnowLog/issues/80)（#86 Task E でまとめて分割する）。
+- `src/app/video-import.tsx` — **1,482 行**。Issue [#80](https://github.com/kmch4n/SnowLog/issues/80)（#86 Task E でまとめて分割する）。
 - 【解消 2026-11-16】`src/app/video/[id].tsx` — 811 行あったが、自動保存（`useAutosavedText`）と再生元の解決
   （`usePlaybackSource`）をフックに出して 634 行になった（#92）。
 
