@@ -56,8 +56,9 @@ import {
     formatElapsedMmSs,
     formatRemainingTime,
 } from "@/utils/bulkImportProgressUtils";
-import { formatDate, formatDateTime, formatDuration, parseExifDateTime, toDateKey } from "@/utils/dateUtils";
+import { formatDate, formatDateTime, formatDuration, parseExifDateTime } from "@/utils/dateUtils";
 import { findNearbySkiResorts } from "@/utils/geoUtils";
+import { buildBulkImportGpsGroups } from "@/utils/bulkImportGpsGroups";
 import * as FileSystem from "expo-file-system/legacy";
 import { deleteStagedFile, isSupportedImportUri, stageAssetFile } from "@/services/importStaging";
 
@@ -559,66 +560,11 @@ export default function VideoImportScreen() {
     // ── 一括インポート ──
 
     /** GPS グループを構築する */
-    const buildGpsGroups = useCallback(async (items: BulkImportItem[]): Promise<BulkImportGpsGroup[]> => {
-        const map = new Map<string, { distanceKm: number; videoIds: string[]; capturedAtValues: number[] }>();
-        const resortNamesByDay = new Map<string, Set<string>>();
-        const detectedVideoIds = items
-            .filter((item) => item.status === "success" && item.detectedResort && item.videoId)
-            .map((item) => item.videoId!);
-
-        for (const item of items) {
-            if (item.status === "success" && item.detectedResort && item.videoId && item.capturedAt != null) {
-                const dateKey = toDateKey(item.capturedAt);
-                const resortNames = resortNamesByDay.get(dateKey) ?? new Set<string>();
-                resortNames.add(item.detectedResort);
-                resortNamesByDay.set(dateKey, resortNames);
-            }
-        }
-
-        for (const item of items) {
-            if (item.status === "success" && item.detectedResort && item.videoId) {
-                const entry = map.get(item.detectedResort);
-                if (entry) {
-                    entry.videoIds.push(item.videoId);
-                    // 表示する距離はグループで最も近いもの。最初に処理した 1 本の値ではなく
-                    if (item.detectedResortDistance != null) {
-                        entry.distanceKm = Math.min(entry.distanceKm, item.detectedResortDistance);
-                    }
-                    if (item.capturedAt != null) {
-                        entry.capturedAtValues.push(item.capturedAt);
-                    }
-                } else {
-                    map.set(item.detectedResort, {
-                        distanceKm: item.detectedResortDistance ?? 0,
-                        videoIds: [item.videoId],
-                        capturedAtValues: item.capturedAt != null ? [item.capturedAt] : [],
-                    });
-                }
-            }
-        }
-
-        const groups: BulkImportGpsGroup[] = [];
-        for (const [resortName, data] of map.entries()) {
-            const eligibleCapturedAtValues = data.capturedAtValues.filter((capturedAtValue) => {
-                const resortNames = resortNamesByDay.get(toDateKey(capturedAtValue));
-                return resortNames?.size === 1;
-            });
-            const sameDayUnassignedVideoIds = await getUnassignedVideoIdsForCapturedDays(
-                eligibleCapturedAtValues,
-                detectedVideoIds
-            );
-
-            groups.push({
-                resortName,
-                distanceKm: data.distanceKm,
-                videoIds: data.videoIds,
-                sameDayUnassignedVideoIds,
-                confirmed: true,
-            });
-        }
-
-        return groups;
-    }, []);
+    const buildGpsGroups = useCallback(
+        (items: BulkImportItem[]) =>
+            buildBulkImportGpsGroups(items, getUnassignedVideoIdsForCapturedDays),
+        []
+    );
 
     /** Store the summary, then return to Home where the alert is shown. */
     const showBulkSummary = useCallback(
