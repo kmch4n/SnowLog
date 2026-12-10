@@ -9,7 +9,7 @@ Entries are short navigation descriptions, not invented call-graph or product-av
 
 ## Coverage and repository boundaries
 
-The tracked baseline contains **146 application TS/TSX/JS source files under `src/`** (including the Web mock), **10 native Swift source/test files**, **16 Astro site source files**, **30 Remotion source/test files**, and **9 root helper scripts**. The Node test directory holds **51 direct test files plus one shared helper**. Static assets, data files, schema SQL snapshots, dependency locks and historical docs are outside this source-file inventory, but remain part of the repository.
+The tracked baseline contains **152 application TS/TSX/JS source files under `src/`** (including the Web mock), **10 native Swift source/test files**, **16 Astro site source files**, **30 Remotion source/test files**, and **9 root helper scripts**. The Node test directory holds **52 direct test files plus one shared helper**. Static assets, data files, schema SQL snapshots, dependency locks and historical docs are outside this source-file inventory, but remain part of the repository.
 
 The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the reviewed baseline). The schema migration history lives in `drizzle/`; only the editable schema in `src/database/schema.ts` should be authored by hand. Native packaging metadata is in `modules/snowlog-media/expo-module.config.json` and the CocoaPods specs. See [Data model](data-model.md) before changing migrations.
 
@@ -35,7 +35,7 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | `src/app/settings/favorite-resorts.tsx` | Manage saved resort suggestions. |
 | `src/app/settings/tags.tsx` | Manage custom tags. |
 | `src/app/settings/techniques.tsx` | Add, reorder and remove selectable technique names. |
-| `src/app/video-import.tsx` | Current native single/bulk picker and staging orchestration; an acknowledged large route. |
+| `src/app/video-import.tsx` | Native import screen: form fields, navigation blocking and layout over the import hooks. |
 | `src/app/video-import.web.tsx` | Explicitly unsupported browser importer. |
 | `src/app/video/[id].tsx` | Native playback, metadata editing and deletion. |
 | `src/app/video/[id].web.tsx` | Simplified Web preview of a video record. |
@@ -45,6 +45,7 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | Source file | Contract and responsibility |
 | --- | --- |
 | `src/components/BulkActionToolbar.tsx` | Selected-video favorite, deletion and cancel actions. |
+| `src/components/BulkImportPreparing.tsx` | Batch preparing view, shown after a delay, with the stop request. |
 | `src/components/BulkImportProgress.tsx` | Batch import phase, progress and stop-request presentation. |
 | `src/components/CalendarDayCell.tsx` | Single month/day visual cell and accessible selection. |
 | `src/components/CalendarMonthGrid.tsx` | Month grid, weekday alignment and selected date. |
@@ -77,6 +78,7 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | Source file | Contract and responsibility |
 | --- | --- |
 | `src/hooks/useAppPreference.ts` | Read and update a string preference through focus-aware state. |
+| `src/hooks/useBulkVideoImport.ts` | Batch import phases, per-item sequence, stop, progress, GPS confirmation and summary handoff. |
 | `src/hooks/useAutosavedText.ts` | Debounced title/memo persistence, flush, status and seed semantics. |
 | `src/hooks/useCalendarEnhanced.ts` | Calendar month/week state, day info and data refresh. |
 | `src/hooks/useDashboard.ts` | Season selection, stats fetch and recent video enrichment. |
@@ -84,8 +86,10 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | `src/hooks/useKeyboardBottomInset.ts` | iOS keyboard overlap of a view, measured in window coordinates, as bottom padding. |
 | `src/hooks/usePlaybackSource.ts` | Resolve reference/copy movie URI and availability/permission state. |
 | `src/hooks/useSelectionMode.ts` | Selected-video set and transition into/out of bulk selection. |
+| `src/hooks/useSingleVideoSave.ts` | Single import Save, same-day resort prompt and return. |
 | `src/hooks/useSkiResortSuggestions.ts` | Suggestions from date context, recents and stored resorts. |
 | `src/hooks/useVideoDetail.ts` | One video row, tags and metadata mutation. |
+| `src/hooks/useVideoSelection.ts` | Single pick: permission, picker, duplicate check, metadata, GPS suggestions, staging and preview. |
 | `src/hooks/useVideos.ts` | Filtered library refresh, batched tags and stable list updates. |
 
 ## SQLite database and repositories
@@ -123,6 +127,7 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | `src/services/hapticsService.ts` | Error-tolerant haptic feedback boundary. |
 | `src/services/hapticsService.web.ts` | No-op/compatible haptic behavior on Web. |
 | `src/services/importService.ts` | Current movie import, owned file staging, DB insertion and rollback. |
+| `src/services/importStaging.ts` | Import cache directory, supported source URIs and staged copies. |
 | `src/services/importService.web.ts` | Browser import service unsupported substitute. |
 | `src/services/managedVideoFileService.ts` | Managed movie directory, copy, relative-path resolution and delete. |
 | `src/services/managedVideoFileService.web.ts` | Web managed-file substitute. |
@@ -153,6 +158,7 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | Source file | Contract and responsibility |
 | --- | --- |
 | `src/utils/assetId.ts` | Synthetic Photos identity prefix recognition and creation rules. |
+| `src/utils/bulkImportGpsGroups.ts` | Groups batch results by detected resort; same-day assignment only for single-resort days. |
 | `src/utils/bulkImportProgressUtils.ts` | Batch completion counts, phase labels and ETA/progress helpers. |
 | `src/utils/calendarUtils.ts` | Local calendar grid/week math and day aggregation. |
 | `src/utils/dashboardStats.ts` | Twelve-month season analytics aggregation. |
@@ -281,12 +287,12 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 
 ## Node test suite
 
-The root test runner discovers **51** top-level `scripts/tests/*.test.cjs` files. The additional helper `scripts/tests/helpers/repositoryHarness.cjs` implements reusable SQLite harness infrastructure rather than an independent test entrypoint. The suite is organized by file, not by one universal mock model.
+The root test runner discovers **52** top-level `scripts/tests/*.test.cjs` files. The additional helper `scripts/tests/helpers/repositoryHarness.cjs` implements reusable SQLite harness infrastructure rather than an independent test entrypoint. The suite is organized by file, not by one universal mock model.
 
 | Test area | Files and representative assertions |
 | --- | --- |
 | Persistence and migrations | `appPreferenceRepository.test.cjs`, `deleteCustomTag.test.cjs`, `diaryEntryRepository.test.cjs` (also favorite resorts), `tagRepository.test.cjs`, `syncTransactions.test.cjs`, `migrationForeignKeys.test.cjs`, `repositoryHarnessDriver.test.cjs`, `repositoryHarnessMigrations.test.cjs` |
-| Video storage, import and deletion | `importService.test.cjs` (import row, files and failure cleanup on real SQLite), `assetId.test.cjs`, `assetLookup.test.cjs`, `bulkImportProgressUtils.test.cjs`, `managedVideoPath.test.cjs`, `thumbnailPath.test.cjs`, `videoDeletionOrder.test.cjs`, `orphanCleanupRun.test.cjs`, `videoStorageBackfill.test.cjs`, `videoStorageMigration.test.cjs`, `videoStorageMode.test.cjs` |
+| Video storage, import and deletion | `importService.test.cjs` (import row, files and failure cleanup on real SQLite), `assetId.test.cjs`, `assetLookup.test.cjs`, `bulkImportGpsGroups.test.cjs`, `bulkImportProgressUtils.test.cjs`, `managedVideoPath.test.cjs`, `thumbnailPath.test.cjs`, `videoDeletionOrder.test.cjs`, `orphanCleanupRun.test.cjs`, `videoStorageBackfill.test.cjs`, `videoStorageMigration.test.cjs`, `videoStorageMode.test.cjs` |
 | Transfer/network groundwork | `mediaMutationCoordinator.test.cjs`, `mediaPolicy.test.cjs`, `mediaPolicyService.test.cjs`, `snowlogMediaContract.test.cjs`, `videoTransferJob.test.cjs`, `videoTransferJobRepository.test.cjs`, `videoTransferRecovery.test.cjs`, `videoTransferRunner.test.cjs`, `photosErrors.test.cjs`, `playbackSource.test.cjs` |
 | User features and dates | `calendarUtils.test.cjs`, `dashboardStats.test.cjs`, `dateUtils.test.cjs`, `debouncedTask.test.cjs`, `duplicateDetectionService.test.cjs`, `geoUtils.test.cjs`, `homeSwipeDelete.test.cjs`, `parseTechniques.test.cjs`, `searchRouteParams.test.cjs`, `techniqueSeeding.test.cjs`, `videoDetailKeyboardAccessory.test.cjs`, `videoListEquality.test.cjs`, `videoSearch.test.cjs`, `versionUtils.test.cjs` |
 | Web and localization | `i18nKeys.test.cjs`, `i18nPlural.test.cjs`, `webAlertQueue.test.cjs`, `webEmptyModules.test.cjs`, `webShimParity.test.cjs` |

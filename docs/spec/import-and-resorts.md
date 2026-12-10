@@ -2,7 +2,18 @@
 
 ## Current active implementation
 
-The iOS import route is `src/app/video-import.tsx` (approximately 1,400+ lines in the reviewed revision). It coordinates the Expo ImagePicker, Photos metadata, local staging, record creation and bulk UI. The media-policy and native-module prototypes under Issue #86 are **not** the current import path.
+The iOS import route is `src/app/video-import.tsx`. Since Issue #80 it composes hooks and renders; it does not call the picker, Photos, the file system or the database itself:
+
+| Module | Owns |
+| --- | --- |
+| `src/hooks/useVideoSelection.ts` | Single pick: permission, picker, already-imported check, stale-pick guard, Photos metadata and GPS suggestions, limited-selection refusal, staging, preview and the pick's scratch files |
+| `src/hooks/useSingleVideoSave.ts` | Single Save: builds the importable asset, calls `importVideo`, offers the same-day resort prompt, clears scratch files and returns |
+| `src/hooks/useBulkVideoImport.ts` | Batch: `preparing` / `importing` / `gps-confirm` phases, the per-item sequence, stop requests, progress, ETA and elapsed time, GPS confirmation and the summary handoff |
+| `src/services/importStaging.ts` | The `video-import/` cache directory, supported source URIs and the staged copy |
+| `src/utils/bulkImportGpsGroups.ts` | Grouping successful batch items by detected resort and choosing the same-day unassigned videos a group may fill |
+| `src/components/BulkImportPreparing.tsx` | The delayed preparing view with its stop button |
+
+The route keeps the form fields, navigation blocking while an import runs, and the layout. The media-policy and native-module prototypes under Issue #86 are **not** the current import path.
 
 **Import source:** `expo-image-picker` with `mediaTypes: ["videos"]`, `allowsEditing: false` for a single pick, and `shouldDownloadFromNetwork: true`. Multi-select uses `allowsMultipleSelection`, `orderedSelection` and `selectionLimit: 20` with passthrough video export. The picker can materialize cloud-backed media before it returns to JS; the import UI cannot provide transport-level guarantees today.
 

@@ -19,7 +19,7 @@ Browser preview: .web.ts(x) files ──> in-memory WebMockStore
 Companion projects: pr/web (Astro), pr/pv (Remotion)
 ```
 
-**Contract direction:** screens orchestrate user interactions and route transitions; hooks coordinate state and refresh; repositories own persisted relational changes; services own resource side effects; pure utilities own testable decisions. This is an architectural intent as well as a description: existing `video-import.tsx` is a documented exception (large, UI-bound orchestration; Issue #80), not a desired template for new screens.
+**Contract direction:** screens orchestrate user interactions and route transitions; hooks coordinate state and refresh; repositories own persisted relational changes; services own resource side effects; pure utilities own testable decisions. This is an architectural intent as well as a description; `video-import.tsx` was the last large exception and now composes import hooks (Issue #80).
 
 ## Routing and navigation
 
@@ -54,7 +54,7 @@ Each tab has a nested `_layout.tsx` controlling its header. The native tab bar u
 
 **Read detail:** `useVideoDetail` gets the row and tags. The player source is resolved independently by `usePlaybackSource` so a title/memo autosave does not restart playback. Edited fields route back through repositories; detail refetches without unmounting the player during saves.
 
-**Write imports:** `video-import.tsx` currently drives the system picker and stages a local movie; `importService.importVideo` generates a thumbnail, creates the row, associates tags, and rolls back owned files when persistence fails. The planned Swift-based acquisition pipeline is **not wired** to this screen.
+**Write imports:** `video-import.tsx` composes `useVideoSelection`, `useSingleVideoSave` and `useBulkVideoImport`, which drive the system picker and stage a local movie; `importService.importVideo` generates a thumbnail, creates the row, associates tags, and rolls back owned files when persistence fails. The planned Swift-based acquisition pipeline is **not wired** to this screen.
 
 **Delete:** `videoDeletionService` delegates to the pure `videoDeletionOrder.runVideoDeletion`: collect paths → delete DB rows → attempt file cleanup. The order is critical to preserve recoverability.
 
