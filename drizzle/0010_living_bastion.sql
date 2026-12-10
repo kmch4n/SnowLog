@@ -1,0 +1,1 @@
+ALTER TABLE `videos` ADD `captured_at_manual` integer DEFAULT 0 NOT NULL;

@@ -17,6 +17,7 @@ function toRow(data: VideoInsert): VideoSelect {
         thumbnailUri: data.thumbnailUri,
         duration: data.duration ?? 0,
         capturedAt: data.capturedAt,
+        capturedAtManual: data.capturedAtManual ?? 0,
         skiResortName: data.skiResortName ?? null,
         memo: data.memo ?? "",
         title: data.title ?? null,
@@ -127,7 +128,14 @@ export async function getAllVideos(): Promise<VideoSelect[]> {
 }
 
 export async function updateVideoCapturedAt(id: string, capturedAt: number): Promise<void> {
-    update([id], { capturedAt });
+    const ids = webMockStore.videos
+        .filter((video) => video.id === id && video.capturedAtManual === 0)
+        .map((video) => video.id);
+    update(ids, { capturedAt });
+}
+
+export async function setUserCapturedAt(id: string, capturedAt: number): Promise<void> {
+    update([id], { capturedAt, capturedAtManual: 1 });
 }
 
 export async function updateSkiResortForVideos(
@@ -181,7 +189,9 @@ export async function getExistingAssetIds(assetIds: string[]): Promise<Set<strin
 export async function getVideosWithSuspiciousCapturedAt(
     minValidTimestamp: number
 ): Promise<VideoSelect[]> {
-    return webMockStore.videos.filter((video) => video.capturedAt <= minValidTimestamp);
+    return webMockStore.videos.filter(
+        (video) => video.capturedAt <= minValidTimestamp && video.capturedAtManual === 0
+    );
 }
 
 export async function updateVideoThumbnailUri(id: string, thumbnailUri: string): Promise<void> {

@@ -154,19 +154,36 @@ export async function getAllVideos() {
     return db.select().from(videos).orderBy(desc(videos.capturedAt));
 }
 
-/** capturedAt が明らかに不正な動画のみ取得する（高速修復パス用） */
+/**
+ * capturedAt が明らかに不正な動画のみ取得する（高速修復パス用）。
+ * A date the user set is never a repair target, however old it is.
+ */
 export async function getVideosWithSuspiciousCapturedAt(minValidTimestamp: number) {
     return db
         .select()
         .from(videos)
-        .where(lte(videos.capturedAt, minValidTimestamp));
+        .where(and(
+            lte(videos.capturedAt, minValidTimestamp),
+            eq(videos.capturedAtManual, 0)
+        ));
 }
 
-/** capturedAt を更新する（NaN修復用） */
+/**
+ * Startup repair's write. It matches only rows whose date the user has not set,
+ * so a caller that forgets to skip them still cannot overwrite one (#93).
+ */
 export async function updateVideoCapturedAt(id: string, capturedAt: number): Promise<void> {
     await db
         .update(videos)
         .set({ capturedAt, updatedAt: Math.floor(Date.now() / 1000) })
+        .where(and(eq(videos.id, id), eq(videos.capturedAtManual, 0)));
+}
+
+/** The detail screen's capture-date edit: sets the date and marks it as user-set (#93) */
+export async function setUserCapturedAt(id: string, capturedAt: number): Promise<void> {
+    await db
+        .update(videos)
+        .set({ capturedAt, capturedAtManual: 1, updatedAt: Math.floor(Date.now() / 1000) })
         .where(eq(videos.id, id));
 }
 

@@ -82,7 +82,8 @@ async function seedTechniqueOptions() {
  *     repaired datasets skip the scan entirely.
  *
  * Bump REPAIR_VERSION whenever the repair logic changes materially so that
- * existing users get one fresh full scan.
+ * existing users get one fresh full scan. Rows the user dated themselves
+ * (`capturedAtManual = 1`) are skipped in both modes, so a bump is safe for them.
  */
 const MIN_VALID_TIMESTAMP = 946684800; // 2000-01-01 UTC (seconds)
 const REPAIR_VERSION = "1";
@@ -116,6 +117,9 @@ async function repairInvalidCapturedAt() {
         for (const video of targets) {
             try {
                 if (isSyntheticAssetId(video.assetId)) continue;
+                // A date the user set on the detail screen is never "repaired" (#93).
+                // updateVideoCapturedAt guards this too; skipping here saves the Photos lookup.
+                if (video.capturedAtManual === 1) continue;
                 const info = await getAssetInfo(video.assetId, { shouldDownloadFromNetwork: false });
                 if (!info?.creationTime || !Number.isFinite(info.creationTime)) continue;
 

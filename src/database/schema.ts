@@ -20,6 +20,9 @@ export const videos = sqliteTable("videos", {
     thumbnailUri: text("thumbnail_uri").notNull(),
     duration: int("duration").notNull().default(0),
     capturedAt: int("captured_at").notNull(),
+    // 1 once the user set capturedAt on the detail screen; startup repair never
+    // rewrites such a row (#93)
+    capturedAtManual: int("captured_at_manual").notNull().default(0),
     skiResortName: text("ski_resort_name"),
     memo: text("memo").notNull().default(""),
     // ユーザーが設定した任意のタイトル（null の場合は filename にフォールバック）

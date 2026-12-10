@@ -44,12 +44,18 @@ const SEED_CREATED_AT = HAKUBA_AT + 3600;
 function video(
     row: Omit<
         VideoSelect,
-        "thumbnailUri" | "isFileAvailable" | "storageMode" | "managedVideoPath" | "updatedAt"
+        | "thumbnailUri"
+        | "capturedAtManual"
+        | "isFileAvailable"
+        | "storageMode"
+        | "managedVideoPath"
+        | "updatedAt"
     >
 ): VideoSelect {
     return {
         ...row,
         thumbnailUri: "",
+        capturedAtManual: 0,
         isFileAvailable: 1,
         storageMode: "reference",
         managedVideoPath: null,

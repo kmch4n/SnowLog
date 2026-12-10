@@ -25,6 +25,8 @@ export interface Video {
     thumbnailUri: string;
     duration: number; // 秒
     capturedAt: number; // Unix timestamp
+    // 1 once the user set capturedAt on the detail screen (#93)
+    capturedAtManual: number;
     skiResortName: string | null;
     memo: string;
     // ユーザーが設定した任意のタイトル（null の場合は filename にフォールバック）
