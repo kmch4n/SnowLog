@@ -74,7 +74,7 @@ The staged copy and the preview JPEG of the current pick are tracked together (`
 
 ## Known architecture debt and planned change
 
-`video-import.tsx` owns substantial orchestration despite the project's preferred thin-route architecture (Issue #80). The target controlled media acquisition under Issue #86 would replace the picker/materialization path, but **no new PhotoKit picker, verified transfer queue, or consumer preference screen is wired** at this baseline. Treat `src/types/media.ts` and `modules/snowlog-media` as forward-compatible groundwork, not a reason to describe the current UI as Wi-Fi-only or copy-by-default.
+Issue #80 moved the import orchestration out of `video-import.tsx` into the hooks and services listed at the top; the route keeps the form state and layout. The target controlled media acquisition under Issue #86 would replace the picker/materialization path, but **no new PhotoKit picker, verified transfer queue, or consumer preference screen is wired** at this baseline. Treat `src/types/media.ts` and `modules/snowlog-media` as forward-compatible groundwork, not a reason to describe the current UI as Wi-Fi-only or copy-by-default.
 
 ## Sources
 

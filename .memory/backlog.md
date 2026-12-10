@@ -14,9 +14,7 @@ status: active
 
 ## Issue 化されていない項目
 
-**現在なし。** 唯一残っていた `src/app/video-import.tsx` の分割は
-[#80](https://github.com/kmch4n/SnowLog/issues/80) になった。この節が空であることが本来あるべき状態で、
-何か思いついたら Issue にしてここには書かない。
+**現在なし。** この節が空であることが本来あるべき状態で、何か思いついたら Issue にしてここには書かない。
 
 ## 既に Issue がある主要テーマ（重複して書かないこと）
 
@@ -28,7 +26,7 @@ status: active
 | --- | --- |
 | 動画の保存方式の選択。Task B・D の中核は実装済み（1.4.0 に入った）。ローカルモジュール `modules/snowlog-media` と I1 用の EAS custom build（`.eas/build/ios-test.yml`、プロファイル `ios-test`）を 2026-11-09 に追加。残るは Task A の実機計測・C・E・F・G 2026-11-16: Task C のうち PhotoKit を使わない core（経路の判定・リクエストの登録・監視・分割コピーなど）を実装し、XCTest 26 件が EAS で通った。PhotoKit 側は未着手 | [#86](https://github.com/kmch4n/SnowLog/issues/86) |
 | iCloud バックアップから新しい iPhone に復元したあと、写真の参照（`assetId`）を付け直す。2026-11-09 に JSON 復元の前提から書き直した。まず実機で ID が残るかを測る | [#85](https://github.com/kmch4n/SnowLog/issues/85) |
-| `video-import.tsx` の分割（1,447 行。#86 Task E で行う） | [#80](https://github.com/kmch4n/SnowLog/issues/80) |
+| `video-import.tsx` の分割。2026-12-10 にフック 3 つ・サービス・純粋関数へ分けて 531 行になった。残りは iCloud 取得と権限拒否の実機確認（シミュレーターでは確かめられない） | [#80](https://github.com/kmch4n/SnowLog/issues/80) |
 | iCloud ダウンロードの制御（#86 のサブ Issue） | [#70](https://github.com/kmch4n/SnowLog/issues/70) |
 | カスタムタグ UI の見直し | [#69](https://github.com/kmch4n/SnowLog/issues/69) |
 | 動画の撮影日を手で直せるようにする（#54 から分離。他アプリから保存した動画は撮影日が保存日になる） | [#93](https://github.com/kmch4n/SnowLog/issues/93) |

@@ -13,7 +13,7 @@ npm test            # node --test "scripts/tests/*.test.cjs"
 npm run test:web    # Web をビルドし、headless Chrome で全ルートを描画して確かめる
 ```
 
-`scripts/tests/` に `node:test` ベースのテストが 51 ファイル・397 ケースある（2026-12-10 時点）。Swift の `SnowLogMediaCore` には別に XCTest が 26 ケースあり、EAS の `ios-test` プロファイルで走る（下の節）。
+`scripts/tests/` に `node:test` ベースのテストが 52 ファイル・403 ケースある（2026-12-10 時点）。Swift の `SnowLogMediaCore` には別に XCTest が 26 ケースあり、EAS の `ios-test` プロファイルで走る（下の節）。
 `scripts/tests/helpers/` はテストではなく共有ハーネス（後述）。ファイル一覧はここに書かない（書くと腐る）。
 
 - `npm test` は 2026-10-26 に追加した。それまで `test` script が無く、テストの存在に気づきにくかった。
@@ -388,6 +388,9 @@ iPhone シミュレータに入れて `.maestro/*.yaml` を流す。公開リポ
   - `05_techniques`: 既定の滑走種別を削除し、キーボードを出したまま「追加」をタップして新しい種別が末尾に入り、
     アプリを再起動しても削除が残ること。追加欄がキーボードに隠れているとタップがキーに当たるので、#99 の再発をここで捕まえる
   - `06_tags`: キーボードを出したまま「追加」をタップしてカスタムタグが入り、再起動しても残ること
+  - `07_bulk_import`（needs-import）: 3 本まとめて選び、02 で取り込んだ白馬はスキップ、蔵王は GPS 確認で
+    山形蔵王温泉スキー場が出て、位置情報なしは「GPS情報なし: 1本」。適用後、Home の完了アラートが 2 本取り込み・1 本スキップ。
+    PHPicker の複数選択は各セルをタップしてから右上の「追加」
   - 画面から戻る操作は `subflows/back.yaml`（「戻る」を押し、無ければ左端からスワイプ）
 - テスト動画は `.maestro/media/*.mov`。作り直すときは `bash scripts/make_maestro_media.sh`（ffmpeg と python3）。
   撮影日と位置は `scripts/write_quicktime_metadata.py` が iPhone のカメラと同じ `moov/meta`（mdta の keys）に書く。

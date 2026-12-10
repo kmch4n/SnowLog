@@ -120,7 +120,7 @@ GitHub の author / committer アカウント紐づけを確認する。不明�
 ## コーディング規約（関連する実装時だけ参照）
 
 - TypeScript `strict`。既存コードと同じ 4 スペース・ダブルクォート、`PascalCase` コンポーネント、`camelCase` 関数、`UPPER_SNAKE_CASE` 定数、`useXxx` フック、`@/` エイリアス。安易な `any` を避け、必要なら根拠を添える。
-- ルートは画面構成に留め、DB・ファイル I/O・処理順序は hook / service / repository / pure utility へ分離する。500–700 行を超えて肥大化した画面は分割候補として扱う（既存の例外: `video-import.tsx`、Issue #80）。
+- ルートは画面構成に留め、DB・ファイル I/O・処理順序は hook / service / repository / pure utility へ分離する。500–700 行を超えて肥大化した画面は分割候補として扱う。分け方の例は `video-import.tsx`（#80: 選択・保存・一括取り込みをそれぞれフックへ）。
 - npm と `package-lock.json` を使用。ビルドで生成される `drizzle/` の SQL・`ios/`・`android/`・各種成果物を手編集・追加しない（DBスキーマは `src/database/schema.ts`）。
 - ユーザー表示の文言は `useTranslation()` または `t` を使い、`src/i18n/locales/ja.ts` と `en.ts` を揃える。権限ダイアログ文面はルート `locales/ja.json` / `en.json` にも注意。
 - ネイティブ依存をWebから参照する場合は `.web.ts(x)` シムとエクスポート整合性を確認する。`tsc` だけでは Metro のプラットフォーム解決を検証できない。

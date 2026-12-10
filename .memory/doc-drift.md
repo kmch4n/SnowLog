@@ -1,6 +1,6 @@
 ---
 title: ドキュメントとコードの乖離
-updated: 2026-12-09
+updated: 2026-12-10
 status: active
 ---
 
@@ -59,12 +59,14 @@ status: active
 「synthetic なら copy」で、身元と保存方式は結果的に一致している。両者が分かれるのは
 #86 の Task C 以降。
 
-## 3. ファイルサイズ規約の逸脱
+## 3. 【解消済み 2026-12-10】ファイルサイズ規約の逸脱
 
-`.memory/agent-rules.md` は 500〜700 行を超えた画面を分割候補として扱うよう定めているが、`src/` に超えているファイルが 1 つ残っている
-（2026-12-09 に計測）。
+`.memory/agent-rules.md` は 500〜700 行を超えた画面を分割候補として扱うよう定めている。最後に残っていた 1 つも解消した。
 
-- `src/app/video-import.tsx` — **1,482 行**。Issue [#80](https://github.com/kmch4n/SnowLog/issues/80)（#86 Task E でまとめて分割する）。
+- 【解消 2026-12-10】`src/app/video-import.tsx` — 1,482 行あったが、単体の選択（`useVideoSelection`）・保存
+  （`useSingleVideoSave`）・一括取り込み（`useBulkVideoImport`）・ステージング（`services/importStaging.ts`）・
+  GPS グループ作成（`utils/bulkImportGpsGroups.ts`）に分けて 531 行になった（#80）。#86 Task E が想定していた
+  フック名 `useVideoImport` は使わず、単体の保存と一括で分けた。
 - 【解消 2026-11-16】`src/app/video/[id].tsx` — 811 行あったが、自動保存（`useAutosavedText`）と再生元の解決
   （`usePlaybackSource`）をフックに出して 634 行になった（#92）。
 
