@@ -98,7 +98,7 @@ test("haversineKm grows as the points separate", () => {
 });
 
 test("findNearbySkiResorts returns the globally nearest resorts, not an arbitrary subset", () => {
-    // video-import.tsx reads nearby[0] to pick a resort, so "the closest one
+    // useBulkVideoImport reads nearby[0] to pick a resort, so "the closest one
     // comes first" is the contract that matters. Slicing before sorting keeps
     // every other property below intact while silently returning the wrong
     // resort, so compare against the fully ranked list.

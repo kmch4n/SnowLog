@@ -1,5 +1,5 @@
 // The import screen's temporary files for one pick: the staged movie copy and the
-// preview JPEG (src/utils/pickScratchFiles.ts, wired in src/app/video-import.tsx).
+// preview JPEG (src/utils/pickScratchFiles.ts, wired in src/hooks/useVideoSelection.ts).
 //
 // Before: the preview JPEG was created on every pick and never deleted, and a
 // preview that arrived after the user had picked another movie was left behind.
@@ -90,11 +90,15 @@ test("a failed delete does not stop the other deletes or throw", async () => {
     assert.equal(await files.keep("stale.jpg", false), false);
 });
 
-test("the import screen keeps the preview and the staged copy through pickFiles", () => {
-    const source = fs.readFileSync(path.join(repoRoot, "src", "app", "video-import.tsx"), "utf8");
-    assert.match(source, /pickFiles\.keep\(stagedUri, !isStale\(\)\)/);
-    assert.match(source, /pickFiles\.keep\(preview, !isStale\(\)\)/);
-    assert.doesNotMatch(source, /stagedFileUriRef/);
+test("the single import keeps the preview and the staged copy through pickFiles", () => {
+    const read = (...parts) => fs.readFileSync(path.join(repoRoot, "src", ...parts), "utf8");
+    const selection = read("hooks", "useVideoSelection.ts");
+    const save = read("hooks", "useSingleVideoSave.ts");
+    assert.match(selection, /pickFiles\.keep\(stagedUri, !isStale\(\)\)/);
+    assert.match(selection, /pickFiles\.keep\(preview, !isStale\(\)\)/);
+    assert.doesNotMatch(selection, /stagedFileUriRef/);
     // The two clear points besides unmount: a new pick and a successful save.
-    assert.equal(source.match(/await cleanupPickFiles\(\);/g)?.length, 2);
+    assert.equal(selection.match(/await cleanupPickFiles\(\);/g)?.length, 1);
+    assert.match(selection, /clearScratchFiles: cleanupPickFiles/);
+    assert.equal(save.match(/await selection\.clearScratchFiles\(\);/g)?.length, 1);
 });

@@ -51,7 +51,7 @@ test("the synthetic prefix is exactly 'synthetic:'", () => {
 });
 
 test("ids produced by the import screen are recognised as synthetic", () => {
-    // Shape matches `${SYNTHETIC_ASSET_ID_PREFIX}${randomUUID()}` in video-import.tsx
+    // Shape matches `${SYNTHETIC_ASSET_ID_PREFIX}${randomUUID()}` in useSingleVideoSave.ts and useBulkVideoImport.ts
     assert.equal(
         isSyntheticAssetId("synthetic:3f2504e0-4f89-11d3-9a0c-0305e82c3301"),
         true
