@@ -29,7 +29,7 @@ test("the smoke suite is the tab and import flows; full is every flow in order",
 test("every flow reuses the imported video only when tagged needs-import", () => {
     const flows = loadFlows();
     const tagged = names(flows.filter((flow) => flow.tags.includes("needs-import")));
-    assert.deepEqual(tagged, ["03_detail_and_search", "04_resort_input"]);
+    assert.deepEqual(tagged, ["03_detail_and_search", "04_resort_input", "07_bulk_import"]);
 });
 
 test("asking for a needs-import flow by name pulls in 02_import before it", () => {

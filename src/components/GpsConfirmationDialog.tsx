@@ -102,6 +102,7 @@ export function GpsConfirmationDialog({
                     onPress={onSkip}
                     disabled={isApplying}
                     accessibilityRole="button"
+                    testID="gps-confirm-skip"
                 >
                     <Text style={styles.skipButtonText}>{t("import.gpsConfirm.skip")}</Text>
                 </TouchableOpacity>
@@ -115,6 +116,7 @@ export function GpsConfirmationDialog({
                     accessibilityRole="button"
                     accessibilityLabel={t("import.gpsConfirm.apply")}
                     accessibilityState={{ busy: isApplying }}
+                    testID="gps-confirm-apply"
                 >
                     {isApplying ? (
                         <ActivityIndicator color={Colors.headerText} size="small" />

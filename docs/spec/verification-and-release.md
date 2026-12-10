@@ -90,6 +90,7 @@ Every run rebuilds the app from a clean prebuild. React Native core comes prebui
 | `.maestro/04_resort_input.yaml` | `needs-import` | Detail resort field: an exact master name is saved on blur; clearing the text removes the resort |
 | `.maestro/05_techniques.yaml` | | Delete a default technique; type a new one and tap Add with the keyboard up (appended last); restart the app: the deletion persists |
 | `.maestro/06_tags.yaml` | | Type a custom tag and tap Add with the keyboard up; restart the app: the tag persists |
+| `.maestro/07_bulk_import.yaml` | `needs-import` | Bulk-pick all three sample movies: the one 02 imported is skipped, the Zao movie is offered for 山形蔵王温泉スキー場 in the GPS confirmation and the movie without a location counts as no-GPS; apply, then Home shows the summary (2 imported, 1 skipped) and the resort section |
 
 Always **inspect the uploaded screenshots**, not just the green status: visual regressions can coexist with a passing tap script. The flows select by Japanese text in places, so the run is Japanese only. The sample movies are rebuilt by `scripts/make_maestro_media.sh`, which writes the capture date and location as iPhone-style `moov/meta` keys (`scripts/write_quicktime_metadata.py`); Photos ignores the keys that ffmpeg's `use_metadata_tags` writes into `moov/udta/meta` (Issue #98). Simulator success does not verify iCloud downloads, limited-selection permission changes, actual mobile data or backup restore. These require a physical device.
 

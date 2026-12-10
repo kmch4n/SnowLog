@@ -1,0 +1,49 @@
+# Bulk import of all three sample movies after 02_import.yaml imported the Hakuba
+# one: Hakuba is skipped as already imported, Zao carries a location and is offered
+# for 山形蔵王温泉スキー場 in the GPS confirmation, and the movie without a location
+# is imported without a resort. Covers the bulk path that #80 splits out of
+# src/app/video-import.tsx.
+appId: com.kmch4n.snowlog
+name: Bulk import with GPS confirmation
+tags: [needs-import]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-import-button"
+    timeout: 60000
+- tapOn:
+    id: "home-import-button"
+- extendedWaitUntil:
+    visible:
+      id: "import-pick-bulk"
+    timeout: 20000
+- tapOn:
+    id: "import-pick-bulk"
+- extendedWaitUntil:
+    visible: ".*ビデオ, 三秒, 10月31日.*"
+    timeout: 20000
+- tapOn: ".*ビデオ, 三秒, 10月31日.*"
+- tapOn: ".*ビデオ, 三秒, 11月07日.*"
+- tapOn: ".*ビデオ, 三秒, 11月14日.*"
+- takeScreenshot: 60_bulk_picker_selected
+- tapOn: "(追加|Add)"
+- extendedWaitUntil:
+    visible:
+      id: "gps-confirm-apply"
+    timeout: 120000
+- assertVisible: ".*山形蔵王温泉スキー場.*"
+- assertVisible: "GPS情報なし: 1本.*"
+- takeScreenshot: 61_bulk_gps_confirm
+- tapOn:
+    id: "gps-confirm-apply"
+- extendedWaitUntil:
+    visible: "一括インポート完了"
+    timeout: 30000
+- assertVisible: ".*2本インポートしました.*"
+- assertVisible: ".*スキップ: 1本.*"
+- takeScreenshot: 62_bulk_summary
+- tapOn: "OK"
+- waitForAnimationToEnd
+- assertVisible: ".*山形蔵王温泉スキー場.*"
+- takeScreenshot: 63_home_after_bulk
