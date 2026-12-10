@@ -10,7 +10,7 @@ This is the entry point for locating implementation owners and expected regressi
 | Single video import | `src/app/video-import.tsx` | `useVideoSelection`, `useSingleVideoSave`, `SkiResortSearch`, `TagSelector`, `TechniqueSelector` | `importService`, `importStaging`, `mediaService`, thumbnails, DB | `importService`, `assetId`, `assetLookup`, `managedVideoPath`, `pickScratchFiles`, `thumbnailPath`; simulator `02_import` |
 | Batch import and status | `src/app/video-import.tsx` | `useBulkVideoImport`, `BulkImportPreparing`, `BulkImportProgress`, `GpsConfirmationDialog` | `importService`, `importStaging`, `bulkImportSummaryService` | `bulkImportGpsGroups`, `bulkImportProgressUtils`, `photosErrors`; simulator `07_bulk_import` |
 | GPS resort detection | Import screen | `SkiResortSearch`, `geoUtils` | `skiResorts.json`, `videoRepository` | `geoUtils` |
-| Video details, tags, favorites | `src/app/video/[id].tsx` | `useVideoDetail`, `useAutosavedText` | `videoRepository`, `tagRepository` | `debouncedTask`, `tagRepository` |
+| Video details, tags, favorites, capture date | `src/app/video/[id].tsx` | `useVideoDetail`, `useAutosavedText`, `CapturedAtEditor` | `videoRepository`, `tagRepository` | `debouncedTask`, `tagRepository`, `capturedAtEdit`, `videoCapturedAt`; simulator `08_capture_date` |
 | Playback/availability | `src/app/video/[id].tsx` | `usePlaybackSource` | `mediaService`, `managedVideoFileService` | `playbackSource` |
 | Single/bulk deletion | Detail and Home/duplicates | `videoDeletionService` | `videoDeletionOrder`, thumbnail/managed files | `videoDeletionOrder`, `homeSwipeDelete` |
 | Search and filter routing | `src/app/(tabs)/search/index.tsx` | `FilterBar`, `useVideos` | `videoRepository`, `searchRouteParams` | `videoSearch`, `dateUtils` |

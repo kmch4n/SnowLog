@@ -29,7 +29,7 @@ status: active
 | `video-import.tsx` の分割。2026-12-10 にフック 3 つ・サービス・純粋関数へ分けて 531 行になった。残りは iCloud 取得と権限拒否の実機確認（シミュレーターでは確かめられない） | [#80](https://github.com/kmch4n/SnowLog/issues/80) |
 | iCloud ダウンロードの制御（#86 のサブ Issue） | [#70](https://github.com/kmch4n/SnowLog/issues/70) |
 | カスタムタグ UI の見直し | [#69](https://github.com/kmch4n/SnowLog/issues/69) |
-| 動画の撮影日を手で直せるようにする（#54 から分離。他アプリから保存した動画は撮影日が保存日になる） | [#93](https://github.com/kmch4n/SnowLog/issues/93) |
+| 動画の撮影日を手で直せるようにする（#54 から分離。他アプリから保存した動画は撮影日が保存日になる）。2026-12-10 に詳細画面の日時ピッカーを実装（`captured_at_manual` で起動時修復から守る）。一括編集は対象外。取り込み時に自動で付いた日付タイトルが古い日付のまま残る点は未対応 | [#93](https://github.com/kmch4n/SnowLog/issues/93) |
 | Large Title ヘッダー（ブランドの青いヘッダーが消える点を含めて要判断） | [#47](https://github.com/kmch4n/SnowLog/issues/47) |
 | Liquid Glass の拡張（FilterBar はレイアウト変更が前提） | [#46](https://github.com/kmch4n/SnowLog/issues/46) |
 | ホームの長押し選択をコンテキストメニューに（expo-router の `Link.Menu` で依存追加なしに可能） | [#45](https://github.com/kmch4n/SnowLog/issues/45) |
