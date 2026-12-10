@@ -74,9 +74,10 @@ Errors in an individual row do not abort the whole pass. An outer migration fail
 - On first run or after repair version change, scan all videos; skip synthetic identities, compare existing seconds with Photos creation time (milliseconds converted), and correct invalid values (at/before 2000-01-01) or more than **one hour** away.
 - On later launches, query only rows with an obviously invalid timestamp (at/before the minimum).
 - Query Photos with `shouldDownloadFromNetwork: false`. Per-item missing metadata or iCloud errors are skipped.
-- This operation runs after interactions and does not block startup. It is **not** a user-facing captured-date editor.
+- Rows with `captured_at_manual = 1` are never repaired, in either mode: the fast-path query excludes them, the full scan skips them, and the repository write itself (`updateVideoCapturedAt`) matches only rows with `captured_at_manual = 0`. A date the user chose on the detail screen therefore survives a later `REPAIR_VERSION` bump, even when it differs from Photos by more than an hour.
+- This operation runs after interactions and does not block startup. It is **not** a user-facing captured-date editor; that editor is on the video detail screen ([Library and playback](library-and-playback.md#capture-date-editing)).
 
-The repair marker is stored only for the full-scan mode. If failures prevent repairing a particular asset, future explicit editing remains a separate feature (Issue #93).
+The repair marker is stored only for the full-scan mode. A row the repair cannot fix (no Photos metadata, iCloud-only, synthetic identity, or an import that fell back to the import time) is left for the user to correct on the detail screen.
 
 ## Orphan-file maintenance
 

@@ -2,7 +2,7 @@
 
 ## Connection, migrations and unit conventions
 
-`src/database/index.ts` opens `snowlog.db` synchronously through `expo-sqlite`, enables change listeners, `PRAGMA foreign_keys = ON`, and `PRAGMA journal_mode = WAL`, and exports one Drizzle instance. `src/database/schema.ts` is the editable schema; `drizzle/0000_*.sql` through `0009_*.sql` and metadata are generated migrations. Do not modify generated SQL manually without an explicitly reviewed migration strategy.
+`src/database/index.ts` opens `snowlog.db` synchronously through `expo-sqlite`, enables change listeners, `PRAGMA foreign_keys = ON`, and `PRAGMA journal_mode = WAL`, and exports one Drizzle instance. `src/database/schema.ts` is the editable schema; `drizzle/0000_*.sql` through `0010_*.sql` and metadata are generated migrations. Do not modify generated SQL manually without an explicitly reviewed migration strategy.
 
 **Units:** `videos.captured_at`, `created_at`, `updated_at`, `diary_entries.created_at/updated_at` and job timestamps are Unix **seconds**. Photos `creationTime` received from Expo is in **milliseconds**, converted on import. `videos.duration` is in **seconds**. Diary temperature is **Celsius** and expenses are **JPY**. `diary_entries.snow_condition` is a nullable TEXT column: the current editor stores a **JSON array string** of multiple condition codes, and reads a legacy single-code string as a one-element list. `date_key` is a local `YYYY-MM-DD` string, not a UTC date.
 
@@ -16,6 +16,7 @@
 | `thumbnail_uri` (`thumbnailUri`) | TEXT not null | Canonical relative `thumbnails/<id>.jpg` or empty sentinel |
 | `duration` | INTEGER, default 0 | Whole-number seconds |
 | `captured_at` (`capturedAt`) | INTEGER not null | Unix seconds; basis of sorting, seasons and calendar |
+| `captured_at_manual` (`capturedAtManual`) | INTEGER default 0 | 0/1; 1 once the user has set `captured_at` on the detail screen. Startup date repair never rewrites such a row (Issue #93) |
 | `ski_resort_name` | TEXT nullable | User-selected or GPS-suggested ski resort name |
 | `memo` | TEXT default empty string | Freeform note |
 | `title` | TEXT nullable | User display title; fallback to filename in some surfaces |

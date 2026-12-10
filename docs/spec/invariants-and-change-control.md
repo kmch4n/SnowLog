@@ -29,6 +29,7 @@ A documentation-only baseline PR, such as creation of this corpus, may contain *
 - MUST use synchronous transaction callbacks with the Expo SQLite driver; no `await` midway through an intended atomic operation.
 - MUST preserve user data on upgrades. Existing technique deletions and persisted preferences must not be reset by “first run” logic.
 - MUST treat locally stored time as Unix seconds, and distinguish milliseconds from Photos.
+- MUST NOT let automatic maintenance overwrite a capture date the user set (`captured_at_manual = 1`).
 - MUST preserve case-insensitive unique ownership of managed movie paths.
 
 ### Media and filesystem

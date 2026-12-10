@@ -25,14 +25,24 @@ The route renders `VideoCardCompact` items, navigates to `/video/[id]` on tap an
 
 ## Detail and metadata editing
 
-`src/app/video/[id].tsx` uses `useVideoDetail` and `usePlaybackSource` separately. The metadata route supports user title, memo, resort name, techniques, tags and favorite changes, together with deletion. The displayed duration and capture date are derived from persisted metadata or resolved asset information. The screen can offer to open Photos only when the media identity supports that action.
+`src/app/video/[id].tsx` uses `useVideoDetail` and `usePlaybackSource` separately. The metadata route supports user title, capture date and time, memo, resort name, techniques, tags and favorite changes, together with deletion. The displayed duration is derived from persisted metadata or resolved asset information. The screen can offer to open Photos only when the media identity supports that action.
 
 - Title and memo use `useAutosavedText`: after **1000 ms** without input, a write is scheduled. Pending writes are **flushed** on unmount; seeding fetched text does not schedule a write. A saved indicator persists briefly (2000 ms). Persistence failure returns to idle while keeping entered text.
 - `useVideoDetail.updateVideoMeta` writes selected fields and `updatedAt`. Technique selections are serialized to JSON text; tags are replaced transactionally through `setTagsForVideo`.
 - The detail hook refreshes the row without showing the initial loading state on each save. The player-source hook depends only on playback identity/storage fields, avoiding video player reset when text is autosaved.
 - A deleted technique option can remain attached as a historical value, displayed by `TechniqueSelector` until the user removes it.
 
-**No general-purpose user capture-date editor exists** in the current detail screen. Invalid-date repairs at startup are a separate maintenance operation; Issue #93 tracks explicit editing.
+### Capture-date editing
+
+The capture date and time (`capturedAt`) is editable on the detail screen (Issue #93). It is the only user path that changes `capturedAt`; startup repair is a separate maintenance operation ([Startup and maintenance](startup-and-maintenance.md#capture-date-repair)).
+
+- The date and time appear as a button (`detail-captured-at-button`) under the title, in the app locale. The duration and resolution stay on the meta line below it, which no longer repeats the date.
+- Tapping it opens a modal with the native iOS date-and-time picker (`@react-native-community/datetimepicker`, inline display, app locale) and Cancel/Save buttons. The picker starts at the current value. The range is from 2000-01-01 00:00 local time up to the moment the modal opened; the picker cannot produce a value outside it, and the save path rejects one anyway.
+- Cancel, or Save without a change, writes nothing. Save writes `capturedAt` (Unix seconds, floored) together with `captured_at_manual = 1` and `updatedAt` through `setUserCapturedAt`, then refreshes the row without the loading state, like the other detail edits. A failed write keeps the old value and shows an alert.
+- No other field changes. The ski resort is not changed or re-asked; the same-day suggestions of the resort field follow the new day because they are derived from `capturedAt`.
+- Home, Calendar, Search and Dashboard read `capturedAt` when they regain focus, so the video moves to the new day, season and sort position without further work.
+- Editing several videos at once from Home's selection mode is not offered.
+- The Web detail shim shows the date read-only.
 
 ## Playback-source resolution
 
