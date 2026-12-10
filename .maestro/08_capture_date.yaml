@@ -1,0 +1,67 @@
+# The capture date can be changed on the video detail screen (#93): Cancel writes
+# nothing, Save moves the video to the new day, and the date survives a relaunch
+# (startup repair must not put the Photos date back). Runs after 02_import.yaml.
+# Every imported sample movie is dated November 2026, so whichever card is first,
+# the picker opens on November and day 3 is a change.
+appId: com.kmch4n.snowlog
+name: Capture date edit
+tags: [needs-import]
+---
+- launchApp
+- tapOn: "ホーム"
+- extendedWaitUntil:
+    visible:
+      id: "video-card"
+    timeout: 60000
+- tapOn:
+    id: "video-card"
+- extendedWaitUntil:
+    visible:
+      id: "detail-captured-at-button"
+    timeout: 20000
+- assertNotVisible: ".*11月3日.*"
+
+# Cancel discards the pick.
+- tapOn:
+    id: "detail-captured-at-button"
+- extendedWaitUntil:
+    visible:
+      id: "captured-at-save"
+    timeout: 10000
+- takeScreenshot: 70_picker_open
+- tapOn: ".*11月3日.*|3"
+- tapOn:
+    id: "captured-at-cancel"
+- waitForAnimationToEnd
+- assertNotVisible: ".*11月3日.*"
+
+# Save writes it.
+- tapOn:
+    id: "detail-captured-at-button"
+- extendedWaitUntil:
+    visible:
+      id: "captured-at-save"
+    timeout: 10000
+- tapOn: ".*11月3日.*|3"
+- takeScreenshot: 71_day_picked
+- tapOn:
+    id: "captured-at-save"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "detail-captured-at-button"
+    text: ".*2026年11月3日.*"
+- takeScreenshot: 72_detail_saved
+- runFlow: subflows/back.yaml
+- assertVisible: ".*2026年11月3日.*"
+- takeScreenshot: 73_home_moved
+
+# Relaunch: the startup repair runs and leaves the user's date alone.
+- stopApp
+- launchApp
+- tapOn: "ホーム"
+- extendedWaitUntil:
+    visible:
+      id: "video-card"
+    timeout: 60000
+- assertVisible: ".*2026年11月3日.*"
+- takeScreenshot: 74_after_relaunch
