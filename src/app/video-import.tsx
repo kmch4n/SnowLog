@@ -30,7 +30,6 @@ import {
     updateSkiResortForUnassignedVideos,
     updateSkiResortForVideos,
 } from "@/database/repositories/videoRepository";
-import { t as translate } from "@/i18n";
 import { useTranslation } from "@/i18n/useTranslation";
 import {
     hapticError,
@@ -60,46 +59,15 @@ import {
 import { formatDate, formatDateTime, formatDuration, parseExifDateTime, toDateKey } from "@/utils/dateUtils";
 import { findNearbySkiResorts } from "@/utils/geoUtils";
 import * as FileSystem from "expo-file-system/legacy";
+import { deleteStagedFile, isSupportedImportUri, stageAssetFile } from "@/services/importStaging";
 
-const IMPORT_CACHE_DIR = `${FileSystem.cacheDirectory ?? FileSystem.documentDirectory}video-import/`;
 const BULK_SELECTION_LIMIT = 20;
 
 type BulkPhase = "idle" | "preparing" | "importing" | "gps-confirm";
 type BulkImportStep = "resolving" | "downloading" | "staging" | "saving";
 
-function isSupportedImportUri(sourceUri: string): boolean {
-    return sourceUri.startsWith("file://") || sourceUri.startsWith("content://");
-}
-
-async function ensureImportCacheDir(): Promise<void> {
-    if (!IMPORT_CACHE_DIR) return;
-    const info = await FileSystem.getInfoAsync(IMPORT_CACHE_DIR);
-    if (!info.exists) {
-        await FileSystem.makeDirectoryAsync(IMPORT_CACHE_DIR, { intermediates: true });
-    }
-}
-
-function inferExtension(filename?: string | null, uri?: string | null): string {
-    const target = filename ?? uri ?? "";
-    const match = target.match(/\.([a-zA-Z0-9]+)(?:$|\?)/);
-    return match ? match[1].toLowerCase() : "mov";
-}
-
 /** 一括取り込みで、写真へのアクセス範囲外の動画を飛ばすための印（#91） */
 class OutsideLimitedSelectionError extends Error {}
-
-async function stageAssetFile(sourceUri: string, filename?: string | null): Promise<string> {
-    if (!isSupportedImportUri(sourceUri) || !IMPORT_CACHE_DIR) {
-        throw new Error(translate("import.bulk.unsupported"));
-    }
-    await ensureImportCacheDir();
-    const dest = `${IMPORT_CACHE_DIR}${Date.now()}-${Math.random().toString(36).slice(2)}.${inferExtension(
-        filename,
-        sourceUri
-    )}`;
-    await FileSystem.copyAsync({ from: sourceUri, to: dest });
-    return dest;
-}
 
 /**
  * 動画インポート画面（モーダル）
@@ -793,7 +761,7 @@ export default function VideoImportScreen() {
                     } finally {
                         // ステージファイル即時削除（ディスク節約）
                         try {
-                            await FileSystem.deleteAsync(stagedUri, { idempotent: true });
+                            await deleteStagedFile(stagedUri);
                         } catch {
                             // noop
                         }
