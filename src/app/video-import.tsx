@@ -18,6 +18,7 @@ import {
 } from "react-native";
 
 import { Colors } from "@/constants/colors";
+import { BulkImportPreparing } from "@/components/BulkImportPreparing";
 import { BulkImportProgress } from "@/components/BulkImportProgress";
 import { GpsConfirmationDialog } from "@/components/GpsConfirmationDialog";
 import { SkiResortSearch } from "@/components/SkiResortSearch";
@@ -25,18 +26,14 @@ import { TagSelector } from "@/components/TagSelector";
 import { TechniqueSelector } from "@/components/TechniqueSelector";
 import {
     getUnassignedVideoIdsForCapturedDays,
-    getExistingAssetIds,
     getVideoByAssetId,
     updateSkiResortForUnassignedVideos,
-    updateSkiResortForVideos,
 } from "@/database/repositories/videoRepository";
 import { useTranslation } from "@/i18n/useTranslation";
 import {
     hapticError,
     hapticSuccess,
-    hapticWarning,
 } from "@/services/hapticsService";
-import { setPendingBulkImportSummary } from "@/services/bulkImportSummaryService";
 import { createPreviewThumbnail } from "@/services/thumbnailService";
 import { importVideo, type ImportableAsset } from "@/services/importService";
 import {
@@ -45,30 +42,20 @@ import {
     requestPhotosAccess,
 } from "@/services/mediaService";
 import { SYNTHETIC_ASSET_ID_PREFIX } from "@/utils/assetId";
-import { isOutsideLimitedSelection, type PhotosAccess } from "@/utils/playbackSource";
+import { isOutsideLimitedSelection } from "@/utils/playbackSource";
 import { isPhotosLibraryError } from "@/utils/photosErrors";
 import { createPickScratchFiles } from "@/utils/pickScratchFiles";
+import { BULK_SELECTION_LIMIT, useBulkVideoImport } from "@/hooks/useBulkVideoImport";
 import { useSkiResortSuggestions } from "@/hooks/useSkiResortSuggestions";
 import { randomUUID } from "expo-crypto";
-import type { BulkImportGpsGroup, BulkImportItem } from "@/types";
 import {
-    estimateBulkImportRemainingMs,
     formatElapsedMmSs,
     formatRemainingTime,
 } from "@/utils/bulkImportProgressUtils";
 import { formatDate, formatDateTime, formatDuration, parseExifDateTime } from "@/utils/dateUtils";
 import { findNearbySkiResorts } from "@/utils/geoUtils";
-import { buildBulkImportGpsGroups } from "@/utils/bulkImportGpsGroups";
 import * as FileSystem from "expo-file-system/legacy";
-import { deleteStagedFile, isSupportedImportUri, stageAssetFile } from "@/services/importStaging";
-
-const BULK_SELECTION_LIMIT = 20;
-
-type BulkPhase = "idle" | "preparing" | "importing" | "gps-confirm";
-type BulkImportStep = "resolving" | "downloading" | "staging" | "saving";
-
-/** 一括取り込みで、写真へのアクセス範囲外の動画を飛ばすための印（#91） */
-class OutsideLimitedSelectionError extends Error {}
+import { isSupportedImportUri, stageAssetFile } from "@/services/importStaging";
 
 /**
  * 動画インポート画面（モーダル）
@@ -83,6 +70,7 @@ export default function VideoImportScreen() {
     const router = useRouter();
     const navigation = useNavigation();
     const { t, locale } = useTranslation();
+    const bulk = useBulkVideoImport();
 
     const [selectedAsset, setSelectedAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
     const [title, setTitle] = useState("");
@@ -107,51 +95,6 @@ export default function VideoImportScreen() {
     // 単体インポートの選択ごとに増やす番号。読み込み中でも「変更」で選び直せるので、
     // 古い選択の取得結果が新しい選択の状態を上書きしないよう、await のたびに照合する
     const pickGenerationRef = useRef(0);
-    const bulkCompletionExitRef = useRef(false);
-
-    // 一括インポート用 state
-    const [bulkPhase, setBulkPhase] = useState<BulkPhase>("idle");
-    const [bulkProgress, setBulkProgress] = useState({ current: 0, total: 0 });
-    const [bulkCurrentFilename, setBulkCurrentFilename] = useState<string | undefined>();
-    const [bulkStep, setBulkStep] = useState<BulkImportStep | null>(null);
-    const [bulkEtaMs, setBulkEtaMs] = useState<number | null>(null);
-    const [bulkSkippedCount, setBulkSkippedCount] = useState(0);
-    const [bulkErrorCount, setBulkErrorCount] = useState(0);
-    const [bulkGpsGroups, setBulkGpsGroups] = useState<BulkImportGpsGroup[]>([]);
-    const [bulkNoGpsCount, setBulkNoGpsCount] = useState(0);
-    const [isApplyingGps, setIsApplyingGps] = useState(false);
-    const [isBulkStopRequested, setIsBulkStopRequested] = useState(false);
-    const bulkStopRequestedRef = useRef(false);
-    const bulkStartedAtRef = useRef<number | null>(null);
-    const bulkCurrentItemStartedAtRef = useRef<number | null>(null);
-    const bulkCompletedElapsedMsRef = useRef(0);
-    const bulkNotAccessibleCountRef = useRef(0);
-    // 表示用。ETA 用の bulkStartedAtRef とは別に、画面が「インポート中」へ
-    // 切り替わった瞬間を起点にする。
-    const importingStartedAtRef = useRef<number | null>(null);
-    const [importingElapsedMs, setImportingElapsedMs] = useState(0);
-    const [showPreparingUI, setShowPreparingUI] = useState(false);
-
-    const resetBulkImportState = useCallback(() => {
-        setBulkPhase("idle");
-        setBulkProgress({ current: 0, total: 0 });
-        setBulkCurrentFilename(undefined);
-        setBulkStep(null);
-        setBulkEtaMs(null);
-        setBulkSkippedCount(0);
-        setBulkErrorCount(0);
-        setBulkGpsGroups([]);
-        setBulkNoGpsCount(0);
-        setIsBulkStopRequested(false);
-        bulkStopRequestedRef.current = false;
-        bulkStartedAtRef.current = null;
-        bulkCurrentItemStartedAtRef.current = null;
-        bulkCompletedElapsedMsRef.current = 0;
-        bulkNotAccessibleCountRef.current = 0;
-        importingStartedAtRef.current = null;
-        setImportingElapsedMs(0);
-        setShowPreparingUI(false);
-    }, []);
 
     const cleanupPickFiles = useCallback(() => pickFiles.clear(), [pickFiles]);
 
@@ -165,12 +108,12 @@ export default function VideoImportScreen() {
 
     // Block navigation while importing
     const isImportBlocked =
-        bulkPhase === "preparing" || bulkPhase === "importing" || isSaving;
+        bulk.phase === "preparing" || bulk.phase === "importing" || isSaving;
 
     useEffect(() => {
         if (!isImportBlocked) return;
         const unsubscribe = navigation.addListener("beforeRemove", (e: { preventDefault: () => void }) => {
-            if (bulkCompletionExitRef.current) return;
+            if (bulk.completionExitRef.current) return;
             e.preventDefault();
             Alert.alert(
                 t("import.importingBlocked.title"),
@@ -178,7 +121,7 @@ export default function VideoImportScreen() {
             );
         });
         return unsubscribe;
-    }, [isImportBlocked, navigation, t]);
+    }, [bulk.completionExitRef, isImportBlocked, navigation, t]);
 
     useEffect(() => {
         if (isImportBlocked) {
@@ -195,57 +138,6 @@ export default function VideoImportScreen() {
             });
         }
     }, [isImportBlocked, navigation, t]);
-
-    useEffect(() => {
-        if (bulkPhase !== "importing") return undefined;
-        const timer = setInterval(() => {
-            if (bulkStartedAtRef.current == null) {
-                setBulkEtaMs(null);
-                return;
-            }
-
-            setBulkEtaMs(
-                estimateBulkImportRemainingMs({
-                    completedCount: bulkProgress.current,
-                    totalCount: bulkProgress.total,
-                    elapsedMs: bulkCompletedElapsedMsRef.current,
-                    nowMs: Date.now(),
-                    currentItemStartedAtMs: bulkCurrentItemStartedAtRef.current,
-                })
-            );
-        }, 1000);
-        return () => clearInterval(timer);
-    }, [bulkPhase, bulkProgress]);
-
-    useEffect(() => {
-        if (bulkPhase !== "importing") {
-            setImportingElapsedMs(0);
-            return undefined;
-        }
-        const tick = () => {
-            const startedAt = importingStartedAtRef.current;
-            if (startedAt == null) return;
-            setImportingElapsedMs(Date.now() - startedAt);
-        };
-        tick();
-        const timer = setInterval(tick, 1000);
-        return () => clearInterval(timer);
-    }, [bulkPhase]);
-
-    useEffect(() => {
-        if (bulkPhase !== "preparing") {
-            setShowPreparingUI(false);
-            return undefined;
-        }
-        const showTimer = setTimeout(() => setShowPreparingUI(true), 500);
-        return () => clearTimeout(showTimer);
-    }, [bulkPhase]);
-
-    const handleRequestBulkStop = useCallback(() => {
-        bulkStopRequestedRef.current = true;
-        setIsBulkStopRequested(true);
-        hapticWarning();
-    }, []);
 
     const stageForImport = useCallback(
         async (sourceUri: string | null, filename?: string | null): Promise<string | null> => {
@@ -557,424 +449,56 @@ export default function VideoImportScreen() {
         t,
     ]);
 
-    // ── 一括インポート ──
-
-    /** GPS グループを構築する */
-    const buildGpsGroups = useCallback(
-        (items: BulkImportItem[]) =>
-            buildBulkImportGpsGroups(items, getUnassignedVideoIdsForCapturedDays),
-        []
-    );
-
-    /** Store the summary, then return to Home where the alert is shown. */
-    const showBulkSummary = useCallback(
-        (successCount: number, skippedCount: number, errorCount: number) => {
-            const notAccessibleCount = bulkNotAccessibleCountRef.current;
-            if (errorCount > 0 || notAccessibleCount > 0) {
-                hapticWarning();
-            } else {
-                hapticSuccess();
-            }
-
-            setPendingBulkImportSummary({
-                successCount,
-                skippedCount,
-                errorCount,
-                notAccessibleCount,
-            });
-            bulkCompletionExitRef.current = true;
-            resetBulkImportState();
-            router.back();
-        },
-        [resetBulkImportState, router]
-    );
-
-    /** 一括インポートのコアロジック */
-    const processBulkImport = useCallback(
-        async (assets: ImagePicker.ImagePickerAsset[], photosAccess: PhotosAccess) => {
-            // 重複チェック
-            const assetIds = assets
-                .map((a) => a.assetId)
-                .filter((id): id is string => id != null);
-            const existingIds = await getExistingAssetIds(assetIds);
-
-            // Map each item's resolved assetId back to its index in the assets array
-            const assetIndexMap = new Map<string, number>();
-            const items: BulkImportItem[] = assets.map((a, index) => {
-                const id = a.assetId ?? `${SYNTHETIC_ASSET_ID_PREFIX}${randomUUID()}`;
-                assetIndexMap.set(id, index);
-                return {
-                    assetId: id,
-                    filename: a.fileName ?? "video.mp4",
-                    status: (a.assetId && existingIds.has(a.assetId)) ? "skipped" as const : "pending" as const,
-                };
-            });
-
-            const skipped = items.filter((i) => i.status === "skipped").length;
-            setBulkSkippedCount(skipped);
-
-            const pendingItems = items.filter((i) => i.status === "pending");
-            setBulkProgress({ current: 0, total: pendingItems.length });
-            setBulkEtaMs(null);
-
-            let errorCount = 0;
-            bulkNotAccessibleCountRef.current = 0;
-            bulkStartedAtRef.current = Date.now();
-            bulkCompletedElapsedMsRef.current = 0;
-
-            for (let idx = 0; idx < pendingItems.length; idx++) {
-                if (bulkStopRequestedRef.current) break;
-
-                const item = pendingItems[idx];
-                const asset = assets[assetIndexMap.get(item.assetId)!];
-                item.status = "importing";
-                setBulkCurrentFilename(item.filename);
-                setBulkStep("resolving");
-                bulkCurrentItemStartedAtRef.current = Date.now();
-
-                try {
-                    // メタデータ取得（GPS + localUri）
-                    let assetInfo: Awaited<ReturnType<typeof getAssetInfoWithDownload>> | null = null;
-                    if (asset.assetId) {
-                        setBulkStep("downloading");
-                        const lookup = await lookupAssetWithDownload(asset.assetId);
-                        if (
-                            isOutsideLimitedSelection({
-                                assetId: asset.assetId,
-                                access: photosAccess,
-                                lookup: lookup.status,
-                            })
-                        ) {
-                            throw new OutsideLimitedSelectionError();
-                        }
-                        assetInfo = lookup.status === "found" ? lookup.info : null;
-                    }
-
-                    // ファイルをステージング
-                    setBulkStep("staging");
-                    const sourceUri = assetInfo?.localUri ?? asset.uri ?? null;
-                    if (!sourceUri || !isSupportedImportUri(sourceUri)) {
-                        throw new Error(t("import.bulk.unsupported"));
-                    }
-                    const stagedUri = await stageAssetFile(sourceUri, asset.fileName);
-
-                    try {
-                        setBulkStep("saving");
-                        // 撮影日時を解決
-                        const creationTime =
-                            (asset.exif?.DateTimeOriginal
-                                ? parseExifDateTime(asset.exif.DateTimeOriginal)
-                                : null) ??
-                            assetInfo?.creationTime ??
-                            Date.now();
-
-                        const mediaAsset: ImportableAsset = {
-                            id: item.assetId,
-                            filename: asset.fileName ?? "video.mp4",
-                            creationTime,
-                            duration: (asset.duration ?? 0) / 1000,
-                            uri: stagedUri,
-                            localUri: stagedUri,
-                        };
-
-                        const videoId = await importVideo(
-                            mediaAsset,
-                            {
-                                title: null,
-                                skiResortName: null,
-                                memo: "",
-                                tagIds: [],
-                                techniques: [],
-                            },
-                            { sourceUri: stagedUri }
-                        );
-
-                        item.status = "success";
-                        item.videoId = videoId;
-                        item.capturedAt = Math.floor(creationTime / 1000);
-
-                        // GPS スキー場検出
-                        if (assetInfo?.location) {
-                            const nearby = findNearbySkiResorts(
-                                assetInfo.location.latitude,
-                                assetInfo.location.longitude
-                            );
-                            if (nearby.length > 0) {
-                                item.detectedResort = nearby[0].name;
-                                item.detectedResortDistance = nearby[0].distanceKm;
-                            }
-                        }
-                    } finally {
-                        // ステージファイル即時削除（ディスク節約）
-                        try {
-                            await deleteStagedFile(stagedUri);
-                        } catch {
-                            // noop
-                        }
-                    }
-                } catch (e) {
-                    if (e instanceof OutsideLimitedSelectionError) {
-                        // 行もファイルも作っていない。エラーではなく、まとめて案内する
-                        item.status = "notAccessible";
-                        bulkNotAccessibleCountRef.current++;
-                    } else {
-                        item.status = "error";
-                        item.error = e instanceof Error ? e.message : t("common.unknownError");
-                        errorCount++;
-                    }
-                }
-
-                if (bulkStartedAtRef.current != null) {
-                    bulkCompletedElapsedMsRef.current = Date.now() - bulkStartedAtRef.current;
-                }
-                bulkCurrentItemStartedAtRef.current = null;
-                setBulkProgress({ current: idx + 1, total: pendingItems.length });
-                setBulkEtaMs(
-                    estimateBulkImportRemainingMs({
-                        completedCount: idx + 1,
-                        totalCount: pendingItems.length,
-                        elapsedMs: bulkCompletedElapsedMsRef.current,
-                        nowMs: Date.now(),
-                        currentItemStartedAtMs: null,
-                    })
-                );
-                setBulkErrorCount(errorCount);
-
-                if (bulkStopRequestedRef.current) break;
-            }
-
-            // GPS グループ構築
-            const gpsGroups = await buildGpsGroups(items);
-            const successCount = items.filter((i) => i.status === "success").length;
-            const noGpsCount = items.filter(
-                (i) => i.status === "success" && !i.detectedResort
-            ).length;
-
-            if (!bulkStopRequestedRef.current && gpsGroups.length > 0) {
-                setBulkGpsGroups(gpsGroups);
-                setBulkNoGpsCount(noGpsCount);
-                setBulkPhase("gps-confirm");
-            } else {
-                // GPS 検出なし → サマリーを表示して戻る
-                showBulkSummary(successCount, skipped, errorCount);
-            }
-        },
-        [buildGpsGroups, showBulkSummary, t]
-    );
-
-    /** 複数動画を選択して一括インポートを開始する */
-    const handlePickBulk = useCallback(async () => {
-        const permResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (!permResult.granted) {
-            Alert.alert(t("permissions.photoLibraryRequired.title"), t("permissions.photoLibraryRequired.body"));
-            return;
-        }
-        const photosAccess = await requestPhotosAccess();
-
-        // Enter "preparing" BEFORE launching the picker. On iOS, PHPicker
-        // dismisses immediately on tap-to-confirm, but expo-image-picker then
-        // pulls iCloud-backed assets in the background before the await
-        // resolves. Without this guard, the idle import UI is exposed and
-        // interactable during that download window.
-        //
-        // The flip side: this phase must not show an elapsed-time counter. The
-        // await below spans both the user browsing the picker and the download
-        // that follows the dismissal, and the dismissal is not observable from
-        // JS -- expo-image-picker bridges no dismiss event (its delegate calls
-        // dismiss and resolves the promise only after MediaHandler finishes),
-        // and an in-process PHPicker leaves AppState on "active". Any clock
-        // started here therefore counts the user's browsing time. Elapsed time
-        // is shown in the "importing" phase instead, where the anchor is real.
-        bulkCompletionExitRef.current = false;
-        bulkStopRequestedRef.current = false;
-        setIsBulkStopRequested(false);
-        setBulkPhase("preparing");
-
-        let pickerResult: ImagePicker.ImagePickerResult;
-        try {
-            // shouldDownloadFromNetwork must stay true. With Passthrough,
-            // expo-image-picker takes a fast path that streams the asset
-            // resource itself (MediaHandler.swift), and it honours this flag by
-            // setting PHAssetResourceRequestOptions.isNetworkAccessAllowed from
-            // it. Honouring it does not mean the picker returns an
-            // un-downloaded reference: on false, writeData throws
-            // PHPhotosErrorDomain for any video that lives only in iCloud. The
-            // "gracefully fall back" comment next to it does not cover that —
-            // the call is not wrapped, so the throw escapes and the whole pick
-            // fails. Deferring the download to the per-asset loop is therefore
-            // not possible here.
-            pickerResult = await ImagePicker.launchImageLibraryAsync({
-                mediaTypes: ["videos"],
-                allowsMultipleSelection: true,
-                selectionLimit: BULK_SELECTION_LIMIT,
-                orderedSelection: true,
-                exif: true,
-                shouldDownloadFromNetwork: true,
-                videoExportPreset: ImagePicker.VideoExportPreset.Passthrough,
-            });
-        } catch (error) {
-            setBulkPhase("idle");
-            const message =
-                error instanceof Error
-                    ? error.message
-                    : typeof error === "string"
-                        ? error
-                        : t("common.unknownError");
-            if (isPhotosLibraryError(error)) {
-                Alert.alert(
-                    t("import.iCloudFailed.title"),
-                    t("import.iCloudFailed.body", { detail: message })
-                );
-            } else {
-                Alert.alert(t("import.pickFailed"), message);
-            }
-            return;
-        }
-
-        if (pickerResult.canceled || pickerResult.assets.length === 0) {
-            setBulkPhase("idle");
-            return;
-        }
-
-        if (bulkStopRequestedRef.current) {
-            resetBulkImportState();
-            return;
-        }
-
-        // 一括モード開始
-        importingStartedAtRef.current = Date.now();
-        setBulkPhase("importing");
-        setBulkProgress({ current: 0, total: 0 });
-        setBulkSkippedCount(0);
-        setBulkErrorCount(0);
-        setBulkCurrentFilename(undefined);
-        setBulkStep(null);
-        setBulkEtaMs(null);
-
-        try {
-            await processBulkImport(pickerResult.assets, photosAccess);
-        } catch (error) {
-            resetBulkImportState();
-            hapticError();
-            const message =
-                error instanceof Error ? error.message : t("common.unknownError");
-            Alert.alert(t("import.importFailed"), message);
-        }
-    }, [processBulkImport, resetBulkImportState, t]);
-
-    /** GPS グループのチェック状態をトグルする */
-    const handleToggleGpsGroup = useCallback((resortName: string) => {
-        setBulkGpsGroups((prev) =>
-            prev.map((g) =>
-                g.resortName === resortName ? { ...g, confirmed: !g.confirmed } : g
-            )
-        );
-    }, []);
-
-    /** GPS スキー場を適用して完了する */
-    const handleGpsConfirm = useCallback(async () => {
-        setIsApplyingGps(true);
-        try {
-            const confirmedGroups = bulkGpsGroups.filter((g) => g.confirmed);
-            for (const group of confirmedGroups) {
-                await updateSkiResortForVideos(group.videoIds, group.resortName);
-                await updateSkiResortForUnassignedVideos(
-                    group.sameDayUnassignedVideoIds,
-                    group.resortName
-                );
-            }
-        } catch (e) {
-            Alert.alert(
-                t("import.bulk.applyResortFailed"),
-                e instanceof Error ? e.message : t("common.unknownError")
-            );
-        } finally {
-            setIsApplyingGps(false);
-        }
-
-        const totalSuccess = bulkGpsGroups.reduce((sum, g) => sum + g.videoIds.length, 0) + bulkNoGpsCount;
-        showBulkSummary(totalSuccess, bulkSkippedCount, bulkErrorCount);
-    }, [bulkGpsGroups, bulkNoGpsCount, bulkSkippedCount, bulkErrorCount, showBulkSummary, t]);
-
-    /** GPS 設定をスキップして完了する */
-    const handleGpsSkip = useCallback(() => {
-        const totalSuccess = bulkGpsGroups.reduce((sum, g) => sum + g.videoIds.length, 0) + bulkNoGpsCount;
-        showBulkSummary(totalSuccess, bulkSkippedCount, bulkErrorCount);
-    }, [bulkGpsGroups, bulkNoGpsCount, bulkSkippedCount, bulkErrorCount, showBulkSummary]);
-
     // 準備中 → ピッカー完了直後のiCloudダウンロード待ち画面
-    if (bulkPhase === "preparing") {
-        if (!showPreparingUI) {
-            return <View style={styles.preparingContainer} />;
-        }
+    if (bulk.phase === "preparing") {
         return (
-            <View style={styles.preparingContainer}>
-                <ActivityIndicator size="large" color={Colors.alpineBlue} />
-                <Text style={styles.preparingTitle}>{t("import.preparingTitle")}</Text>
-                <Text style={styles.preparingSubtitle}>
-                    {t("import.preparingSubtitle")}
-                </Text>
-                <Text style={styles.preparingHint}>
-                    {t("import.preparingHint")}
-                </Text>
-                <TouchableOpacity
-                    style={[
-                        styles.preparingStopButton,
-                        isBulkStopRequested && styles.preparingStopButtonDisabled,
-                    ]}
-                    onPress={handleRequestBulkStop}
-                    disabled={isBulkStopRequested}
-                    accessibilityRole="button"
-                >
-                    <Text style={styles.preparingStopButtonText}>
-                        {isBulkStopRequested
-                            ? t("import.bulk.stopRequested")
-                            : t("import.bulk.stopButton")}
-                    </Text>
-                </TouchableOpacity>
-            </View>
+            <BulkImportPreparing
+                isVisible={bulk.showPreparingUI}
+                isStopRequested={bulk.isStopRequested}
+                onRequestStop={bulk.requestStop}
+            />
         );
     }
 
     // 一括インポート中 → プログレス表示
-    if (bulkPhase === "importing") {
+    if (bulk.phase === "importing") {
         return (
             <View style={styles.container}>
                 <BulkImportProgress
-                    current={bulkProgress.current}
-                    total={bulkProgress.total}
-                    skippedCount={bulkSkippedCount}
-                    errorCount={bulkErrorCount}
-                    currentFilename={bulkCurrentFilename}
-                    stepLabel={bulkStep ? t(`import.bulk.steps.${bulkStep}`) : undefined}
+                    current={bulk.progress.current}
+                    total={bulk.progress.total}
+                    skippedCount={bulk.skippedCount}
+                    errorCount={bulk.errorCount}
+                    currentFilename={bulk.currentFilename}
+                    stepLabel={bulk.step ? t(`import.bulk.steps.${bulk.step}`) : undefined}
                     remainingLabel={
-                        bulkEtaMs != null
+                        bulk.etaMs != null
                             ? t("import.bulk.remainingTime", {
-                                time: formatRemainingTime(bulkEtaMs, t),
+                                time: formatRemainingTime(bulk.etaMs, t),
                             })
                             : t("import.bulk.remainingUnknown")
                     }
                     elapsedLabel={t("import.bulk.elapsedTime", {
-                        time: formatElapsedMmSs(importingElapsedMs),
+                        time: formatElapsedMmSs(bulk.importingElapsedMs),
                     })}
-                    isStopRequested={isBulkStopRequested}
-                    onRequestStop={handleRequestBulkStop}
+                    isStopRequested={bulk.isStopRequested}
+                    onRequestStop={bulk.requestStop}
                 />
             </View>
         );
     }
 
     // 一括インポート後 → GPS 確認
-    if (bulkPhase === "gps-confirm") {
+    if (bulk.phase === "gps-confirm") {
         return (
             <View style={styles.container}>
                 <GpsConfirmationDialog
-                    groups={bulkGpsGroups}
-                    noGpsCount={bulkNoGpsCount}
-                    onToggleGroup={handleToggleGpsGroup}
-                    onConfirm={handleGpsConfirm}
-                    onSkip={handleGpsSkip}
-                    isApplying={isApplyingGps}
+                    groups={bulk.gpsGroups}
+                    noGpsCount={bulk.noGpsCount}
+                    onToggleGroup={bulk.toggleGpsGroup}
+                    onConfirm={bulk.confirmGps}
+                    onSkip={bulk.skipGps}
+                    isApplying={bulk.isApplyingGps}
                 />
             </View>
         );
@@ -1044,7 +568,7 @@ export default function VideoImportScreen() {
                 {!selectedAsset && (
                     <TouchableOpacity
                         style={styles.bulkButton}
-                        onPress={handlePickBulk}
+                        onPress={bulk.pickBulk}
                         accessibilityRole="button"
                         testID="import-pick-bulk"
                     >
@@ -1347,50 +871,5 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: "600",
         color: Colors.alpineBlue,
-    },
-    preparingContainer: {
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 32,
-        gap: 16,
-        backgroundColor: Colors.glacierWhite,
-    },
-    preparingTitle: {
-        fontSize: 17,
-        fontWeight: "700",
-        color: Colors.textPrimary,
-    },
-    preparingSubtitle: {
-        fontSize: 13,
-        color: Colors.textSecondary,
-        textAlign: "center",
-        lineHeight: 20,
-    },
-    preparingHint: {
-        fontSize: 12,
-        color: Colors.textTertiary,
-        textAlign: "center",
-        lineHeight: 18,
-    },
-    preparingStopButton: {
-        minWidth: 160,
-        backgroundColor: Colors.freshSnow,
-        borderWidth: 1,
-        borderColor: Colors.error,
-        borderRadius: 8,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        alignItems: "center",
-        marginTop: 8,
-    },
-    preparingStopButtonDisabled: {
-        borderColor: Colors.textTertiary,
-        opacity: 0.7,
-    },
-    preparingStopButtonText: {
-        fontSize: 14,
-        fontWeight: "700",
-        color: Colors.error,
     },
 });
