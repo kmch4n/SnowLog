@@ -256,6 +256,19 @@ export const en: Translations = {
         skiResortLabel: "Ski resort",
         techniquesLabel: "Techniques",
         tagsLabel: "Tags",
+        capturedAt: {
+            title: "Capture date",
+            editHint: "Change the capture date",
+            save: "Save",
+            outOfRange: {
+                title: "This date can't be used",
+                body: "Choose a date and time between January 1, 2000 and now.",
+            },
+            saveFailed: {
+                title: "Couldn't save the capture date",
+                body: "Please try again.",
+            },
+        },
         fileMissing: "Original video file not found",
         saveStatus: {
             saving: "Saving...",
@@ -277,7 +290,7 @@ export const en: Translations = {
         noTags: "No tags",
         noMemo: "No memo",
         webPlaybackNotice: "Video playback is available in the iOS app.",
-        webEditNotice: "✏️ Memo, tag, and resort editing are available only in the iOS app.",
+        webEditNotice: "✏️ Memo, tag, resort, and capture date editing are available only in the iOS app.",
     },
     import: {
         title: "Import video",

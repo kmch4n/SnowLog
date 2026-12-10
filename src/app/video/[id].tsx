@@ -23,6 +23,7 @@ import Animated from "react-native-reanimated";
 import { Colors } from "@/constants/colors";
 import { LAYOUT_SPRING } from "@/constants/motion";
 import { IconNames } from "@/constants/icons";
+import { CapturedAtEditor } from "@/components/CapturedAtEditor";
 import { Icon } from "@/components/ui/Icon";
 import { SkiResortSearch } from "@/components/SkiResortSearch";
 import { TagSelector } from "@/components/TagSelector";
@@ -32,7 +33,7 @@ import { usePlaybackSource } from "@/hooks/usePlaybackSource";
 import { useVideoDetail } from "@/hooks/useVideoDetail";
 import { useSkiResortSuggestions } from "@/hooks/useSkiResortSuggestions";
 import { useTranslation } from "@/i18n/useTranslation";
-import { formatDateTime, formatDuration, formatDurationDecimal } from "@/utils/dateUtils";
+import { formatDuration, formatDurationDecimal } from "@/utils/dateUtils";
 
 const MEMO_INPUT_ACCESSORY_ID = "video-detail-memo-accessory";
 
@@ -50,7 +51,7 @@ export default function VideoDetailScreen() {
     const router = useRouter();
     const { t, locale } = useTranslation();
     const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-    const { video, isLoading, error, refresh, updateTitle, updateTechniques, updateMemo, updateSkiResort, updateTags, toggleFavorite, removeVideo } = useVideoDetail(id);
+    const { video, isLoading, error, refresh, updateTitle, updateTechniques, updateMemo, updateSkiResort, updateCapturedAt, updateTags, toggleFavorite, removeVideo } = useVideoDetail(id);
     const resortSuggestionGroups = useSkiResortSuggestions({
         capturedAt: video?.capturedAt ?? null,
         excludeVideoId: video?.id,
@@ -207,7 +208,8 @@ export default function VideoDetailScreen() {
     /** メタ情報を1行にまとめる（日付 · 時間 · 解像度） */
     const metaLine = useMemo(() => {
         if (!video) return "";
-        const parts: string[] = [formatDateTime(video.capturedAt, locale)];
+        // The date has its own editable row (CapturedAtEditor) above this line.
+        const parts: string[] = [];
         if (assetInfoMeta) {
             parts.push(formatDurationDecimal(assetInfoMeta.duration, locale));
             parts.push(`${assetInfoMeta.width}×${assetInfoMeta.height}`);
@@ -325,6 +327,8 @@ export default function VideoDetailScreen() {
                                   : ""}
                         </Text>
                     </View>
+
+                    <CapturedAtEditor capturedAt={video.capturedAt} onSave={updateCapturedAt} />
 
                     {/* メタ行 + 写真アプリリンク */}
                     <View style={styles.metaRow}>

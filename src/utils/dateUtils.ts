@@ -5,7 +5,8 @@
 import type { Season } from "../types/dashboard";
 import type { SupportedLocale } from "../i18n/types";
 
-function toIntlLocale(locale: SupportedLocale = "ja"): string {
+/** BCP 47 tag for Intl and native pickers */
+export function toIntlLocale(locale: SupportedLocale = "ja"): string {
     return locale === "ja" ? "ja-JP" : "en-US";
 }
 

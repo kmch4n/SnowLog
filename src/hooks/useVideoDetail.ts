@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getTagsForVideo, setTagsForVideo } from "../database/repositories/tagRepository";
 import {
     getVideoById,
+    setUserCapturedAt,
     toggleFavorite as toggleFavoriteInDb,
     updateVideoMeta,
 } from "../database/repositories/videoRepository";
@@ -117,6 +118,15 @@ export function useVideoDetail(videoId: string) {
         [videoId, fetchVideo]
     );
 
+    /** Sets the capture date and time the user chose (Unix seconds) and marks it as user-set */
+    const updateCapturedAt = useCallback(
+        async (capturedAt: number) => {
+            await setUserCapturedAt(videoId, capturedAt);
+            await fetchVideo();
+        },
+        [videoId, fetchVideo]
+    );
+
     /** タグを入れ替える */
     const updateTags = useCallback(
         async (tagIds: number[]) => {
@@ -166,6 +176,7 @@ export function useVideoDetail(videoId: string) {
         updateTechniques,
         updateMemo,
         updateSkiResort,
+        updateCapturedAt,
         updateTags,
         toggleFavorite,
         checkFileExists,

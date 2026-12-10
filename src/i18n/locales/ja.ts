@@ -254,6 +254,19 @@ export const ja = {
         skiResortLabel: "スキー場",
         techniquesLabel: "滑走種別",
         tagsLabel: "タグ",
+        capturedAt: {
+            title: "撮影日時",
+            editHint: "撮影日時を変更",
+            save: "保存",
+            outOfRange: {
+                title: "この日時は設定できません",
+                body: "2000年1月1日から現在までの日時を選んでください。",
+            },
+            saveFailed: {
+                title: "撮影日時を保存できませんでした",
+                body: "もう一度お試しください。",
+            },
+        },
         fileMissing: "元の動画ファイルが見つかりません",
         saveStatus: {
             saving: "保存中...",
@@ -275,7 +288,7 @@ export const ja = {
         noTags: "タグなし",
         noMemo: "メモなし",
         webPlaybackNotice: "動画再生はiOSアプリでご利用ください",
-        webEditNotice: "✏️ メモ・タグ・スキー場の編集は iOS アプリでのみ利用できます",
+        webEditNotice: "✏️ メモ・タグ・スキー場・撮影日時の編集は iOS アプリでのみ利用できます",
     },
     import: {
         title: "動画をインポート",
