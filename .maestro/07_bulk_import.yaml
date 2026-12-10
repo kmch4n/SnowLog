@@ -20,14 +20,20 @@ tags: [needs-import]
     timeout: 20000
 - tapOn:
     id: "import-pick-bulk"
+# The multi-select picker exposes no label for its cells (unlike the single
+# picker), so the three sample movies, the only ones in the library, are tapped
+# by position: one row of three cells below the header.
 - extendedWaitUntil:
-    visible: ".*ビデオ, 三秒, 10月31日.*"
+    visible: "20本まで選択できます。"
     timeout: 20000
-- tapOn: ".*ビデオ, 三秒, 10月31日.*"
-- tapOn: ".*ビデオ, 三秒, 11月07日.*"
-- tapOn: ".*ビデオ, 三秒, 11月14日.*"
+- tapOn:
+    point: "16%,29%"
+- tapOn:
+    point: "50%,29%"
+- tapOn:
+    point: "84%,29%"
 - takeScreenshot: 60_bulk_picker_selected
-- tapOn: "(追加|Add)"
+- tapOn: "完了"
 - extendedWaitUntil:
     visible:
       id: "gps-confirm-apply"

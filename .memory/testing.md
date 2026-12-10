@@ -390,7 +390,7 @@ iPhone シミュレータに入れて `.maestro/*.yaml` を流す。公開リポ
   - `06_tags`: キーボードを出したまま「追加」をタップしてカスタムタグが入り、再起動しても残ること
   - `07_bulk_import`（needs-import）: 3 本まとめて選び、02 で取り込んだ白馬はスキップ、蔵王は GPS 確認で
     山形蔵王温泉スキー場が出て、位置情報なしは「GPS情報なし: 1本」。適用後、Home の完了アラートが 2 本取り込み・1 本スキップ。
-    PHPicker の複数選択は各セルをタップしてから右上の「追加」
+    複数選択の PHPicker はセルにアクセシビリティラベルが無い（単体のピッカーにはある）ので位置でタップし、右上の「完了」で確定
   - 画面から戻る操作は `subflows/back.yaml`（「戻る」を押し、無ければ左端からスワイプ）
 - テスト動画は `.maestro/media/*.mov`。作り直すときは `bash scripts/make_maestro_media.sh`（ffmpeg と python3）。
   撮影日と位置は `scripts/write_quicktime_metadata.py` が iPhone のカメラと同じ `moov/meta`（mdta の keys）に書く。
