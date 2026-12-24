@@ -28,3 +28,6 @@ hakuba_run|2026-11-07T10:15:00+0900|2026-11-07T01:15:00Z|+36.6983+137.8320+800.0
 zao_run|2026-10-31T11:30:00+0900|2026-10-31T02:30:00Z|+38.1690+140.4210+900.000/
 no_gps|2026-11-14T14:00:00+0900|2026-11-14T05:00:00Z|
 LIST
+
+# For flows that add movies themselves: Maestro's addMedia rejects .mov.
+ffmpeg -nostdin -hide_banner -loglevel error -y -i "$media/no_gps.mov" -c copy "$media/extra.mp4"

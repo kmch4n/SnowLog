@@ -18,7 +18,7 @@ name: Tabs in English
 - takeScreenshot: 131_en_dashboard
 - tapOn: "Calendar"
 - extendedWaitUntil:
-    visible: "Tap for week view"
+    visible: ".*Tap for week view"
     timeout: 10000
 - takeScreenshot: 132_en_calendar
 - tapOn:

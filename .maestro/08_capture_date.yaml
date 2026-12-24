@@ -86,12 +86,14 @@ tags: [needs-import]
     visible:
       id: "captured-at-save"
     timeout: 10000
-- tapOn: "前の月|前月|Previous Month"
+- tapOn:
+    id: "DatePicker.PreviousMonth"
 - waitForAnimationToEnd
-- tapOn: "前の月|前月|Previous Month"
+- tapOn:
+    id: "DatePicker.PreviousMonth"
 - waitForAnimationToEnd
 - takeScreenshot: 75_picker_september
-- tapOn: ".*9月3日.*|3"
+- tapOn: "9月3日.*"
 - tapOn:
     id: "captured-at-save"
 - waitForAnimationToEnd

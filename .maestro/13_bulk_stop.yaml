@@ -1,21 +1,20 @@
 # Stopping a batch (#80): the movie being processed is finished, the rest are not
 # imported, and what was imported is still there after a relaunch. Starts from an
-# empty app and adds copies of the sample movies to Photos, so run it last.
+# empty app and adds nine movies to Photos, so run it last.
 appId: com.kmch4n.snowlog
 name: Stop a bulk import
 ---
+# Maestro adds .mp4 but not .mov. Nine copies and the three seeded movies fill four rows.
 - addMedia:
-    - "media/hakuba_run.mov"
-    - "media/zao_run.mov"
-    - "media/no_gps.mov"
-- addMedia:
-    - "media/hakuba_run.mov"
-    - "media/zao_run.mov"
-    - "media/no_gps.mov"
-- addMedia:
-    - "media/hakuba_run.mov"
-    - "media/zao_run.mov"
-    - "media/no_gps.mov"
+    - "media/extra.mp4"
+    - "media/extra.mp4"
+    - "media/extra.mp4"
+    - "media/extra.mp4"
+    - "media/extra.mp4"
+    - "media/extra.mp4"
+    - "media/extra.mp4"
+    - "media/extra.mp4"
+    - "media/extra.mp4"
 - launchApp:
     clearState: true
 - extendedWaitUntil:

@@ -26,6 +26,13 @@ name: Photos access limited
     visible: "ビデオ, 三秒, .*"
     timeout: 20000
 - tapOn: "ビデオ, 三秒, .*"
+# iOS asks once per launch whether to extend a limited selection.
+- extendedWaitUntil:
+    visible: "Keep Current Selection|現在の選択.*|この動画はインポートできません"
+    timeout: 30000
+- tapOn:
+    text: "Keep Current Selection|現在の選択.*"
+    optional: true
 - extendedWaitUntil:
     visible: "この動画はインポートできません"
     timeout: 30000
@@ -37,10 +44,25 @@ name: Photos access limited
 - extendedWaitUntil:
     visible: "20本まで選択できます。"
     timeout: 20000
-- tapOn:
-    point: "16%,29%"
-- tapOn:
-    point: "50%,29%"
+- waitForAnimationToEnd
+- takeScreenshot: 113_limited_bulk_picker
+# A notice about private access may push the grid down.
+- runFlow:
+    when:
+      visible: "写真へのプライベートアクセス"
+    commands:
+      - tapOn:
+          point: "16%,43%"
+      - tapOn:
+          point: "50%,43%"
+- runFlow:
+    when:
+      notVisible: "写真へのプライベートアクセス"
+    commands:
+      - tapOn:
+          point: "16%,29%"
+      - tapOn:
+          point: "50%,29%"
 - tapOn: "完了"
 - extendedWaitUntil:
     visible: "一括インポート完了"
