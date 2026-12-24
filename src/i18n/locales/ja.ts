@@ -438,6 +438,16 @@ export const ja = {
             title: "日記を削除",
             body: "この日の日記を削除しますか？",
         },
+        saveFailed: {
+            title: "保存できませんでした",
+            body: "日記を保存できませんでした。このまま編集を続けるか、変更を破棄して閉じるかを選んでください。",
+            keepEditing: "編集を続ける",
+            discard: "変更を破棄",
+        },
+        deleteFailed: {
+            title: "削除できませんでした",
+            body: "日記を削除できませんでした。時間をおいてもう一度試してください。",
+        },
         weather: {
             sunny: "晴れ",
             cloudy: "曇り",
