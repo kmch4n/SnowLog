@@ -11,7 +11,7 @@ const LOCALES: SupportedLocale[] = ["ja", "en"];
 
 /** ICU versions differ in the space before AM/PM (U+202F or U+0020); treat them alike */
 function normalizeSpaces(text: string): string {
-    return text.replace(/\s/gu, " ");
+    return text.replace(/\u202f/g, " ");
 }
 
 /** The title written for an import the user did not name */

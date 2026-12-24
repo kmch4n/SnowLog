@@ -163,7 +163,8 @@ export default function VideoDetailScreen() {
             // A title typed less than a second ago is not in the row yet.
             flushTitleSave();
             const titleChange = await updateCapturedAt(capturedAt);
-            if (titleChange && titleInput === titleChange.from) {
+            // Autosave stores the trimmed text, so a stray space is not in the row either.
+            if (titleChange && titleInput.trim() === titleChange.from) {
                 seedTitle(titleChange.to);
             }
         },
