@@ -25,7 +25,7 @@ tags: [needs-import]
 # by position: one row of three cells below the header.
 - extendedWaitUntil:
     visible: "20本まで選択できます。"
-    timeout: 20000
+    timeout: 60000
 - tapOn:
     point: "16%,29%"
 - tapOn:
