@@ -17,7 +17,7 @@ import {
     getThumbnailDirectoryUri,
 } from "./thumbnailService";
 import type { ImportMetadata } from "../types";
-import { formatDateTime } from "../utils/dateUtils";
+import { buildDefaultTitle } from "../utils/defaultTitle";
 
 interface ImportOptions {
     sourceUri: string;
@@ -97,7 +97,7 @@ export async function importVideo(
                 thumbnailUri,
                 duration: Math.round(asset.duration),
                 capturedAt,
-                title: metadata.title || formatDateTime(capturedAt, getCurrentLocale()),
+                title: metadata.title || buildDefaultTitle(capturedAt, getCurrentLocale()),
                 skiResortName: metadata.skiResortName,
                 memo: metadata.memo,
                 techniques: metadata.techniques.length > 0 ? JSON.stringify(metadata.techniques) : null,

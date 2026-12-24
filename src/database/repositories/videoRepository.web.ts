@@ -7,6 +7,7 @@
 import { nowSeconds, webMockStore } from "@/mocks/webMockStore";
 
 import type { FilterOptions } from "../../types";
+import type { TitleChange } from "../../utils/defaultTitle";
 import type { VideoInsert, VideoSelect } from "../schema";
 
 function toRow(data: VideoInsert): VideoSelect {
@@ -134,8 +135,17 @@ export async function updateVideoCapturedAt(id: string, capturedAt: number): Pro
     update(ids, { capturedAt });
 }
 
-export async function setUserCapturedAt(id: string, capturedAt: number): Promise<void> {
-    update([id], { capturedAt, capturedAtManual: 1 });
+export async function setUserCapturedAt(
+    id: string,
+    capturedAt: number,
+    titleChange: TitleChange | null = null
+): Promise<void> {
+    const current = webMockStore.videos.find((video) => video.id === id)?.title;
+    update([id], {
+        capturedAt,
+        capturedAtManual: 1,
+        ...(titleChange && current === titleChange.from && { title: titleChange.to }),
+    });
 }
 
 export async function updateSkiResortForVideos(

@@ -95,7 +95,7 @@ The dashboard renders Summary Cards, resort ranking bars, technique distribution
 - Queries/aggregations must use the same local-day boundaries, or Calendar and Dashboard will disagree.
 - Empty months must remain visible in the monthly trend; silently omitting zeros distorts seasonal comparisons.
 - Invalid JSON technique data should be handled through `parseTechniques` rather than crashing analytics.
-- A date correction (future Issue #93) must invalidate dependent Home, Calendar, Search and Dashboard views.
+- A capture date edited on the detail screen must show up in Home, Calendar, Search and Dashboard when they regain focus; all four refetch on focus ([Capture-date editing](library-and-playback.md#capture-date-editing)).
 
 ## Sources
 
