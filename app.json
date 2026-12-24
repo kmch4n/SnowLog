@@ -51,6 +51,14 @@
       "expo-web-browser",
       "expo-image",
       [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/SnowLogBib-Regular.ttf"
+          ]
+        }
+      ],
+      [
         "expo-localization",
         {
           "supportedLocales": {
