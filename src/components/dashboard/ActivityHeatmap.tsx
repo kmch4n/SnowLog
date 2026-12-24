@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from "react-native";
+import { useRef } from "react";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 import { Colors } from "../../constants/colors";
 import { useTranslation } from "../../i18n/useTranslation";
@@ -15,27 +16,26 @@ const DAY_LABELS = {
     ja: ["月", "火", "水", "木", "金", "土", "日"],
     en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
 };
-const LABEL_WIDTH = 20;
-const CELL_GAP = 2;
+const LABEL_WIDTH = 30;
+/** The season scrolls sideways instead of shrinking the days to unusable dots. */
+const CELL_SIZE = 20;
+const CELL_GAP = 4;
+const PITCH = CELL_SIZE + CELL_GAP;
 
 function formatMonthLabel(month: number, locale: "ja" | "en"): string {
     if (locale === "ja") return `${month}月`;
     return new Date(2000, month - 1, 1).toLocaleString("en-US", { month: "short" });
 }
 
-/** 色の強度を算出（0=空、1-2=薄い、3+=濃い） */
+/** 色の強度を算出（0=空、1、2、3本以上） */
 function getColor(count: number): string {
-    if (count === 0) return Colors.frostGray;
-    if (count === 1) return "#B8D4F0";
-    if (count === 2) return "#6AAAE0";
-    return Colors.alpineBlue;
+    return Colors.heat[Math.min(count, Colors.heat.length - 1)];
 }
 
 /** GitHub風アクティビティヒートマップ */
 export function ActivityHeatmap({ days, season, onDayPress }: ActivityHeatmapProps) {
     const { t, locale } = useTranslation();
-    const { width: screenWidth } = useWindowDimensions();
-    const availableWidth = screenWidth - 32 - 32 - LABEL_WIDTH; // padding + card padding + labels
+    const scrollRef = useRef<ScrollView>(null);
 
     // シーズン開始日（10月1日）から終了日（9月30日）までの全日付を生成
     const startDate = new Date(season.dateFrom * 1000);
@@ -53,13 +53,8 @@ export function ActivityHeatmap({ days, season, onDayPress }: ActivityHeatmapPro
     );
     const totalWeeks = Math.ceil(totalDays / 7);
 
-    // セルサイズ計算
-    const cellSize = Math.max(
-        Math.floor((availableWidth - (totalWeeks - 1) * CELL_GAP) / totalWeeks),
-        6
-    );
-    const svgWidth = totalWeeks * (cellSize + CELL_GAP);
-    const svgHeight = 7 * (cellSize + CELL_GAP);
+    const gridWidth = totalWeeks * PITCH;
+    const gridHeight = 7 * PITCH;
 
     // 日付→カウント のルックアップ
     const dayMap = new Map(days.map((d) => [d.dateKey, d.count]));
@@ -78,8 +73,8 @@ export function ActivityHeatmap({ days, season, onDayPress }: ActivityHeatmapPro
             } else if (cursor >= startDate && cursor <= endDate) {
                 const dk = formatDateKey(cursor);
                 cells.push({
-                    x: week * (cellSize + CELL_GAP),
-                    y: dow * (cellSize + CELL_GAP),
+                    x: week * PITCH,
+                    y: dow * PITCH,
                     count: dayMap.get(dk) ?? 0,
                     dateKey: dk,
                 });
@@ -89,7 +84,7 @@ export function ActivityHeatmap({ days, season, onDayPress }: ActivityHeatmapPro
                 if (month !== lastMonth && dow === 0) {
                     lastMonth = month;
                     monthLabels.push({
-                        x: week * (cellSize + CELL_GAP),
+                        x: week * PITCH,
                         label: formatMonthLabel(cursor.getMonth() + 1, locale),
                     });
                 }
@@ -98,56 +93,52 @@ export function ActivityHeatmap({ days, season, onDayPress }: ActivityHeatmapPro
         }
     }
 
-    // シーズンは 53 週ある。最小セル幅でも画面に収まらないときは横にスクロールさせる
-    // （セルを潰すとタップできなくなる）。収まる幅なら今までどおりスクロールしない。
+    // 10月始まりなので、最初に滑った週の 1 つ前から見せる
+    const firstActive = cells.find((cell) => cell.count > 0);
+    const initialX = firstActive ? Math.max(firstActive.x - PITCH, 0) : 0;
+
     return (
         <View>
-            <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                scrollEnabled={svgWidth > availableWidth}
-            >
-                <View>
-                    {/* 月ラベル */}
-                    <View style={[styles.monthRow, { paddingLeft: LABEL_WIDTH }]}>
-                        {monthLabels.map((ml) => (
-                            <Text
-                                key={`${ml.label}-${ml.x}`}
-                                style={[styles.monthLabel, { position: "absolute", left: LABEL_WIDTH + ml.x }]}
-                            >
-                                {ml.label}
+            <View style={styles.body}>
+                {/* 曜日ラベルはスクロールしても残す */}
+                <View style={styles.dayLabels}>
+                    {DAY_LABELS[locale].map((label) => (
+                        <View key={label} style={styles.dayLabelCell}>
+                            <Text style={styles.dayLabelText} maxFontSizeMultiplier={1.2}>
+                                {label}
                             </Text>
-                        ))}
-                    </View>
-
-                    <View style={styles.gridRow}>
-                        {/* 曜日ラベル */}
-                        <View style={styles.dayLabels}>
-                            {DAY_LABELS[locale].map((label, i) => (
-                                <View
-                                    key={label}
-                                    style={[styles.dayLabelCell, { height: cellSize + CELL_GAP }]}
+                        </View>
+                    ))}
+                </View>
+                <ScrollView
+                    ref={scrollRef}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    onContentSizeChange={() =>
+                        scrollRef.current?.scrollTo({ x: initialX, animated: false })
+                    }
+                >
+                    <View>
+                        <View style={styles.monthRow}>
+                            {monthLabels.map((ml) => (
+                                <Text
+                                    key={`${ml.label}-${ml.x}`}
+                                    style={[styles.monthLabel, { left: ml.x }]}
+                                    maxFontSizeMultiplier={1.3}
                                 >
-                                    {i % 2 === 0 && (
-                                        <Text style={styles.dayLabelText}>{label}</Text>
-                                    )}
-                                </View>
+                                    {ml.label}
+                                </Text>
                             ))}
                         </View>
-
-                        {/* ヒートマップ */}
-                        <View
-                            style={[
-                                styles.heatmapCanvas,
-                                { width: svgWidth, height: svgHeight },
-                            ]}
-                        >
+                        <View style={{ width: gridWidth, height: gridHeight }}>
                             {cells.map((cell) => (
                                 <TouchableOpacity
                                     key={`${cell.x}-${cell.y}`}
                                     activeOpacity={0.8}
                                     disabled={onDayPress == null || cell.count === 0}
                                     onPress={() => onDayPress?.({ dateKey: cell.dateKey, count: cell.count })}
+                                    // 動画の無い日は 300 を超える。読み上げの対象から外す
+                                    accessible={cell.count > 0}
                                     accessibilityRole="button"
                                     accessibilityLabel={[
                                         describeDateKey(cell.dateKey, locale),
@@ -158,8 +149,6 @@ export function ActivityHeatmap({ days, season, onDayPress }: ActivityHeatmapPro
                                         {
                                             left: cell.x,
                                             top: cell.y,
-                                            width: cellSize,
-                                            height: cellSize,
                                             backgroundColor: getColor(cell.count),
                                         },
                                     ]}
@@ -167,8 +156,8 @@ export function ActivityHeatmap({ days, season, onDayPress }: ActivityHeatmapPro
                             ))}
                         </View>
                     </View>
-                </View>
-            </ScrollView>
+                </ScrollView>
+            </View>
 
             {/* 凡例 */}
             <View style={styles.legendRow}>
@@ -196,50 +185,53 @@ function formatDateKey(d: Date): string {
     return `${y}-${m}-${day}`;
 }
 
+const MONTH_ROW_HEIGHT = 22;
+
 const styles = StyleSheet.create({
-    monthRow: {
-        height: 16,
-        position: "relative",
-        marginBottom: 2,
-    },
-    monthLabel: {
-        fontSize: 10,
-        color: Colors.textSecondary,
-    },
-    gridRow: {
+    body: {
         flexDirection: "row",
     },
-    heatmapCanvas: {
-        position: "relative",
+    monthRow: {
+        height: MONTH_ROW_HEIGHT,
+    },
+    monthLabel: {
+        position: "absolute",
+        fontSize: 12,
+        color: Colors.inkSecondary,
     },
     cell: {
         position: "absolute",
-        borderRadius: 2,
+        width: CELL_SIZE,
+        height: CELL_SIZE,
+        borderRadius: 5,
     },
     dayLabels: {
         width: LABEL_WIDTH,
+        paddingTop: MONTH_ROW_HEIGHT,
     },
     dayLabelCell: {
+        height: PITCH,
+        paddingBottom: CELL_GAP,
         justifyContent: "center",
     },
     dayLabelText: {
-        fontSize: 9,
-        color: Colors.textTertiary,
+        fontSize: 11,
+        color: Colors.inkTertiary,
     },
     legendRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "flex-end",
-        gap: 3,
-        marginTop: 8,
+        gap: 5,
+        marginTop: 10,
     },
     legendText: {
-        fontSize: 10,
-        color: Colors.textTertiary,
+        fontSize: 12,
+        color: Colors.inkSecondary,
     },
     legendCell: {
-        width: 10,
-        height: 10,
-        borderRadius: 2,
+        width: 12,
+        height: 12,
+        borderRadius: 3,
     },
 });

@@ -283,9 +283,12 @@ test("the scanner is not vacuous", () => {
     assert.deepEqual([...scan.templatePrefixes].sort(), [
         "diary.snow.",
         "diary.weather.",
+        "home.sort.",
+        "home.viewMode.",
         "import.bulk.steps.",
         "search.datePresets.",
         "settings.duplicateCandidates.reasons.",
+        "videoDetail.saveStatus.",
     ]);
     assert.deepEqual([...scan.resolvedPropPrefixes].sort(), [
         "diary.fatigue.",

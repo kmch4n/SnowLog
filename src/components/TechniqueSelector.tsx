@@ -1,11 +1,13 @@
 import { useCallback, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 
 import { Colors } from "../constants/colors";
+import { Type } from "../constants/theme";
 import { getAllTechniqueOptions } from "../database/repositories/techniqueOptionRepository";
 import { useTranslation } from "../i18n/useTranslation";
 import type { TechniqueOptionSelect } from "../database/schema";
+import { Chip } from "./ui/Chip";
 
 interface TechniqueSelectorProps {
     selected: string[];
@@ -47,32 +49,21 @@ export function TechniqueSelector({ selected, onChange }: TechniqueSelectorProps
 
     return (
         <View style={styles.container}>
-            {options.map((opt) => {
-                const isSelected = selected.includes(opt.name);
-                return (
-                    <TouchableOpacity
-                        key={opt.id}
-                        onPress={() => toggle(opt.name)}
-                        style={[styles.chip, isSelected && styles.chipSelected]}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: isSelected }}
-                    >
-                        <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
-                            {opt.name}
-                        </Text>
-                    </TouchableOpacity>
-                );
-            })}
+            {options.map((opt) => (
+                <Chip
+                    key={opt.id}
+                    label={opt.name}
+                    isSelected={selected.includes(opt.name)}
+                    onPress={() => toggle(opt.name)}
+                />
+            ))}
             {removedButSelected.map((name) => (
-                <TouchableOpacity
+                <Chip
                     key={`removed:${name}`}
+                    label={name}
+                    isSelected
                     onPress={() => toggle(name)}
-                    style={[styles.chip, styles.chipSelected]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: true }}
-                >
-                    <Text style={[styles.chipText, styles.chipTextSelected]}>{name}</Text>
-                </TouchableOpacity>
+                />
             ))}
         </View>
     );
@@ -82,30 +73,10 @@ const styles = StyleSheet.create({
     container: {
         flexDirection: "row",
         flexWrap: "wrap",
-        gap: 6,
-    },
-    chip: {
-        borderRadius: 100,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        backgroundColor: Colors.frostGray,
-        borderWidth: 1,
-        borderColor: Colors.border,
-    },
-    chipSelected: {
-        backgroundColor: Colors.alpineBlue,
-        borderColor: Colors.alpineBlue,
-    },
-    chipText: {
-        fontSize: 13,
-        color: Colors.textPrimary,
-    },
-    chipTextSelected: {
-        color: Colors.headerText,
-        fontWeight: "600",
+        gap: 8,
     },
     empty: {
-        fontSize: 13,
-        color: Colors.textTertiary,
+        ...Type.footnote,
+        color: Colors.inkTertiary,
     },
 });

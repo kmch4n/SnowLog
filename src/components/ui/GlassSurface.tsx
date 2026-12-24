@@ -5,7 +5,7 @@ import { Colors } from "@/constants/colors";
 
 const GLASS_AVAILABLE = isLiquidGlassAvailable();
 
-export type GlassVariant = "panel" | "toolbar" | "fab";
+export type GlassVariant = "panel" | "toolbar";
 
 interface GlassSurfaceProps {
     variant: GlassVariant;
@@ -16,9 +16,8 @@ interface GlassSurfaceProps {
 }
 
 const FALLBACK_BG: Record<GlassVariant, string> = {
-    panel: Colors.freshSnow,
-    toolbar: Colors.freshSnow,
-    fab: Colors.alpineBlue,
+    panel: Colors.surface,
+    toolbar: Colors.surface,
 };
 
 /**
@@ -39,14 +38,12 @@ export function GlassSurface({
     tintColor,
 }: GlassSurfaceProps) {
     if (GLASS_AVAILABLE) {
-        const resolvedTint =
-            tintColor ?? (variant === "fab" ? Colors.alpineBlue : undefined);
         return (
             <GlassView
                 style={style}
                 glassEffectStyle="regular"
-                isInteractive={isInteractive ?? variant === "fab"}
-                tintColor={resolvedTint}
+                isInteractive={isInteractive}
+                tintColor={tintColor}
             >
                 {children}
             </GlassView>

@@ -69,6 +69,7 @@ export function CalendarMonthGrid({
                 {dayLabels.map((label, i) => (
                     <View key={`${label}-${i}`} style={styles.headerCell}>
                         <Text
+                            maxFontSizeMultiplier={1.4}
                             style={[
                                 styles.dayLabel,
                                 isSundayColumn(i, weekStartDay) && styles.sundayLabel,
@@ -112,7 +113,8 @@ export function CalendarMonthGrid({
 
 const styles = StyleSheet.create({
     container: {
-        paddingHorizontal: 8,
+        paddingHorizontal: 10,
+        rowGap: 2,
     },
     row: {
         flexDirection: "row",
@@ -123,14 +125,14 @@ const styles = StyleSheet.create({
         paddingVertical: 6,
     },
     dayLabel: {
-        fontSize: 12,
-        color: Colors.textSecondary,
+        fontSize: 13,
+        color: Colors.inkSecondary,
         fontWeight: "600",
     },
     saturdayLabel: {
-        color: Colors.saturdayText,
+        color: Colors.accent,
     },
     sundayLabel: {
-        color: Colors.sundayText,
+        color: Colors.danger,
     },
 });

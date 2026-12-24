@@ -11,10 +11,12 @@ import {
 
 import { Colors } from "../constants/colors";
 import { IconNames } from "../constants/icons";
+import { MIN_TOUCH, Radius, Type } from "../constants/theme";
 import { getFavoriteResorts } from "../database/repositories/favoriteResortRepository";
 import { useTranslation } from "../i18n/useTranslation";
 import SKI_RESORTS from "../constants/skiResorts.json";
 import type { SkiResort } from "../types";
+import { Chip } from "./ui/Chip";
 import { Icon } from "./ui/Icon";
 import type { SkiResortSuggestionGroup } from "../hooks/useSkiResortSuggestions";
 
@@ -158,18 +160,17 @@ export function SkiResortSearch({
                 styles.inputRow,
                 selectedMasterResort && styles.inputRowSelected,
             ]}>
-                {selectedMasterResort && (
-                    <View style={styles.selectedBadge}>
-                        <Icon
-                            name={IconNames.checkmark}
-                            size={13}
-                            color={Colors.headerText}
-                            weight="bold"
-                            fallback="✓"
-                            accessibilityLabel={t("a11y.iconCheckmarkSelected")}
-                        />
-                    </View>
-                )}
+                <Icon
+                    name={IconNames.pin}
+                    size={17}
+                    weight="medium"
+                    color={selectedMasterResort ? Colors.accent : Colors.inkTertiary}
+                    fallback=""
+                    accessibilityLabel={
+                        selectedMasterResort ? t("a11y.iconCheckmarkSelected") : undefined
+                    }
+                    style={styles.leadingIcon}
+                />
                 <TextInput
                     testID="resort-search-input"
                     style={[
@@ -189,6 +190,7 @@ export function SkiResortSearch({
                         }, 200);
                     }}
                     placeholder={t("components.skiResortSearch.placeholder")}
+                    placeholderTextColor={Colors.inkTertiary}
                     returnKeyType="done"
                 />
                 {query.length > 0 && (
@@ -199,12 +201,10 @@ export function SkiResortSearch({
                         accessibilityLabel={t("a11y.clearResort")}
                     >
                         <Icon
-                            name={IconNames.xmark}
+                            name={IconNames.clearCircle}
                             size={18}
-                            color={selectedMasterResort ? Colors.alpineBlue : Colors.textTertiary}
-                            weight="semibold"
+                            color={selectedMasterResort ? Colors.accent : Colors.inkTertiary}
                             fallback="×"
-                            accessibilityLabel={t("a11y.iconClear")}
                         />
                     </TouchableOpacity>
                 )}
@@ -220,14 +220,11 @@ export function SkiResortSearch({
                         keyboardShouldPersistTaps="always"
                     >
                         {group.names.map((name) => (
-                            <TouchableOpacity
+                            <Chip
                                 key={name}
-                                style={styles.contextSuggestionChip}
+                                label={name}
                                 onPress={() => handleSuggestionSelect(name)}
-                                accessibilityRole="button"
-                            >
-                                <Text style={styles.contextSuggestionChipText}>{name}</Text>
-                            </TouchableOpacity>
+                            />
                         ))}
                     </ScrollView>
                 </View>
@@ -247,14 +244,14 @@ export function SkiResortSearch({
                             key={name}
                             style={styles.favoriteChip}
                             onPress={() => handleFavoriteSelect(name)}
+                            hitSlop={{ top: 4, bottom: 4 }}
                             accessibilityRole="button"
                         >
                             <Icon
                                 name={IconNames.starFill}
                                 size={13}
-                                color={Colors.alpineBlue}
-                                weight="semibold"
-                                fallback="⭐"
+                                color={Colors.gold}
+                                fallback="★"
                                 accessibilityLabel={t("a11y.iconFavorite")}
                             />
                             <Text style={styles.favoriteChipText}>{name}</Text>
@@ -298,119 +295,94 @@ const styles = StyleSheet.create({
     inputRow: {
         flexDirection: "row",
         alignItems: "center",
-        borderWidth: 1,
-        borderColor: Colors.border,
-        borderRadius: 8,
-        backgroundColor: Colors.freshSnow,
+        minHeight: 48,
+        borderRadius: Radius.control,
+        backgroundColor: Colors.fill,
     },
     inputRowSelected: {
-        borderColor: Colors.alpineBlue,
-        borderWidth: 2,
-        backgroundColor: Colors.alpineBlueLight,
+        backgroundColor: Colors.accentSoft,
     },
-    selectedBadge: {
-        width: 20,
-        height: 20,
-        borderRadius: 10,
-        backgroundColor: Colors.alpineBlue,
-        justifyContent: "center",
-        alignItems: "center",
-        marginLeft: 10,
+    leadingIcon: {
+        marginLeft: 14,
     },
     input: {
         flex: 1,
-        paddingHorizontal: 12,
+        minHeight: 48,
+        paddingHorizontal: 10,
         paddingVertical: 10,
-        fontSize: 15,
-        color: Colors.textPrimary,
+        fontSize: 16,
+        color: Colors.ink,
     },
     inputSelected: {
-        paddingLeft: 8,
-        color: Colors.alpineBlue,
-        fontWeight: "700",
+        color: Colors.accent,
+        fontWeight: "600",
     },
     clearButton: {
-        paddingHorizontal: 12,
-        paddingVertical: 10,
+        width: MIN_TOUCH,
+        height: MIN_TOUCH,
+        alignItems: "center",
+        justifyContent: "center",
     },
     contextSuggestionGroup: {
-        marginTop: 8,
+        marginTop: 12,
         gap: 6,
     },
     contextSuggestionLabel: {
-        fontSize: 12,
-        color: Colors.textSecondary,
-        fontWeight: "700",
+        ...Type.footnote,
+        color: Colors.inkSecondary,
     },
     contextSuggestionContent: {
-        gap: 6,
-    },
-    contextSuggestionChip: {
-        backgroundColor: Colors.freshSnow,
-        borderRadius: 16,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderWidth: 1,
-        borderColor: Colors.alpineBlueLight,
-    },
-    contextSuggestionChipText: {
-        fontSize: 13,
-        color: Colors.alpineBlue,
-        fontWeight: "600",
+        gap: 8,
+        paddingVertical: 4,
     },
     favoriteScroll: {
         marginTop: 8,
     },
     favoriteScrollContent: {
-        gap: 6,
+        gap: 8,
+        paddingVertical: 4,
     },
     favoriteChip: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 4,
-        backgroundColor: Colors.alpineBlueLight,
-        borderRadius: 16,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderWidth: 1,
-        borderColor: Colors.border,
+        gap: 5,
+        minHeight: 36,
+        paddingHorizontal: 14,
+        borderRadius: Radius.capsule,
+        backgroundColor: Colors.fill,
     },
     favoriteChipText: {
-        fontSize: 13,
-        color: Colors.alpineBlue,
+        fontSize: 14,
         fontWeight: "600",
+        color: Colors.inkSecondary,
     },
     suggestionWrapper: {
-        marginTop: 6,
-        backgroundColor: Colors.freshSnow,
-        borderRadius: 8,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.12,
-        shadowRadius: 6,
-        elevation: 4,
+        marginTop: 8,
+        borderRadius: Radius.control,
+        backgroundColor: Colors.fill,
         overflow: "hidden",
     },
     suggestionList: {
-        maxHeight: 240,
+        maxHeight: 264,
     },
     suggestionItem: {
-        paddingHorizontal: 14,
-        paddingVertical: 10,
+        minHeight: 52,
+        justifyContent: "center",
+        paddingHorizontal: 16,
+        paddingVertical: 8,
     },
     suggestionName: {
-        fontSize: 14,
-        color: Colors.textPrimary,
+        fontSize: 16,
+        color: Colors.ink,
     },
     suggestionPrefecture: {
-        fontSize: 12,
-        color: Colors.textSecondary,
+        ...Type.footnote,
+        color: Colors.inkSecondary,
         marginTop: 1,
     },
     separator: {
-        height: 1,
-        backgroundColor: Colors.borderLight,
+        height: StyleSheet.hairlineWidth,
+        marginLeft: 16,
+        backgroundColor: Colors.hairline,
     },
 });

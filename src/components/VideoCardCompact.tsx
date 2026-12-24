@@ -1,59 +1,63 @@
 import { useCallback } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import ReanimatedSwipeable, {
     type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { SharedValue } from "react-native-reanimated";
 
-import { Colors } from "../constants/colors";
-import { IconNames } from "../constants/icons";
-import { hapticLight } from "../services/hapticsService";
-import {
-    THUMBNAIL_MISSING_SENTINEL,
-    resolveThumbnailUri,
-} from "../services/thumbnailService";
-import { useTranslation } from "../i18n/useTranslation";
-import type { VideoWithTags } from "../types";
-import { formatDate, formatDurationLabel } from "../utils/dateUtils";
+import { VideoCardFrame, type VideoCardActions } from "@/components/library/VideoCardFrame";
+import { Colors } from "@/constants/colors";
+import { IconNames } from "@/constants/icons";
+import { SCREEN_MARGIN } from "@/constants/theme";
+import { useVideoLabel } from "@/hooks/useVideoLabel";
+import { useTranslation } from "@/i18n/useTranslation";
+import { hapticLight } from "@/services/hapticsService";
+import type { VideoWithTags } from "@/types";
+import { formatDuration } from "@/utils/dateUtils";
+import { buildVideoCaption } from "@/utils/videoCaption";
 import { Icon } from "./ui/Icon";
+import { PressableScale } from "./ui/PressableScale";
+import { Scrim } from "./ui/Scrim";
+import { SelectionMark } from "./ui/SelectionMark";
+import { Thumbnail } from "./ui/Thumbnail";
 
-const IOS_DESTRUCTIVE_RED = "#FF3B30";
+const THUMB_WIDTH = 104;
+const ROW_GAP = 14;
+
+/** Leading inset for hairlines between rows, so they start under the text. */
+export const VIDEO_ROW_DIVIDER_INSET = SCREEN_MARGIN + THUMB_WIDTH + ROW_GAP;
 
 interface VideoCardCompactProps {
     video: VideoWithTags;
     onPress: () => void;
-    onLongPress?: () => void;
-    isSelectionMode?: boolean;
-    isSelected?: boolean;
     showResort?: boolean;
+    /** Home's selection and context menu. Without it the row only opens the video. */
+    actions?: VideoCardActions;
+    /** Marks the row when a screen other than Home toggles it on press */
+    isSelected?: boolean;
     onSwipeDelete?: () => void;
     isSwipeDeleteDisabled?: boolean;
 }
 
 /**
  * コンパクトな動画カード（横並びレイアウト）
- * ホームのスキー場別グループ表示・カレンダー画面で使用する
- * スキー場名は親のセクションヘッダーに表示されるため省略
+ * ホームのリスト表示・検索・カレンダー・統計で使用する
  */
 export function VideoCardCompact({
     video,
     onPress,
-    onLongPress,
-    isSelectionMode = false,
-    isSelected = false,
     showResort = false,
+    actions,
+    isSelected: isSelectedByScreen,
     onSwipeDelete,
     isSwipeDeleteDisabled = false,
 }: VideoCardCompactProps) {
     const { t, locale } = useTranslation();
-    const isUnavailable = video.isFileAvailable === 0;
-    const isThumbnailMissing = video.thumbnailUri === THUMBNAIL_MISSING_SENTINEL;
-    const visibleTechniques = video.techniques?.slice(0, 2) ?? [];
-    const nonTechniqueTags = video.tags?.filter((tag) => tag.type !== "technique") ?? [];
-    const visibleTags = nonTechniqueTags.slice(0, 2);
-    const hiddenChipCount =
-        Math.max((video.techniques?.length ?? 0) - visibleTechniques.length, 0)
-        + Math.max(nonTechniqueTags.length - visibleTags.length, 0);
+    const describe = useVideoLabel();
+    const caption = buildVideoCaption(video, locale);
+    const isSelectionMode = actions?.isSelectionMode ?? false;
+    const isSelectable = isSelectionMode || isSelectedByScreen !== undefined;
+    const isSelected = actions?.selectedIds.has(video.id) ?? isSelectedByScreen ?? false;
 
     const renderRightActions = useCallback(
         (
@@ -80,135 +84,70 @@ export function VideoCardCompact({
                         name={IconNames.trash}
                         size={20}
                         weight="semibold"
-                        color={Colors.headerText}
+                        color={Colors.onMedia}
                         fallback="🗑"
                         accessibilityLabel={t("a11y.iconDelete")}
                     />
-                    <Text style={styles.deleteActionText}>{t("common.delete")}</Text>
+                    <Text style={styles.deleteActionText} maxFontSizeMultiplier={1.4}>
+                        {t("common.delete")}
+                    </Text>
                 </TouchableOpacity>
             );
         },
         [onSwipeDelete, t]
     );
 
-    const cardContent = (
-        <TouchableOpacity
-            testID="video-card"
-            style={[styles.container, isSelected && styles.containerSelected]}
-            onPress={onPress}
-            onLongPress={onLongPress}
-            activeOpacity={0.8}
-            accessibilityRole={isSelectionMode ? "checkbox" : "button"}
-            accessibilityState={isSelectionMode ? { checked: isSelected } : undefined}
-        >
-            {/* Selection checkbox */}
-            {isSelectionMode && (
-                <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
-                    {isSelected && (
-                        <Icon
-                            name={IconNames.checkmark}
-                            size={14}
-                            color={Colors.headerText}
-                            weight="bold"
-                            fallback="✓"
-                            accessibilityLabel={t("a11y.iconCheckmarkSelected")}
-                        />
-                    )}
-                </View>
-            )}
-
-            {/* サムネイル */}
-            <View style={styles.thumbnailContainer}>
-                {isThumbnailMissing ? (
-                    <View style={[styles.thumbnail, styles.thumbnailMissing]}>
-                        <Icon
-                            name={IconNames.photo}
-                            size={20}
-                            color={Colors.textTertiary}
-                            fallback="🖼️"
-                            accessibilityLabel={t("a11y.iconPhotoMissing")}
-                        />
-                    </View>
-                ) : (
-                    <Image
-                        source={{ uri: resolveThumbnailUri(video.thumbnailUri) }}
-                        style={styles.thumbnail}
-                        resizeMode="cover"
+    const row = (
+        <View style={[styles.row, isSelected && styles.rowSelected]}>
+            <Thumbnail uri={video.thumbnailUri} recyclingKey={video.id} style={styles.thumbnail}>
+                <Scrim edge="bottom" strength="soft" style={styles.scrim} />
+                {video.isFavorite === 1 && (
+                    <Icon
+                        name={IconNames.starFill}
+                        size={12}
+                        color={Colors.onMediaGold}
+                        fallback="★"
+                        style={styles.star}
                     />
                 )}
-                {video.isFavorite === 1 && (
-                    <View style={styles.favBadge}>
-                        <Icon
-                            name={IconNames.starFill}
-                            size={10}
-                            color={Colors.morningGold}
-                            fallback="★"
-                            accessibilityLabel={t("a11y.iconFavorite")}
-                        />
-                    </View>
-                )}
-                {isUnavailable && (
-                    <View style={styles.unavailableOverlay}>
-                        <Text style={styles.unavailableText}>{t("components.videoCard.compactUnavailable")}</Text>
-                    </View>
-                )}
-            </View>
+                {isSelectable && <SelectionMark isSelected={isSelected} style={styles.mark} />}
+                <Text style={styles.duration} maxFontSizeMultiplier={1.3}>
+                    {video.isFileAvailable === 0
+                        ? t("components.videoCard.compactUnavailable")
+                        : formatDuration(Math.round(video.duration), locale)}
+                </Text>
+            </Thumbnail>
 
-            {/* メタデータ */}
             <View style={styles.meta}>
                 <Text style={styles.title} numberOfLines={1}>
-                    {video.title ?? video.filename}
-                </Text>
-                <Text style={styles.date}>
-                    {formatDate(video.capturedAt, locale)} · {formatDurationLabel(video.duration, locale)}
+                    {caption.primary}
                 </Text>
                 {showResort && video.skiResortName && (
                     <Text style={styles.resort} numberOfLines={1}>
                         {video.skiResortName}
                     </Text>
                 )}
-
-                {(visibleTechniques.length > 0 || visibleTags.length > 0) && (
-                    <View style={styles.chipRow}>
-                        {visibleTechniques.map((technique) => (
-                            <View key={technique} style={styles.techniqueChip}>
-                                <Text style={styles.techniqueChipText} maxFontSizeMultiplier={1.4}>
-                                    {technique}
-                                </Text>
-                            </View>
-                        ))}
-                        {visibleTags.map((tag) => {
-                            const tagColors = Colors.tag[tag.type as keyof typeof Colors.tag] ?? Colors.tag.custom;
-                            return (
-                                <View
-                                    key={tag.id}
-                                    style={[
-                                        styles.tagChip,
-                                        {
-                                            backgroundColor: tagColors.bg,
-                                            borderColor: tagColors.text,
-                                        },
-                                    ]}
-                                >
-                                    <Text
-                                        style={[
-                                            styles.tagChipText,
-                                            { color: tagColors.text },
-                                        ]}
-                                        maxFontSizeMultiplier={1.4}
-                                    >
-                                        {tag.name}
-                                    </Text>
-                                </View>
-                            );
-                        })}
-                        {hiddenChipCount > 0 && (
-                            <Text style={styles.moreText}>+{hiddenChipCount}</Text>
-                        )}
-                    </View>
-                )}
+                <Text style={styles.details} numberOfLines={2}>
+                    {caption.details.join(t("a11y.listSeparator"))}
+                </Text>
             </View>
-        </TouchableOpacity>
+        </View>
+    );
+
+    const cardContent = actions ? (
+        <VideoCardFrame video={video} actions={actions}>
+            {row}
+        </VideoCardFrame>
+    ) : (
+        <PressableScale
+            testID="video-card"
+            onPress={onPress}
+            accessibilityRole={isSelectable ? "checkbox" : "button"}
+            accessibilityState={isSelectable ? { checked: isSelected } : undefined}
+            accessibilityLabel={describe(video)}
+        >
+            {row}
+        </PressableScale>
     );
 
     if (!onSwipeDelete) {
@@ -234,137 +173,77 @@ export function VideoCardCompact({
 
 const styles = StyleSheet.create({
     swipeContainer: {
-        backgroundColor: IOS_DESTRUCTIVE_RED,
+        backgroundColor: Colors.swipeDelete,
     },
     swipeChildren: {
-        backgroundColor: Colors.freshSnow,
+        backgroundColor: Colors.canvas,
     },
     deleteAction: {
-        width: 80,
-        backgroundColor: IOS_DESTRUCTIVE_RED,
-        flexDirection: "column",
+        width: 88,
+        backgroundColor: Colors.swipeDelete,
         alignItems: "center",
         justifyContent: "center",
-        gap: 3,
+        gap: 4,
     },
     deleteActionText: {
-        color: Colors.headerText,
-        fontSize: 12,
+        color: Colors.onMedia,
+        fontSize: 13,
         fontWeight: "600",
     },
-    container: {
+    row: {
         flexDirection: "row",
-        backgroundColor: Colors.freshSnow,
-        paddingHorizontal: 16,
+        alignItems: "center",
+        gap: ROW_GAP,
+        paddingHorizontal: SCREEN_MARGIN,
         paddingVertical: 10,
-        alignItems: "center",
-        gap: 12,
     },
-    containerSelected: {
-        backgroundColor: Colors.alpineBlueLight,
-    },
-    checkbox: {
-        width: 24,
-        height: 24,
-        borderRadius: 6,
-        borderWidth: 2,
-        borderColor: Colors.border,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: Colors.freshSnow,
-    },
-    checkboxSelected: {
-        backgroundColor: Colors.alpineBlue,
-        borderColor: Colors.alpineBlue,
-    },
-    thumbnailContainer: {
-        width: 72,
-        height: 54,
-        borderRadius: 6,
-        backgroundColor: Colors.border,
-        overflow: "hidden",
-        flexShrink: 0,
+    rowSelected: {
+        backgroundColor: Colors.accentSoft,
     },
     thumbnail: {
-        width: "100%",
-        height: "100%",
+        width: THUMB_WIDTH,
+        height: 78,
+        borderRadius: 14,
     },
-    thumbnailMissing: {
-        backgroundColor: Colors.frostGray,
-        justifyContent: "center",
-        alignItems: "center",
+    scrim: {
+        top: "55%",
     },
-    favBadge: {
+    star: {
         position: "absolute",
-        top: 2,
-        left: 2,
-        backgroundColor: Colors.overlayDark,
-        borderRadius: 3,
-        paddingHorizontal: 3,
-        paddingVertical: 0,
+        top: 7,
+        left: 7,
     },
-    unavailableOverlay: {
-        ...StyleSheet.absoluteFillObject,
-        backgroundColor: Colors.overlayLight,
-        justifyContent: "center",
-        alignItems: "center",
+    mark: {
+        position: "absolute",
+        top: 6,
+        right: 6,
     },
-    unavailableText: {
-        color: Colors.headerText,
-        fontSize: 10,
-        fontWeight: "700",
+    duration: {
+        position: "absolute",
+        right: 8,
+        bottom: 6,
+        fontSize: 12,
+        fontWeight: "600",
+        fontVariant: ["tabular-nums"],
+        color: Colors.onMedia,
     },
     meta: {
         flex: 1,
-        gap: 3,
+        gap: 2,
     },
     title: {
-        fontSize: 14,
+        fontSize: 16,
         fontWeight: "600",
-        color: Colors.textPrimary,
-    },
-    date: {
-        fontSize: 12,
-        color: Colors.textSecondary,
+        color: Colors.ink,
     },
     resort: {
-        fontSize: 12,
-        color: Colors.alpineBlue,
-        fontWeight: "600",
-    },
-    chipRow: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 4,
-        marginTop: 2,
-    },
-    techniqueChip: {
-        backgroundColor: Colors.tag.technique.bg,
-        borderRadius: 4,
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-    },
-    techniqueChipText: {
-        fontSize: 11,
-        color: Colors.tag.technique.text,
+        fontSize: 14,
         fontWeight: "500",
+        color: Colors.ink,
     },
-    tagChip: {
-        backgroundColor: Colors.tag.custom.bg,
-        borderRadius: 4,
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-    },
-    tagChipText: {
-        fontSize: 11,
-        color: Colors.tag.custom.text,
-        fontWeight: "500",
-    },
-    moreText: {
-        fontSize: 11,
-        color: Colors.textSecondary,
-        alignSelf: "center",
+    details: {
+        fontSize: 13,
+        lineHeight: 18,
+        color: Colors.inkSecondary,
     },
 });

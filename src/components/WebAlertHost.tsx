@@ -110,14 +110,14 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         padding: 24,
-        backgroundColor: Colors.overlayLight,
+        backgroundColor: Colors.scrimSoft,
     },
     card: {
         width: "100%",
         maxWidth: 320,
         borderRadius: 14,
         overflow: "hidden",
-        backgroundColor: Colors.freshSnow,
+        backgroundColor: Colors.surface,
     },
     body: {
         paddingHorizontal: 16,
@@ -129,17 +129,17 @@ const styles = StyleSheet.create({
         fontSize: 17,
         fontWeight: "600",
         textAlign: "center",
-        color: Colors.textPrimary,
+        color: Colors.ink,
     },
     message: {
         fontSize: 13,
         textAlign: "center",
-        color: Colors.textSecondary,
+        color: Colors.inkSecondary,
     },
     buttonsRow: {
         flexDirection: "row",
         borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: Colors.border,
+        borderTopColor: Colors.hairline,
     },
     buttonsStacked: {
         flexDirection: "column",
@@ -155,23 +155,23 @@ const styles = StyleSheet.create({
     },
     buttonStacked: {
         borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: Colors.border,
+        borderTopColor: Colors.hairline,
     },
     buttonDivider: {
         borderLeftWidth: StyleSheet.hairlineWidth,
-        borderLeftColor: Colors.border,
+        borderLeftColor: Colors.hairline,
     },
     buttonPressed: {
-        backgroundColor: Colors.frostGray,
+        backgroundColor: Colors.fill,
     },
     buttonText: {
         fontSize: 17,
-        color: Colors.alpineBlue,
+        color: Colors.accent,
     },
     buttonTextCancel: {
         fontWeight: "600",
     },
     buttonTextDestructive: {
-        color: Colors.error,
+        color: Colors.danger,
     },
 });

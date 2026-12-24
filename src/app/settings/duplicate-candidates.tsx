@@ -129,7 +129,6 @@ function DuplicateGroupCard({
                         <VideoCardCompact
                             video={video}
                             onPress={() => toggleSelection(video.id)}
-                            isSelectionMode
                             isSelected={selectedIds.has(video.id)}
                             showResort
                         />
@@ -195,7 +194,7 @@ function DuplicateGroupCard({
                     accessibilityState={{ busy: isDeleting }}
                 >
                     {isDeleting ? (
-                        <ActivityIndicator size="small" color={Colors.headerText} />
+                        <ActivityIndicator size="small" color={Colors.onAccent} />
                     ) : (
                         <Text style={styles.deleteButtonText}>{t("settings.duplicateCandidates.deleteSelected")}</Text>
                     )}
@@ -282,7 +281,7 @@ export default function DuplicateCandidatesScreen() {
 
             {isLoading || isComputing ? (
                 <View style={styles.centerState}>
-                    <ActivityIndicator size="large" color={Colors.alpineBlue} />
+                    <ActivityIndicator size="large" color={Colors.accent} />
                     <Text style={styles.computingTitle}>
                         {isLoading
                             ? t("settings.duplicateCandidates.loadingVideos")
@@ -328,7 +327,7 @@ export default function DuplicateCandidatesScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.glacierWhite,
+        backgroundColor: Colors.canvas,
     },
     content: {
         padding: 16,
@@ -336,27 +335,27 @@ const styles = StyleSheet.create({
         gap: 16,
     },
     summaryCard: {
-        backgroundColor: Colors.freshSnow,
+        backgroundColor: Colors.surface,
         borderRadius: 16,
         padding: 16,
         borderWidth: 1,
-        borderColor: Colors.border,
+        borderColor: Colors.hairline,
         gap: 6,
     },
     summaryTitle: {
         fontSize: 18,
         fontWeight: "700",
-        color: Colors.textPrimary,
+        color: Colors.ink,
     },
     summaryText: {
         fontSize: 13,
         lineHeight: 20,
-        color: Colors.textSecondary,
+        color: Colors.inkSecondary,
     },
     summaryCount: {
         fontSize: 12,
         fontWeight: "600",
-        color: Colors.alpineBlue,
+        color: Colors.accent,
     },
     centerState: {
         paddingVertical: 48,
@@ -366,43 +365,43 @@ const styles = StyleSheet.create({
     computingTitle: {
         fontSize: 16,
         fontWeight: "700",
-        color: Colors.textPrimary,
+        color: Colors.ink,
     },
     computingText: {
         fontSize: 13,
         lineHeight: 20,
         textAlign: "center",
-        color: Colors.textSecondary,
+        color: Colors.inkSecondary,
     },
     emptyState: {
-        backgroundColor: Colors.freshSnow,
+        backgroundColor: Colors.surface,
         borderRadius: 16,
         padding: 24,
         borderWidth: 1,
-        borderColor: Colors.border,
+        borderColor: Colors.hairline,
         alignItems: "center",
         gap: 8,
     },
     emptyTitle: {
         fontSize: 16,
         fontWeight: "700",
-        color: Colors.textPrimary,
+        color: Colors.ink,
     },
     emptyText: {
         fontSize: 13,
         lineHeight: 20,
         textAlign: "center",
-        color: Colors.textSecondary,
+        color: Colors.inkSecondary,
     },
     refreshButton: {
         marginTop: 8,
-        backgroundColor: Colors.alpineBlue,
+        backgroundColor: Colors.accent,
         paddingHorizontal: 16,
         paddingVertical: 10,
         borderRadius: 12,
     },
     refreshButtonText: {
-        color: Colors.headerText,
+        color: Colors.onAccent,
         fontSize: 14,
         fontWeight: "600",
     },
@@ -410,10 +409,10 @@ const styles = StyleSheet.create({
         gap: 16,
     },
     groupCard: {
-        backgroundColor: Colors.freshSnow,
+        backgroundColor: Colors.surface,
         borderRadius: 16,
         borderWidth: 1,
-        borderColor: Colors.border,
+        borderColor: Colors.hairline,
         overflow: "hidden",
     },
     groupHeader: {
@@ -426,12 +425,12 @@ const styles = StyleSheet.create({
     groupTitle: {
         fontSize: 16,
         fontWeight: "700",
-        color: Colors.textPrimary,
+        color: Colors.ink,
     },
     groupMeta: {
         marginTop: 4,
         fontSize: 12,
-        color: Colors.textSecondary,
+        color: Colors.inkSecondary,
     },
     confidenceBadge: {
         borderRadius: 999,
@@ -439,15 +438,15 @@ const styles = StyleSheet.create({
         paddingVertical: 6,
     },
     confidenceBadgeHigh: {
-        backgroundColor: Colors.alpineBlueLight,
+        backgroundColor: Colors.accentSoft,
     },
     confidenceBadgeMedium: {
-        backgroundColor: Colors.frostGray,
+        backgroundColor: Colors.fill,
     },
     confidenceText: {
         fontSize: 11,
         fontWeight: "700",
-        color: Colors.textPrimary,
+        color: Colors.ink,
         textTransform: "uppercase",
     },
     reasonWrap: {
@@ -458,18 +457,18 @@ const styles = StyleSheet.create({
         paddingBottom: 12,
     },
     reasonChip: {
-        backgroundColor: Colors.glacierWhite,
+        backgroundColor: Colors.canvas,
         borderRadius: 999,
         paddingHorizontal: 10,
         paddingVertical: 6,
     },
     reasonText: {
         fontSize: 11,
-        color: Colors.textSecondary,
+        color: Colors.inkSecondary,
     },
     videosWrap: {
         borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: Colors.borderLight,
+        borderTopColor: Colors.hairline,
     },
     videoActionsRow: {
         flexDirection: "row",
@@ -485,7 +484,7 @@ const styles = StyleSheet.create({
         paddingVertical: 5,
     },
     selectionBadgeKeep: {
-        backgroundColor: Colors.alpineBlueLight,
+        backgroundColor: Colors.accentSoft,
     },
     selectionBadgeDelete: {
         backgroundColor: "#FDECEC",
@@ -495,10 +494,10 @@ const styles = StyleSheet.create({
         fontWeight: "600",
     },
     selectionBadgeTextKeep: {
-        color: Colors.alpineBlue,
+        color: Colors.accent,
     },
     selectionBadgeTextDelete: {
-        color: Colors.error,
+        color: Colors.danger,
     },
     videoActionsButtons: {
         flexDirection: "row",
@@ -509,30 +508,30 @@ const styles = StyleSheet.create({
         paddingVertical: 6,
         borderRadius: 10,
         borderWidth: 1,
-        borderColor: Colors.border,
-        backgroundColor: Colors.glacierWhite,
+        borderColor: Colors.hairline,
+        backgroundColor: Colors.canvas,
     },
     inlineActionText: {
         fontSize: 12,
         fontWeight: "600",
-        color: Colors.textSecondary,
+        color: Colors.inkSecondary,
     },
     groupFooter: {
         borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: Colors.borderLight,
+        borderTopColor: Colors.hairline,
         padding: 16,
         gap: 12,
     },
     groupHint: {
         fontSize: 12,
         lineHeight: 18,
-        color: Colors.textSecondary,
+        color: Colors.inkSecondary,
     },
     deleteButton: {
         alignItems: "center",
         justifyContent: "center",
         borderRadius: 12,
-        backgroundColor: Colors.error,
+        backgroundColor: Colors.danger,
         minHeight: 44,
         paddingHorizontal: 16,
         paddingVertical: 10,
@@ -543,11 +542,11 @@ const styles = StyleSheet.create({
     deleteButtonText: {
         fontSize: 14,
         fontWeight: "700",
-        color: Colors.headerText,
+        color: Colors.onAccent,
     },
     separator: {
         height: StyleSheet.hairlineWidth,
-        backgroundColor: Colors.borderLight,
+        backgroundColor: Colors.hairline,
         marginLeft: 16 + 72 + 12,
     },
 });

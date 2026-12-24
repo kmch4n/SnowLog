@@ -1,14 +1,13 @@
-import {
-    ActivityIndicator,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Button } from "@/components/ui/Button";
+import { Group, GroupDivider } from "@/components/ui/Group";
+import { Icon } from "@/components/ui/Icon";
+import { PressableScale } from "@/components/ui/PressableScale";
 import { Colors } from "@/constants/colors";
 import { IconNames } from "@/constants/icons";
-import { Icon } from "@/components/ui/Icon";
+import { SCREEN_MARGIN, Type } from "@/constants/theme";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { BulkImportGpsGroup } from "@/types";
 
@@ -33,97 +32,94 @@ export function GpsConfirmationDialog({
     isApplying,
 }: GpsConfirmationDialogProps) {
     const { t } = useTranslation();
+    const insets = useSafeAreaInsets();
     const hasConfirmed = groups.some((g) => g.confirmed);
 
     return (
         <View style={styles.container}>
-            <Text style={styles.title}>{t("import.gpsConfirm.title")}</Text>
-            <Text style={styles.subtitle}>
-                {t("import.gpsConfirm.description")}
-            </Text>
-
-            {/* スキー場グループリスト */}
-            <View style={styles.groupList}>
-                {groups.map((group) => (
-                    <TouchableOpacity
-                        key={group.resortName}
-                        style={styles.groupRow}
-                        onPress={() => onToggleGroup(group.resortName)}
-                        disabled={isApplying}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: group.confirmed }}
-                    >
-                        <View style={[
-                            styles.checkbox,
-                            group.confirmed && styles.checkboxChecked,
-                        ]}>
-                            {group.confirmed && (
-                                <Icon
-                                    name={IconNames.checkmark}
-                                    size={14}
-                                    color={Colors.headerText}
-                                    weight="bold"
-                                    fallback="✓"
-                                    accessibilityLabel={t("a11y.iconCheckmarkSelected")}
-                                />
-                            )}
-                        </View>
-                        <View style={styles.groupInfo}>
-                            <Text style={styles.resortName}>{group.resortName}</Text>
-                            <Text style={styles.groupMeta}>
-                                {t("import.gpsConfirm.distanceLabel", {
-                                    count: group.videoIds.length,
-                                    distance: group.distanceKm.toFixed(1),
-                                })}
-                            </Text>
-                            {group.sameDayUnassignedVideoIds.length > 0 && (
-                                <Text style={styles.groupSubMeta}>
-                                    {t("import.gpsConfirm.sameDayTarget", {
-                                        count: group.sameDayUnassignedVideoIds.length,
-                                    })}
-                                </Text>
-                            )}
-                        </View>
-                    </TouchableOpacity>
-                ))}
-            </View>
-
-            {/* GPS なし動画のカウント */}
-            {noGpsCount > 0 && (
-                <Text style={styles.noGpsText}>
-                    {t("import.gpsConfirm.noGps", { count: noGpsCount })}
+            <ScrollView
+                contentInsetAdjustmentBehavior="automatic"
+                contentContainerStyle={styles.content}
+            >
+                <Text style={styles.title} accessibilityRole="header">
+                    {t("import.gpsConfirm.title")}
                 </Text>
-            )}
+                <Text style={styles.subtitle}>{t("import.gpsConfirm.description")}</Text>
 
-            {/* ボタン */}
-            <View style={styles.buttonRow}>
-                <TouchableOpacity
-                    style={styles.skipButton}
+                {/* スキー場グループリスト */}
+                <Group
+                    flush
+                    footer={
+                        noGpsCount > 0
+                            ? t("import.gpsConfirm.noGps", { count: noGpsCount })
+                            : undefined
+                    }
+                >
+                    {groups.map((group, index) => (
+                        <View key={group.resortName}>
+                            {index > 0 && <GroupDivider inset={SCREEN_MARGIN + 42} />}
+                            <PressableScale
+                                style={styles.groupRow}
+                                onPress={() => onToggleGroup(group.resortName)}
+                                disabled={isApplying}
+                                accessibilityRole="checkbox"
+                                accessibilityState={{ checked: group.confirmed }}
+                            >
+                                <View
+                                    style={[
+                                        styles.checkbox,
+                                        group.confirmed && styles.checkboxChecked,
+                                    ]}
+                                >
+                                    {group.confirmed && (
+                                        <Icon
+                                            name={IconNames.checkmark}
+                                            size={14}
+                                            color={Colors.onAccent}
+                                            weight="bold"
+                                            fallback="✓"
+                                        />
+                                    )}
+                                </View>
+                                <View style={styles.groupInfo}>
+                                    <Text style={styles.resortName}>{group.resortName}</Text>
+                                    <Text style={styles.groupMeta}>
+                                        {t("import.gpsConfirm.distanceLabel", {
+                                            count: group.videoIds.length,
+                                            distance: group.distanceKm.toFixed(1),
+                                        })}
+                                    </Text>
+                                    {group.sameDayUnassignedVideoIds.length > 0 && (
+                                        <Text style={styles.groupMeta}>
+                                            {t("import.gpsConfirm.sameDayTarget", {
+                                                count: group.sameDayUnassignedVideoIds.length,
+                                            })}
+                                        </Text>
+                                    )}
+                                </View>
+                            </PressableScale>
+                        </View>
+                    ))}
+                </Group>
+            </ScrollView>
+
+            <View style={[styles.buttonRow, { paddingBottom: insets.bottom + 16 }]}>
+                <Button
+                    testID="gps-confirm-skip"
+                    variant="soft"
+                    label={t("import.gpsConfirm.skip")}
                     onPress={onSkip}
                     disabled={isApplying}
-                    accessibilityRole="button"
-                    testID="gps-confirm-skip"
-                >
-                    <Text style={styles.skipButtonText}>{t("import.gpsConfirm.skip")}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                    style={[
-                        styles.confirmButton,
-                        (!hasConfirmed || isApplying) && styles.confirmButtonDisabled,
-                    ]}
-                    onPress={onConfirm}
-                    disabled={!hasConfirmed || isApplying}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("import.gpsConfirm.apply")}
-                    accessibilityState={{ busy: isApplying }}
+                    style={styles.button}
+                />
+                <Button
                     testID="gps-confirm-apply"
-                >
-                    {isApplying ? (
-                        <ActivityIndicator color={Colors.headerText} size="small" />
-                    ) : (
-                        <Text style={styles.confirmButtonText}>{t("import.gpsConfirm.apply")}</Text>
-                    )}
-                </TouchableOpacity>
+                    label={t("import.gpsConfirm.apply")}
+                    onPress={onConfirm}
+                    disabled={!hasConfirmed}
+                    isBusy={isApplying}
+                    style={styles.button}
+                />
             </View>
         </View>
     );
@@ -132,103 +128,68 @@ export function GpsConfirmationDialog({
 const styles = StyleSheet.create({
     container: {
         flex: 1,
+    },
+    content: {
+        flexGrow: 1,
         justifyContent: "center",
-        padding: 24,
+        paddingVertical: 24,
     },
     title: {
-        fontSize: 20,
-        fontWeight: "800",
-        color: Colors.textPrimary,
+        ...Type.title,
+        color: Colors.ink,
         textAlign: "center",
-        marginBottom: 4,
+        paddingHorizontal: 24,
+        marginBottom: 6,
     },
     subtitle: {
-        fontSize: 14,
-        color: Colors.textSecondary,
+        fontSize: 15,
+        lineHeight: 22,
+        color: Colors.inkSecondary,
         textAlign: "center",
+        paddingHorizontal: 24,
         marginBottom: 24,
-    },
-    groupList: {
-        gap: 8,
-        marginBottom: 16,
     },
     groupRow: {
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: Colors.freshSnow,
-        borderRadius: 12,
-        padding: 14,
-        gap: 12,
+        gap: 14,
+        minHeight: 64,
+        paddingHorizontal: SCREEN_MARGIN,
+        paddingVertical: 12,
     },
     checkbox: {
-        width: 24,
-        height: 24,
-        borderRadius: 6,
+        width: 28,
+        height: 28,
+        borderRadius: 14,
         borderWidth: 2,
-        borderColor: Colors.border,
+        borderColor: Colors.inkTertiary,
         justifyContent: "center",
         alignItems: "center",
     },
     checkboxChecked: {
-        backgroundColor: Colors.alpineBlue,
-        borderColor: Colors.alpineBlue,
+        backgroundColor: Colors.accent,
+        borderColor: Colors.accent,
     },
     groupInfo: {
         flex: 1,
+        gap: 2,
     },
     resortName: {
-        fontSize: 15,
+        fontSize: 17,
         fontWeight: "600",
-        color: Colors.textPrimary,
+        color: Colors.ink,
     },
     groupMeta: {
-        fontSize: 13,
-        color: Colors.textSecondary,
-        marginTop: 2,
-    },
-    groupSubMeta: {
-        fontSize: 12,
-        color: Colors.alpineBlue,
-        marginTop: 2,
-        fontWeight: "600",
-    },
-    noGpsText: {
-        fontSize: 13,
-        color: Colors.textTertiary,
-        textAlign: "center",
-        marginBottom: 24,
+        fontSize: 14,
+        color: Colors.inkSecondary,
     },
     buttonRow: {
         flexDirection: "row",
         gap: 12,
-        marginTop: 8,
+        paddingHorizontal: SCREEN_MARGIN,
+        paddingTop: 12,
     },
-    skipButton: {
+    button: {
         flex: 1,
-        paddingVertical: 14,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        alignItems: "center",
-    },
-    skipButtonText: {
-        fontSize: 15,
-        fontWeight: "600",
-        color: Colors.textSecondary,
-    },
-    confirmButton: {
-        flex: 1,
-        paddingVertical: 14,
-        borderRadius: 12,
-        backgroundColor: Colors.alpineBlue,
-        alignItems: "center",
-    },
-    confirmButtonDisabled: {
-        backgroundColor: Colors.textTertiary,
-    },
-    confirmButtonText: {
-        fontSize: 15,
-        fontWeight: "700",
-        color: Colors.headerText,
     },
 });

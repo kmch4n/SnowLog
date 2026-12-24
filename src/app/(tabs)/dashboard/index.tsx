@@ -5,19 +5,24 @@ import {
     ScrollView,
     StyleSheet,
     Text,
-    TouchableOpacity,
     View,
 } from "react-native";
 
-import { Colors } from "@/constants/colors";
 import { ActivityHeatmap } from "@/components/dashboard/ActivityHeatmap";
-import { DashboardSection } from "@/components/dashboard/DashboardSection";
-import { HorizontalBarChart } from "@/components/dashboard/HorizontalBarChart";
-import { MonthlyBarChart } from "@/components/dashboard/MonthlyBarChart";
-import { SummaryCards } from "@/components/dashboard/SummaryCards";
-import { VideoCardCompact } from "@/components/VideoCardCompact";
+import { RankedBars } from "@/components/dashboard/RankedBars";
+import { SeasonRidgeline } from "@/components/dashboard/SeasonRidgeline";
+import { SeasonSummary } from "@/components/dashboard/SeasonSummary";
+import { Chip } from "@/components/ui/Chip";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Group, GroupDivider } from "@/components/ui/Group";
+import { PressableScale } from "@/components/ui/PressableScale";
+import { VIDEO_ROW_DIVIDER_INSET, VideoCardCompact } from "@/components/VideoCardCompact";
+import { Colors } from "@/constants/colors";
+import { IconNames } from "@/constants/icons";
+import { SCREEN_MARGIN, Type } from "@/constants/theme";
 import { useDashboard } from "@/hooks/useDashboard";
 import { useTranslation } from "@/i18n/useTranslation";
+import { hapticSelection } from "@/services/hapticsService";
 import type { FilterOptions } from "@/types";
 import type { Season } from "@/types/dashboard";
 import { endOfMonth, startOfMonth } from "@/utils/dateUtils";
@@ -102,6 +107,7 @@ export default function DashboardScreen() {
     return (
         <ScrollView
             style={styles.container}
+            contentInsetAdjustmentBehavior="automatic"
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
         >
@@ -114,88 +120,92 @@ export default function DashboardScreen() {
 
             {showSpinner ? (
                 <View style={styles.centeredState}>
-                    <ActivityIndicator size="large" color={Colors.alpineBlue} />
+                    <ActivityIndicator size="large" color={Colors.accent} />
                 </View>
             ) : error ? (
-                <View style={styles.centeredState}>
-                    <Text style={styles.emptyIcon}>⚠️</Text>
-                    <Text style={styles.emptyTitle}>{t("dashboard.loadFailed")}</Text>
-                    <Text style={styles.emptyText}>{error}</Text>
-                </View>
+                <EmptyState
+                    icon={IconNames.warning}
+                    title={t("dashboard.loadFailed")}
+                    body={error}
+                />
             ) : isEmpty ? (
-                <View style={styles.centeredState}>
-                    <Text style={styles.emptyIcon}>📊</Text>
-                    <Text style={styles.emptyTitle}>{t("dashboard.empty")}</Text>
-                    <Text style={styles.emptyText}>
-                        {t("dashboard.emptySeason", { season: season.label })}
-                    </Text>
-                </View>
+                <EmptyState
+                    icon={IconNames.chart}
+                    title={t("dashboard.empty")}
+                    body={t("dashboard.emptySeason", { season: season.label })}
+                />
             ) : (
                 <>
-                    {/* サマリーカード */}
-                    <SummaryCards summary={stats.summary} />
+                    <SeasonRidgeline
+                        days={stats.heatmapDays}
+                        months={stats.monthlyTrend}
+                        season={season}
+                        onMonthPress={handleMonthPress}
+                    />
+
+                    <SeasonSummary summary={stats.summary} />
 
                     {/* スキー場ランキング */}
-                    <DashboardSection title={t("dashboard.resortRanking")}>
-                        <HorizontalBarChart
-                            data={stats.resortRanking.map((r) => ({
+                    <Group title={t("dashboard.resortRanking")} flush>
+                        <RankedBars
+                            items={stats.resortRanking.map((r) => ({
                                 label: r.skiResortName,
                                 value: r.visitDays,
-                                subLabel: t("dashboard.videoCountShort", { count: r.videoCount }),
+                                valueText: t("a11y.skiDays", { count: r.visitDays }),
+                                detail: t("dashboard.videoCountShort", { count: r.videoCount }),
                             }))}
                             maxItems={5}
-                            barColor={Colors.alpineBlue}
                             onItemPress={(item) => handleResortPress(item.label)}
                         />
-                    </DashboardSection>
+                    </Group>
 
                     {/* テクニック分布 */}
-                    <DashboardSection title={t("dashboard.techniqueBreakdown")}>
-                        <HorizontalBarChart
-                            data={stats.techniqueDistribution.map((t) => ({
-                                label: t.name,
-                                value: t.count,
+                    <Group title={t("dashboard.techniqueBreakdown")} flush>
+                        <RankedBars
+                            items={stats.techniqueDistribution.map((item) => ({
+                                label: item.name,
+                                value: item.count,
+                                valueText: t("a11y.videoCount", { count: item.count }),
                             }))}
                             maxItems={7}
-                            barColor={Colors.morningGold}
                         />
-                    </DashboardSection>
-
-                    {/* 月別トレンド */}
-                    <DashboardSection title={t("dashboard.monthlyTrend")}>
-                        <MonthlyBarChart
-                            data={stats.monthlyTrend}
-                            onBarPress={(item) => handleMonthPress(item.yearMonth)}
-                        />
-                    </DashboardSection>
+                    </Group>
 
                     {/* アクティビティヒートマップ */}
-                    <DashboardSection title={t("dashboard.heatmap")}>
+                    <Group title={t("dashboard.heatmap")}>
                         <ActivityHeatmap
                             days={stats.heatmapDays}
                             season={season}
                             onDayPress={(day) => handleDayPress(day.dateKey)}
                         />
-                    </DashboardSection>
+                    </Group>
 
                     {/* 最近の動画 */}
                     {stats.recentVideos.length > 0 && (
-                        <DashboardSection
+                        <Group
                             title={t("dashboard.recentVideos")}
-                            rightAction={{
-                                label: t("dashboard.seeMore"),
-                                onPress: () => router.push("/(tabs)/search"),
-                            }}
+                            flush
+                            accessory={
+                                <PressableScale
+                                    onPress={() => router.push("/(tabs)/search")}
+                                    hitSlop={12}
+                                    accessibilityRole="button"
+                                >
+                                    <Text style={styles.seeMore}>{t("dashboard.seeMore")}</Text>
+                                </PressableScale>
+                            }
                         >
-                            {stats.recentVideos.map((video) => (
-                                <VideoCardCompact
-                                    key={video.id}
-                                    video={video}
-                                    onPress={() => handleVideoPress(video.id)}
-                                    showResort
-                                />
+                            {stats.recentVideos.map((video, index) => (
+                                <View key={video.id}>
+                                    {index > 0 && <GroupDivider inset={VIDEO_ROW_DIVIDER_INSET} />}
+                                    <VideoCardCompact
+                                        video={video}
+                                        onPress={() => handleVideoPress(video.id)}
+                                        showResort
+                                    />
+                                </View>
                             ))}
-                        </DashboardSection>
+                        </Group>
                     )}
                 </>
             )}
@@ -221,27 +231,17 @@ function SeasonSelector({ seasons, selected, onSelect }: SeasonSelectorProps) {
             contentContainerStyle={styles.seasonRow}
             style={styles.seasonScroll}
         >
-            {seasons.map((s) => {
-                const isActive = s.startYear === selected.startYear;
-                return (
-                    <TouchableOpacity
-                        key={s.startYear}
-                        style={[styles.seasonChip, isActive && styles.seasonChipActive]}
-                        onPress={() => onSelect(s)}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: isActive }}
-                    >
-                        <Text
-                            style={[
-                                styles.seasonText,
-                                isActive && styles.seasonTextActive,
-                            ]}
-                        >
-                            {s.label}
-                        </Text>
-                    </TouchableOpacity>
-                );
-            })}
+            {seasons.map((s) => (
+                <Chip
+                    key={s.startYear}
+                    label={s.label}
+                    isSelected={s.startYear === selected.startYear}
+                    onPress={() => {
+                        hapticSelection();
+                        onSelect(s);
+                    }}
+                />
+            ))}
         </ScrollView>
     );
 }
@@ -249,60 +249,32 @@ function SeasonSelector({ seasons, selected, onSelect }: SeasonSelectorProps) {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.glacierWhite,
+        backgroundColor: Colors.canvas,
     },
     content: {
         flexGrow: 1,
-        paddingTop: 12,
+        paddingTop: 8,
         paddingBottom: 32,
     },
     centeredState: {
         flexGrow: 1,
         justifyContent: "center",
         alignItems: "center",
-        paddingHorizontal: 32,
-    },
-    emptyIcon: {
-        fontSize: 48,
-        marginBottom: 12,
-    },
-    emptyTitle: {
-        fontSize: 18,
-        fontWeight: "700",
-        color: Colors.textPrimary,
-        marginBottom: 8,
-    },
-    emptyText: {
-        fontSize: 14,
-        color: Colors.textSecondary,
-        textAlign: "center",
-        lineHeight: 20,
+        paddingVertical: 48,
     },
     seasonScroll: {
         // 横スクロールの ScrollView は既定で flexGrow: 1。content が flexGrow なので、
         // 0 にしないと空のシーズンでチップが縦に引き伸ばされる
         flexGrow: 0,
-        marginBottom: 12,
+        marginBottom: 4,
     },
     seasonRow: {
-        paddingHorizontal: 16,
+        paddingHorizontal: SCREEN_MARGIN,
+        paddingVertical: 4,
         gap: 8,
     },
-    seasonChip: {
-        paddingHorizontal: 16,
-        paddingVertical: 8,
-        borderRadius: 20,
-        backgroundColor: Colors.frostGray,
-    },
-    seasonChipActive: {
-        backgroundColor: Colors.alpineBlue,
-    },
-    seasonText: {
-        fontSize: 14,
-        fontWeight: "600",
-        color: Colors.textSecondary,
-    },
-    seasonTextActive: {
-        color: Colors.headerText,
+    seeMore: {
+        ...Type.callout,
+        color: Colors.accent,
     },
 });

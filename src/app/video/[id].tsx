@@ -1,6 +1,6 @@
 import { VideoView, useVideoPlayer } from "expo-video";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { isSyntheticAssetId } from "@/services/mediaService";
 import {
@@ -10,37 +10,40 @@ import {
     KeyboardAvoidingView,
     Linking,
     Platform,
-    ScrollView,
     StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
     View,
     useWindowDimensions,
+    type StyleProp,
+    type ViewStyle,
 } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { Colors } from "@/constants/colors";
-import { LAYOUT_SPRING } from "@/constants/motion";
-import { IconNames } from "@/constants/icons";
 import { CapturedAtEditor } from "@/components/CapturedAtEditor";
-import { Icon } from "@/components/ui/Icon";
 import { SkiResortSearch } from "@/components/SkiResortSearch";
 import { TagSelector } from "@/components/TagSelector";
 import { TechniqueSelector } from "@/components/TechniqueSelector";
+import { Button } from "@/components/ui/Button";
+import { Group, GroupDivider } from "@/components/ui/Group";
+import { headerActionOptions } from "@/components/ui/headerActions";
+import { Icon } from "@/components/ui/Icon";
+import { PressableScale } from "@/components/ui/PressableScale";
+import { Colors } from "@/constants/colors";
+import { IconNames } from "@/constants/icons";
+import { LAYOUT_SPRING } from "@/constants/motion";
+import { MIN_TOUCH, Radius, SCREEN_MARGIN, Type } from "@/constants/theme";
 import { useAutosavedText } from "@/hooks/useAutosavedText";
+import { useFootageStatusBar } from "@/hooks/useFootageStatusBar";
 import { usePlaybackSource } from "@/hooks/usePlaybackSource";
 import { useVideoDetail } from "@/hooks/useVideoDetail";
 import { useSkiResortSuggestions } from "@/hooks/useSkiResortSuggestions";
 import { useTranslation } from "@/i18n/useTranslation";
+import { hapticLight } from "@/services/hapticsService";
 import { formatDuration, formatDurationDecimal } from "@/utils/dateUtils";
 
 const MEMO_INPUT_ACCESSORY_ID = "video-detail-memo-accessory";
-
-/** セクション間の薄いディバイダー */
-function SectionDivider() {
-    return <Animated.View layout={LAYOUT_SPRING} style={styles.divider} />;
-}
 
 /**
  * 動画詳細画面
@@ -49,6 +52,7 @@ function SectionDivider() {
 export default function VideoDetailScreen() {
     const { id } = useLocalSearchParams<{ id: string }>();
     const router = useRouter();
+    const navigation = useNavigation();
     const { t, locale } = useTranslation();
     const { width: screenWidth, height: screenHeight } = useWindowDimensions();
     const { video, isLoading, error, refresh, updateTitle, updateTechniques, updateMemo, updateSkiResort, updateCapturedAt, updateTags, toggleFavorite, removeVideo } = useVideoDetail(id);
@@ -58,7 +62,7 @@ export default function VideoDetailScreen() {
         currentValue: video?.skiResortName,
     });
 
-    const scrollViewRef = useRef<ScrollView>(null);
+    const scrollViewRef = useRef<Animated.ScrollView>(null);
     const shouldScrollMemoIntoViewRef = useRef(false);
     const memoScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -94,6 +98,7 @@ export default function VideoDetailScreen() {
         // 横動画・正方形: 幅に合わせる
         return screenWidth / aspectRatio;
     }, [assetInfoMeta, screenWidth, screenHeight]);
+    const { onScroll } = useFootageStatusBar(playerHeight);
 
     const clearMemoScrollTimer = useCallback(() => {
         if (memoScrollTimerRef.current) {
@@ -205,7 +210,7 @@ export default function VideoDetailScreen() {
         [updateTags]
     );
 
-    /** メタ情報を1行にまとめる（日付 · 時間 · 解像度） */
+    /** メタ情報を1行にまとめる（長さと解像度） */
     const metaLine = useMemo(() => {
         if (!video) return "";
         // The date has its own editable row (CapturedAtEditor) above this line.
@@ -216,8 +221,45 @@ export default function VideoDetailScreen() {
         } else {
             parts.push(formatDuration(video.duration, locale));
         }
-        return parts.join("  ·  ");
+        return parts.join("  ");
     }, [video, assetInfoMeta, locale]);
+
+    // The star lives in the bar, so it stays reachable while the form scrolls
+    const isFavorite = video?.isFavorite === 1;
+    const hasVideo = video != null;
+    useLayoutEffect(() => {
+        navigation.setOptions(
+            headerActionOptions(
+                hasVideo
+                    ? [
+                        {
+                            kind: "button",
+                            key: "favorite",
+                            label: t(isFavorite ? "a11y.iconFavorite" : "a11y.iconNotFavorite"),
+                            icon: isFavorite ? IconNames.starFill : IconNames.starOutline,
+                            fallback: isFavorite ? "★" : "☆",
+                            color: isFavorite ? Colors.gold : undefined,
+                            onPress: () => {
+                                hapticLight();
+                                toggleFavorite();
+                            },
+                        },
+                    ]
+                    : []
+            )
+        );
+    }, [navigation, t, hasVideo, isFavorite, toggleFavorite]);
+
+    const openPhotosApp = useCallback(async () => {
+        try {
+            await Linking.openURL("photos-redirect://");
+        } catch {
+            Alert.alert(
+                t("videoDetail.photosOpenFailed.title"),
+                t("videoDetail.photosOpenFailed.body")
+            );
+        }
+    }, [t]);
 
     if (isLoading) {
         return (
@@ -243,192 +285,152 @@ export default function VideoDetailScreen() {
             style={styles.container}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-            <ScrollView
+            <Animated.ScrollView
                 ref={scrollViewRef}
+                contentInsetAdjustmentBehavior="automatic"
                 automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
                 contentContainerStyle={styles.scroll}
                 keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
                 keyboardShouldPersistTaps="handled"
+                onScroll={onScroll}
+                scrollEventThrottle={16}
             >
+                {/* Continues the stage behind the bar and past the top of the content */}
+                <View style={styles.stageBleed} />
+
                 {/* 動画プレイヤーエリア（ラッパーを永続させ、高さ変化を layout transition で遷移させる） */}
-                <Animated.View layout={LAYOUT_SPRING}>
+                <Animated.View layout={LAYOUT_SPRING} style={styles.stage}>
                     {accessBlocked ? (
-                        <View style={styles.accessBlockedPanel}>
-                            <Text style={styles.unavailableText}>
+                        <View style={styles.stageMessage}>
+                            <Text style={styles.stageTitle}>
                                 {t("permissions.photoLibraryPlaybackRequired.title")}
                             </Text>
-                            <Text style={styles.accessBlockedBody}>
+                            <Text style={styles.stageBody}>
                                 {t("permissions.photoLibraryPlaybackRequired.body")}
                             </Text>
-                            <TouchableOpacity
+                            <Button
+                                label={t("common.openSettings")}
                                 onPress={() => Linking.openSettings()}
-                                accessibilityRole="button"
-                                style={styles.accessBlockedButton}
-                            >
-                                <Text style={styles.accessBlockedButtonText}>
-                                    {t("common.openSettings")}
-                                </Text>
-                            </TouchableOpacity>
+                                style={styles.stageButton}
+                            />
                         </View>
                     ) : video.isFileAvailable === 1 && videoUri ? (
                         <VideoPlayerView
                             uri={videoUri}
-                            style={{ width: "100%", height: playerHeight, backgroundColor: "#000000" }}
+                            style={[styles.player, { height: playerHeight }]}
                         />
                     ) : video.isFileAvailable !== 1 ? (
-                        <View style={styles.unavailableBanner}>
-                            <Text style={styles.unavailableText}>
-                                {t("videoDetail.fileMissing")}
-                            </Text>
+                        <View style={styles.stageMessage}>
+                            <Text style={styles.stageTitle}>{t("videoDetail.fileMissing")}</Text>
                         </View>
                     ) : (
-                        <View style={{ width: "100%", height: playerHeight, backgroundColor: "#000000" }} />
+                        <View style={{ height: playerHeight }} />
                     )}
                 </Animated.View>
 
-                {/* メタデータ */}
-                <Animated.View layout={LAYOUT_SPRING} style={styles.metaSection}>
-                    {/* タイトル（編集可能・未設定時はfilenameをplaceholderとして表示） */}
-                    <View style={styles.titleRow}>
+                {/* 編集フォーム。ステージの下端に角丸で重なる */}
+                <Animated.View layout={LAYOUT_SPRING} style={styles.sheet}>
+                    {/* タイトル（未設定時は filename を placeholder として表示） */}
+                    <View style={styles.titleBlock}>
                         <TextInput
                             testID="detail-title-input"
                             style={styles.titleInput}
                             value={titleInput}
                             onChangeText={handleTitleChange}
                             placeholder={video.filename}
-                            placeholderTextColor={Colors.textTertiary}
+                            placeholderTextColor={Colors.inkTertiary}
                             returnKeyType="done"
                             numberOfLines={1}
                         />
-                        <TouchableOpacity
-                            onPress={toggleFavorite}
-                            hitSlop={8}
-                            style={styles.starButton}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: video.isFavorite === 1 }}
-                        >
-                            <Icon
-                                name={video.isFavorite === 1 ? IconNames.starFill : IconNames.starOutline}
-                                size={30}
-                                color={video.isFavorite === 1 ? Colors.morningGold : Colors.textTertiary}
-                                fallback={video.isFavorite === 1 ? "★" : "☆"}
-                                accessibilityLabel={t(
-                                    video.isFavorite === 1
-                                        ? "a11y.iconFavorite"
-                                        : "a11y.iconNotFavorite"
-                                )}
-                            />
-                        </TouchableOpacity>
-                        <Text style={styles.saveStatus}>
-                            {titleSaveStatus === "saving"
-                                ? t("videoDetail.saveStatus.saving")
-                                : titleSaveStatus === "saved"
-                                  ? t("videoDetail.saveStatus.saved")
-                                  : ""}
-                        </Text>
+                        <View style={styles.metaRow}>
+                            <Text style={styles.metaText}>{metaLine}</Text>
+                            <SaveStatus status={titleSaveStatus} />
+                        </View>
                     </View>
 
-                    <CapturedAtEditor capturedAt={video.capturedAt} onSave={updateCapturedAt} />
-
-                    {/* メタ行 + 写真アプリリンク */}
-                    <View style={styles.metaRow}>
-                        <Text style={styles.metaText} numberOfLines={1}>
-                            {metaLine}
-                        </Text>
+                    <Group flush>
+                        <CapturedAtEditor
+                            capturedAt={video.capturedAt}
+                            onSave={updateCapturedAt}
+                        />
                         {canOpenPhotosApp && (
-                            <TouchableOpacity
-                                onPress={async () => {
-                                    try {
-                                        await Linking.openURL("photos-redirect://");
-                                    } catch {
-                                        Alert.alert(
-                                            t("videoDetail.photosOpenFailed.title"),
-                                            t("videoDetail.photosOpenFailed.body")
-                                        );
-                                    }
-                                }}
-                                hitSlop={8}
-                                accessibilityRole="button"
-                            >
-                                <Text style={styles.photosLink}>{t("videoDetail.openPhotos")}</Text>
-                            </TouchableOpacity>
+                            <>
+                                <GroupDivider inset={SCREEN_MARGIN + 30} />
+                                <PressableScale
+                                    style={styles.linkRow}
+                                    onPress={openPhotosApp}
+                                    accessibilityRole="button"
+                                >
+                                    <Icon
+                                        name={IconNames.photo}
+                                        size={18}
+                                        color={Colors.inkSecondary}
+                                        fallback=""
+                                    />
+                                    <Text style={styles.linkText}>
+                                        {t("videoDetail.openPhotos")}
+                                    </Text>
+                                    <Icon
+                                        name={IconNames.openExternal}
+                                        size={16}
+                                        color={Colors.inkTertiary}
+                                        fallback=""
+                                    />
+                                </PressableScale>
+                            </>
                         )}
-                    </View>
+                    </Group>
 
-                    {/* スキー場名（編集可能） */}
-                    <View style={styles.fieldSection}>
-                        <Text style={styles.fieldLabel}>{t("videoDetail.skiResortLabel")}</Text>
+                    <Group title={t("videoDetail.skiResortLabel")}>
                         <SkiResortSearch
                             value={video.skiResortName}
                             onSelect={handleSaveSkiResort}
                             suggestionGroups={resortSuggestionGroups}
                         />
-                    </View>
-                </Animated.View>
+                    </Group>
 
-                <SectionDivider />
+                    <Group title={t("videoDetail.techniquesLabel")}>
+                        <TechniqueSelector
+                            selected={video.techniques ?? []}
+                            onChange={updateTechniques}
+                        />
+                    </Group>
 
-                {/* 滑走種別 */}
-                <Animated.View layout={LAYOUT_SPRING} style={styles.section}>
-                    <Text style={styles.sectionTitle}>{t("videoDetail.techniquesLabel")}</Text>
-                    <TechniqueSelector
-                        selected={video.techniques ?? []}
-                        onChange={updateTechniques}
-                    />
-                </Animated.View>
+                    {/* タグ（自動保存） */}
+                    <Group title={t("videoDetail.tagsLabel")}>
+                        <TagSelector selectedTagIds={tagIds} onChange={handleTagsChange} />
+                    </Group>
 
-                <SectionDivider />
-
-                {/* タグ（自動保存） */}
-                <Animated.View layout={LAYOUT_SPRING} style={styles.section}>
-                    <Text style={styles.sectionTitle}>{t("videoDetail.tagsLabel")}</Text>
-                    <TagSelector
-                        selectedTagIds={tagIds}
-                        onChange={handleTagsChange}
-                    />
-                </Animated.View>
-
-                <SectionDivider />
-
-                {/* メモ（自動保存） */}
-                <Animated.View layout={LAYOUT_SPRING} style={styles.section}>
-                    <View style={styles.sectionHeader}>
-                        <Text style={styles.sectionTitle}>{t("videoDetail.memoLabel")}</Text>
-                        <Text style={styles.saveStatus}>
-                            {memoSaveStatus === "saving"
-                                ? t("videoDetail.saveStatus.saving")
-                                : memoSaveStatus === "saved"
-                                  ? t("videoDetail.saveStatus.saved")
-                                  : ""}
-                        </Text>
-                    </View>
-
-                    <TextInput
-                        testID="detail-memo-input"
-                        style={styles.memoInput}
-                        value={memoInput}
-                        onChangeText={handleMemoChange}
-                        placeholder={t("videoDetail.memoPlaceholder")}
-                        multiline
-                        numberOfLines={6}
-                        textAlignVertical="top"
-                        inputAccessoryViewID={Platform.OS === "ios" ? MEMO_INPUT_ACCESSORY_ID : undefined}
-                        onFocus={handleMemoFocus}
-                        onBlur={handleMemoBlur}
-                    />
-                </Animated.View>
-
-                {/* 削除ボタン */}
-                <Animated.View layout={LAYOUT_SPRING}>
-                    <TouchableOpacity
-                        style={styles.deleteButton}
-                        onPress={handleDelete}
-                        accessibilityRole="button"
+                    {/* メモ（自動保存） */}
+                    <Group
+                        title={t("videoDetail.memoLabel")}
+                        accessory={<SaveStatus status={memoSaveStatus} />}
+                        flush
                     >
-                        <Text style={styles.deleteButtonText}>{t("videoDetail.deleteRecord")}</Text>
-                    </TouchableOpacity>
+                        <TextInput
+                            testID="detail-memo-input"
+                            style={styles.memoInput}
+                            value={memoInput}
+                            onChangeText={handleMemoChange}
+                            placeholder={t("videoDetail.memoPlaceholder")}
+                            placeholderTextColor={Colors.inkTertiary}
+                            multiline
+                            numberOfLines={6}
+                            textAlignVertical="top"
+                            inputAccessoryViewID={Platform.OS === "ios" ? MEMO_INPUT_ACCESSORY_ID : undefined}
+                            onFocus={handleMemoFocus}
+                            onBlur={handleMemoBlur}
+                        />
+                    </Group>
+
+                    <Button
+                        label={t("videoDetail.deleteRecord")}
+                        variant="dangerSoft"
+                        onPress={handleDelete}
+                        style={styles.deleteButton}
+                    />
                 </Animated.View>
-            </ScrollView>
+            </Animated.ScrollView>
             {Platform.OS === "ios" && (
                 <InputAccessoryView nativeID={MEMO_INPUT_ACCESSORY_ID}>
                     <View style={styles.keyboardAccessory}>
@@ -447,8 +449,19 @@ export default function VideoDetailScreen() {
     );
 }
 
+/** Autosave state next to the field it belongs to. */
+function SaveStatus({ status }: { status: "idle" | "saving" | "saved" }) {
+    const { t } = useTranslation();
+    if (status === "idle") return null;
+    return (
+        <Text style={styles.saveStatus} accessibilityLiveRegion="polite">
+            {t(`videoDetail.saveStatus.${status}`)}
+        </Text>
+    );
+}
+
 /** videoUri が確定してから useVideoPlayer を呼ぶためのラッパーコンポーネント */
-function VideoPlayerView({ uri, style }: { uri: string; style: object }) {
+function VideoPlayerView({ uri, style }: { uri: string; style: StyleProp<ViewStyle> }) {
     const ref = useRef<VideoView>(null);
     const player = useVideoPlayer(uri, (p) => {
         p.loop = false;
@@ -472,169 +485,138 @@ function VideoPlayerView({ uri, style }: { uri: string; style: object }) {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.freshSnow,
+        backgroundColor: Colors.canvas,
     },
     center: {
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
-        backgroundColor: Colors.freshSnow,
+        padding: 32,
+        backgroundColor: Colors.canvas,
     },
     loadingText: {
-        color: Colors.textSecondary,
-        fontSize: 14,
-    },
-    scroll: {
-        paddingBottom: 96,
-    },
-    unavailableBanner: {
-        height: 80,
-        backgroundColor: Colors.alpineBlueDark,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    unavailableText: {
-        color: Colors.headerText,
-        fontSize: 14,
-    },
-    accessBlockedPanel: {
-        paddingVertical: 20,
-        paddingHorizontal: 24,
-        gap: 8,
-        backgroundColor: Colors.alpineBlueDark,
-        alignItems: "center",
-    },
-    accessBlockedBody: {
-        color: Colors.headerText,
-        fontSize: 13,
-        opacity: 0.8,
+        ...Type.callout,
+        color: Colors.inkSecondary,
         textAlign: "center",
     },
-    accessBlockedButton: {
-        marginTop: 4,
-        paddingVertical: 6,
-        paddingHorizontal: 14,
-        borderRadius: 14,
-        backgroundColor: Colors.alpineBlue,
+    scroll: {
+        paddingBottom: 48,
     },
-    accessBlockedButtonText: {
-        color: Colors.headerText,
-        fontSize: 13,
-        fontWeight: "600",
+    stageBleed: {
+        position: "absolute",
+        top: -1000,
+        left: 0,
+        right: 0,
+        height: 1000,
+        backgroundColor: Colors.stage,
     },
-    divider: {
-        height: 1,
-        backgroundColor: Colors.borderLight,
-        marginHorizontal: 16,
+    stage: {
+        backgroundColor: Colors.stage,
+        // The form's rounded top overlaps this much of the stage
+        paddingBottom: Radius.card,
     },
-    metaSection: {
-        paddingHorizontal: 16,
-        paddingTop: 12,
-        paddingBottom: 16,
+    player: {
+        width: "100%",
+        backgroundColor: Colors.stage,
     },
-    titleRow: {
-        flexDirection: "row",
+    stageMessage: {
+        minHeight: 200,
         alignItems: "center",
-        marginBottom: 6,
+        justifyContent: "center",
+        gap: 8,
+        paddingHorizontal: 32,
+        paddingVertical: 24,
+    },
+    stageTitle: {
+        ...Type.headline,
+        color: Colors.onMedia,
+        textAlign: "center",
+    },
+    stageBody: {
+        ...Type.callout,
+        fontWeight: "400",
+        color: Colors.onMediaSecondary,
+        textAlign: "center",
+    },
+    stageButton: {
+        marginTop: 8,
+    },
+    sheet: {
+        marginTop: -Radius.card,
+        paddingTop: 24,
+        borderTopLeftRadius: Radius.card,
+        borderTopRightRadius: Radius.card,
+        backgroundColor: Colors.canvas,
+    },
+    titleBlock: {
+        paddingHorizontal: SCREEN_MARGIN + 4,
+        marginBottom: 20,
+        gap: 4,
     },
     titleInput: {
-        flex: 1,
-        fontSize: 20,
-        fontWeight: "800",
-        color: Colors.textPrimary,
+        minHeight: MIN_TOUCH,
         padding: 0,
+        fontSize: 24,
+        fontWeight: "700",
+        color: Colors.ink,
     },
     metaRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        marginBottom: 14,
+        gap: 12,
+        minHeight: 20,
     },
     metaText: {
-        flex: 1,
-        fontSize: 13,
-        color: Colors.textSecondary,
+        flexShrink: 1,
+        fontSize: 15,
+        color: Colors.inkSecondary,
+        fontVariant: ["tabular-nums"],
     },
-    photosLink: {
-        fontSize: 13,
-        color: Colors.alpineBlue,
-        fontWeight: "600",
-        marginLeft: 12,
-    },
-    fieldSection: {
-        marginTop: 4,
-    },
-    fieldLabel: {
-        fontSize: 13,
-        fontWeight: "600",
-        color: Colors.textSecondary,
-        marginBottom: 6,
-    },
-    section: {
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-    },
-    sectionHeader: {
+    linkRow: {
         flexDirection: "row",
-        justifyContent: "space-between",
         alignItems: "center",
-        marginBottom: 10,
+        gap: 12,
+        minHeight: 52,
+        paddingHorizontal: SCREEN_MARGIN,
+        paddingVertical: 10,
     },
-    sectionTitle: {
-        fontSize: 14,
-        fontWeight: "700",
-        color: Colors.textSecondary,
-        marginBottom: 10,
+    linkText: {
+        flex: 1,
+        fontSize: 16,
+        color: Colors.ink,
     },
     memoInput: {
-        borderRadius: 12,
-        padding: 14,
-        fontSize: 15,
-        minHeight: 120,
-        lineHeight: 22,
-        backgroundColor: Colors.glacierWhite,
+        minHeight: 132,
+        padding: SCREEN_MARGIN,
+        fontSize: 16,
+        lineHeight: 24,
+        color: Colors.ink,
     },
     saveStatus: {
-        fontSize: 12,
-        color: Colors.textSecondary,
+        ...Type.footnote,
+        color: Colors.inkSecondary,
     },
     deleteButton: {
-        marginHorizontal: 16,
-        marginTop: 24,
-        marginBottom: 16,
-        paddingVertical: 12,
-        alignItems: "center",
-    },
-    deleteButtonText: {
-        fontSize: 13,
-        color: Colors.textTertiary,
-        fontWeight: "500",
+        marginHorizontal: SCREEN_MARGIN,
     },
     keyboardAccessory: {
-        minHeight: 44,
+        minHeight: MIN_TOUCH,
         paddingHorizontal: 12,
         alignItems: "flex-end",
         justifyContent: "center",
-        backgroundColor: Colors.glacierWhite,
-        borderTopWidth: 1,
-        borderTopColor: Colors.borderLight,
+        backgroundColor: Colors.canvas,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: Colors.hairline,
     },
     keyboardAccessoryButton: {
-        minHeight: 36,
+        minHeight: MIN_TOUCH,
         paddingHorizontal: 12,
         justifyContent: "center",
     },
     keyboardAccessoryButtonText: {
-        color: Colors.alpineBlue,
-        fontSize: 16,
-        fontWeight: "700",
-    },
-    starButton: {
-        width: 44,
-        height: 44,
-        marginLeft: 4,
-        alignItems: "center",
-        justifyContent: "center",
+        color: Colors.accent,
+        fontSize: 17,
+        fontWeight: "600",
     },
 });
-

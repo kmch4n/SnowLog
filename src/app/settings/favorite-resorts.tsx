@@ -17,6 +17,10 @@ import {
 } from "@/database/repositories/favoriteResortRepository";
 import { Colors } from "@/constants/colors";
 import { IconNames } from "@/constants/icons";
+import { Radius, SCREEN_MARGIN } from "@/constants/theme";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { GroupDivider } from "@/components/ui/Group";
 import { Icon } from "@/components/ui/Icon";
 import { SkiResortSearch } from "@/components/SkiResortSearch";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -81,56 +85,62 @@ export default function FavoriteResortsScreen() {
             style={styles.container}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-            {/* 追加フォーム（上部に配置してサジェストが下方向に展開できるようにする） */}
-            <View style={styles.addForm}>
-                <View style={styles.addSearch}>
-                    <SkiResortSearch
-                        value={selectedResort}
-                        onSelect={setSelectedResort}
-                        showFavoriteChips={false}
-                    />
-                </View>
-                <TouchableOpacity
-                    style={[styles.addButton, !selectedResort && styles.addButtonDisabled]}
-                    onPress={handleAdd}
-                    disabled={!selectedResort}
-                    accessibilityRole="button"
-                >
-                    <Text style={styles.addButtonText}>{t("common.add")}</Text>
-                </TouchableOpacity>
-            </View>
-
-            {/* お気に入り一覧 */}
             <FlatList
                 data={favorites}
                 keyExtractor={(item) => item}
-                ListEmptyComponent={
-                    <Text style={styles.empty}>
-                        {t("settings.favoriteResorts.emptyWithHint")}
-                    </Text>
+                contentInsetAdjustmentBehavior="automatic"
+                // 追加フォームは上部。サジェストが下方向に展開できる
+                ListHeaderComponent={
+                    <View style={styles.addForm}>
+                        <SkiResortSearch
+                            value={selectedResort}
+                            onSelect={setSelectedResort}
+                            showFavoriteChips={false}
+                        />
+                        <Button
+                            label={t("common.add")}
+                            onPress={handleAdd}
+                            disabled={!selectedResort}
+                        />
+                    </View>
                 }
-                renderItem={({ item }) => (
-                    <View style={styles.row}>
-                        <View style={styles.rowLabelGroup}>
-                            <Icon
-                                name={IconNames.starFill}
-                                size={16}
-                                color={Colors.morningGold}
-                                fallback="⭐"
-                                accessibilityLabel={t("a11y.iconFavorite")}
-                            />
-                            <Text style={styles.rowText}>{item}</Text>
-                        </View>
+                ListEmptyComponent={
+                    <EmptyState
+                        icon={IconNames.starOutline}
+                        title={t("settings.favoriteResorts.emptyWithHint")}
+                    />
+                }
+                renderItem={({ item, index }) => (
+                    <View
+                        style={[
+                            styles.row,
+                            index === 0 && styles.rowFirst,
+                            index === favorites.length - 1 && styles.rowLast,
+                        ]}
+                    >
+                        <Icon
+                            name={IconNames.starFill}
+                            size={16}
+                            color={Colors.gold}
+                            fallback="★"
+                        />
+                        <Text style={styles.rowText}>{item}</Text>
                         <TouchableOpacity
                             style={styles.deleteButton}
                             onPress={() => handleDelete(item)}
                             accessibilityRole="button"
+                            accessibilityLabel={t("a11y.deleteNamed", { name: item })}
                         >
-                            <Text style={styles.deleteButtonText}>{t("common.delete")}</Text>
+                            <Icon
+                                name={IconNames.trash}
+                                size={18}
+                                color={Colors.danger}
+                                fallback="×"
+                            />
                         </TouchableOpacity>
                     </View>
                 )}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
+                ItemSeparatorComponent={RowDivider}
                 contentContainerStyle={styles.list}
                 keyboardShouldPersistTaps="handled"
             />
@@ -138,82 +148,54 @@ export default function FavoriteResortsScreen() {
     );
 }
 
+const RowDivider = () => (
+    <View style={styles.divider}>
+        <GroupDivider inset={SCREEN_MARGIN + 28} />
+    </View>
+);
+
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.glacierWhite,
-    },
-    addForm: {
-        flexDirection: "row",
-        gap: 8,
-        padding: 16,
-        backgroundColor: Colors.freshSnow,
-        borderBottomWidth: 1,
-        borderBottomColor: Colors.border,
-        alignItems: "flex-start",
-        zIndex: 10,
-    },
-    addSearch: {
-        flex: 1,
-    },
-    addButton: {
-        backgroundColor: Colors.alpineBlue,
-        borderRadius: 8,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        alignItems: "center",
-        justifyContent: "center",
-        alignSelf: "flex-start",
-    },
-    addButtonDisabled: {
-        backgroundColor: Colors.textTertiary,
-    },
-    addButtonText: {
-        color: Colors.headerText,
-        fontSize: 14,
-        fontWeight: "600",
+        backgroundColor: Colors.canvas,
     },
     list: {
-        padding: 16,
+        flexGrow: 1,
+        padding: SCREEN_MARGIN,
+    },
+    addForm: {
+        gap: 12,
+        marginBottom: 24,
     },
     row: {
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: Colors.freshSnow,
-        paddingHorizontal: 16,
-        paddingVertical: 14,
-        borderRadius: 8,
+        gap: 12,
+        minHeight: 56,
+        paddingLeft: SCREEN_MARGIN,
+        backgroundColor: Colors.surface,
     },
-    rowLabelGroup: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
+    rowFirst: {
+        borderTopLeftRadius: Radius.card,
+        borderTopRightRadius: Radius.card,
+    },
+    rowLast: {
+        borderBottomLeftRadius: Radius.card,
+        borderBottomRightRadius: Radius.card,
     },
     rowText: {
         flex: 1,
-        fontSize: 16,
-        color: Colors.textPrimary,
+        fontSize: 17,
+        paddingVertical: 10,
+        color: Colors.ink,
     },
     deleteButton: {
-        paddingHorizontal: 12,
-        paddingVertical: 4,
+        width: 56,
+        height: 56,
+        alignItems: "center",
+        justifyContent: "center",
     },
-    deleteButtonText: {
-        fontSize: 14,
-        color: Colors.error,
-        fontWeight: "600",
-    },
-    separator: {
-        height: 1,
-        backgroundColor: Colors.border,
-        marginHorizontal: 16,
-    },
-    empty: {
-        fontSize: 14,
-        color: Colors.textTertiary,
-        textAlign: "center",
-        marginTop: 24,
-        lineHeight: 22,
+    divider: {
+        backgroundColor: Colors.surface,
     },
 });

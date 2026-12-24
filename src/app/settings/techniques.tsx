@@ -4,12 +4,12 @@ import {
     Platform,
     StyleSheet,
     Text,
-    TextInput,
     TouchableOpacity,
     View,
     type ViewStyle,
 } from "react-native";
 import DraggableFlatList, { type RenderItemParams } from "react-native-draggable-flatlist";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
     deleteTechniqueOption,
@@ -17,7 +17,13 @@ import {
     insertTechniqueOption,
     reorderTechniqueOptions,
 } from "@/database/repositories/techniqueOptionRepository";
+import { AddRow } from "@/components/ui/AddRow";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { GroupDivider } from "@/components/ui/Group";
+import { Icon } from "@/components/ui/Icon";
 import { Colors } from "@/constants/colors";
+import { IconNames } from "@/constants/icons";
+import { Radius, SCREEN_MARGIN } from "@/constants/theme";
 import { useKeyboardBottomInset } from "@/hooks/useKeyboardBottomInset";
 import type { TechniqueOptionSelect } from "@/database/schema";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -39,6 +45,7 @@ const WEB_DRAG_HANDLE_STYLE =
 export default function TechniquesSettingsScreen() {
     const { t } = useTranslation();
     const keyboard = useKeyboardBottomInset();
+    const insets = useSafeAreaInsets();
     const [options, setOptions] = useState<TechniqueOptionSelect[]>([]);
     const [input, setInput] = useState("");
 
@@ -98,27 +105,49 @@ export default function TechniquesSettingsScreen() {
     );
 
     const renderItem = useCallback(
-        ({ item, drag, isActive }: RenderItemParams<TechniqueOptionSelect>) => (
-            <View style={[styles.row, isActive && styles.rowActive]}>
-                <TouchableOpacity
-                    onLongPress={drag}
-                    delayLongPress={100}
-                    style={[styles.dragHandle, WEB_DRAG_HANDLE_STYLE]}
+        ({ item, drag, isActive, getIndex }: RenderItemParams<TechniqueOptionSelect>) => {
+            const index = getIndex();
+            return (
+                <View
+                    style={[
+                        styles.row,
+                        index === 0 && styles.rowFirst,
+                        index === options.length - 1 && styles.rowLast,
+                        isActive && styles.rowActive,
+                    ]}
                 >
-                    <Text style={styles.dragHandleText}>☰</Text>
-                </TouchableOpacity>
-                <Text style={styles.rowText}>{item.name}</Text>
-                <TouchableOpacity
-                    testID={`technique-delete-${item.name}`}
-                    style={styles.deleteButton}
-                    onPress={() => handleDelete(item)}
-                    accessibilityRole="button"
-                >
-                    <Text style={styles.deleteButtonText}>{t("common.delete")}</Text>
-                </TouchableOpacity>
-            </View>
-        ),
-        [handleDelete, t]
+                    <TouchableOpacity
+                        onLongPress={drag}
+                        delayLongPress={100}
+                        accessibilityLabel={t("a11y.reorderNamed", { name: item.name })}
+                        style={[styles.dragHandle, WEB_DRAG_HANDLE_STYLE]}
+                    >
+                        <Icon
+                            name={IconNames.dragHandle}
+                            size={17}
+                            color={Colors.inkTertiary}
+                            fallback="≡"
+                        />
+                    </TouchableOpacity>
+                    <Text style={styles.rowText}>{item.name}</Text>
+                    <TouchableOpacity
+                        testID={`technique-delete-${item.name}`}
+                        style={styles.deleteButton}
+                        onPress={() => handleDelete(item)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("a11y.deleteNamed", { name: item.name })}
+                    >
+                        <Icon
+                            name={IconNames.trash}
+                            size={18}
+                            color={Colors.danger}
+                            fallback="×"
+                        />
+                    </TouchableOpacity>
+                </View>
+            );
+        },
+        [handleDelete, options.length, t]
     );
 
     return (
@@ -135,129 +164,84 @@ export default function TechniquesSettingsScreen() {
                 // the keyboard padding pushes the add row off screen instead (#99).
                 containerStyle={styles.listContainer}
                 {...WEB_LIST_GESTURE_PROPS}
+                contentInsetAdjustmentBehavior="automatic"
                 ListEmptyComponent={
-                    <Text style={styles.empty}>{t("settings.techniques.emptyWithHint")}</Text>
+                    <EmptyState
+                        icon={IconNames.skiing}
+                        title={t("settings.techniques.emptyWithHint")}
+                    />
                 }
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
+                ItemSeparatorComponent={RowDivider}
                 contentContainerStyle={styles.list}
             />
 
-            {/* 追加フォーム */}
-            <View style={styles.addForm}>
-                <TextInput
-                    testID="technique-add-input"
-                    style={styles.addInput}
-                    value={input}
-                    onChangeText={setInput}
-                    placeholder={t("settings.techniques.addPlaceholder")}
-                    returnKeyType="done"
-                    onSubmitEditing={handleAdd}
-                />
-                <TouchableOpacity
-                    testID="technique-add-button"
-                    style={[styles.addButton, !input.trim() && styles.addButtonDisabled]}
-                    onPress={handleAdd}
-                    disabled={!input.trim()}
-                    accessibilityRole="button"
-                >
-                    <Text style={styles.addButtonText}>{t("common.add")}</Text>
-                </TouchableOpacity>
-            </View>
+            <AddRow
+                value={input}
+                onChangeText={setInput}
+                onAdd={handleAdd}
+                placeholder={t("settings.techniques.addPlaceholder")}
+                inputTestID="technique-add-input"
+                buttonTestID="technique-add-button"
+                bottomInset={keyboard.inset > 0 ? 0 : insets.bottom}
+            />
         </View>
     );
 }
 
+const RowDivider = () => (
+    <View style={styles.divider}>
+        <GroupDivider inset={56} />
+    </View>
+);
+
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.glacierWhite,
+        backgroundColor: Colors.canvas,
     },
     listContainer: {
         flex: 1,
     },
     list: {
-        padding: 16,
+        padding: SCREEN_MARGIN,
     },
     row: {
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: Colors.freshSnow,
-        paddingHorizontal: 16,
-        paddingVertical: 14,
-        borderRadius: 8,
+        minHeight: 56,
+        backgroundColor: Colors.surface,
+    },
+    rowFirst: {
+        borderTopLeftRadius: Radius.card,
+        borderTopRightRadius: Radius.card,
+    },
+    rowLast: {
+        borderBottomLeftRadius: Radius.card,
+        borderBottomRightRadius: Radius.card,
     },
     rowActive: {
-        backgroundColor: Colors.frostGray,
-        elevation: 4,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.15,
-        shadowRadius: 4,
+        borderRadius: Radius.control,
+        backgroundColor: Colors.fillStrong,
     },
     dragHandle: {
-        paddingRight: 12,
-        paddingVertical: 4,
-    },
-    dragHandleText: {
-        fontSize: 18,
-        color: Colors.textTertiary,
-    },
-    rowText: {
-        flex: 1,
-        fontSize: 16,
-        color: Colors.textPrimary,
-    },
-    deleteButton: {
-        paddingHorizontal: 12,
-        paddingVertical: 4,
-    },
-    deleteButtonText: {
-        fontSize: 14,
-        color: Colors.error,
-        fontWeight: "600",
-    },
-    separator: {
-        height: 1,
-        backgroundColor: Colors.border,
-        marginHorizontal: 16,
-    },
-    empty: {
-        fontSize: 14,
-        color: Colors.textTertiary,
-        textAlign: "center",
-        marginTop: 24,
-    },
-    addForm: {
-        flexDirection: "row",
-        gap: 8,
-        padding: 16,
-        backgroundColor: Colors.freshSnow,
-        borderTopWidth: 1,
-        borderTopColor: Colors.border,
-    },
-    addInput: {
-        flex: 1,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        borderRadius: 8,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        fontSize: 15,
-        backgroundColor: Colors.frostGray,
-    },
-    addButton: {
-        backgroundColor: Colors.alpineBlue,
-        borderRadius: 8,
-        paddingHorizontal: 16,
+        width: 56,
+        height: 56,
         alignItems: "center",
         justifyContent: "center",
     },
-    addButtonDisabled: {
-        backgroundColor: Colors.textTertiary,
+    rowText: {
+        flex: 1,
+        fontSize: 17,
+        paddingVertical: 10,
+        color: Colors.ink,
     },
-    addButtonText: {
-        color: Colors.headerText,
-        fontSize: 14,
-        fontWeight: "600",
+    deleteButton: {
+        width: 56,
+        height: 56,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    divider: {
+        backgroundColor: Colors.surface,
     },
 });

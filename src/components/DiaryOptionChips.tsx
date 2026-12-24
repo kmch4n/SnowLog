@@ -1,7 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { PressableScale } from "@/components/ui/PressableScale";
-import { Colors } from "@/constants/colors";
+import { Chip } from "@/components/ui/Chip";
 import type { DiaryOption } from "@/constants/diaryOptions";
 import { useTranslation } from "@/i18n/useTranslation";
 
@@ -61,25 +60,14 @@ export function DiaryOptionChips<T extends string | number>(
         <View style={styles.container}>
             {options.map((opt) => {
                 const isSelected = selectedSet.has(opt.value);
+                const label = resolveLabel(opt);
                 return (
-                    <PressableScale
+                    <Chip
                         key={String(opt.value)}
+                        label={showIcon && opt.icon ? `${opt.icon} ${label}` : label}
+                        isSelected={isSelected}
                         onPress={() => handlePress(opt.value)}
-                        style={[styles.chip, isSelected && styles.chipSelected]}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: isSelected }}
-                    >
-                        <Text
-                            style={[
-                                styles.chipText,
-                                isSelected && styles.chipTextSelected,
-                            ]}
-                            maxFontSizeMultiplier={1.4}
-                        >
-                            {showIcon && opt.icon ? `${opt.icon} ` : ""}
-                            {resolveLabel(opt)}
-                        </Text>
-                    </PressableScale>
+                    />
                 );
             })}
         </View>
@@ -90,26 +78,6 @@ const styles = StyleSheet.create({
     container: {
         flexDirection: "row",
         flexWrap: "wrap",
-        gap: 6,
-    },
-    chip: {
-        borderRadius: 100,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        backgroundColor: Colors.frostGray,
-        borderWidth: 1,
-        borderColor: Colors.border,
-    },
-    chipSelected: {
-        backgroundColor: Colors.alpineBlue,
-        borderColor: Colors.alpineBlue,
-    },
-    chipText: {
-        fontSize: 13,
-        color: Colors.textPrimary,
-    },
-    chipTextSelected: {
-        color: Colors.headerText,
-        fontWeight: "600",
+        gap: 8,
     },
 });

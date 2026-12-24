@@ -1,8 +1,10 @@
 import { useRouter, type Href } from "expo-router";
 import { useMemo, useState } from "react";
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
 
-import { Icon } from "@/components/ui/Icon";
+import { Group, GroupDivider } from "@/components/ui/Group";
+import type { IconName } from "@/components/ui/Icon";
+import { SETTINGS_DIVIDER_INSET, SettingsRow } from "@/components/ui/SettingsRow";
 import { Colors } from "@/constants/colors";
 import { IconNames } from "@/constants/icons";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -20,6 +22,8 @@ interface SettingsItem {
     label: string;
     description: string;
     route: SettingsRoute;
+    icon: IconName;
+    tileColor: string;
 }
 
 export default function SettingsScreen() {
@@ -33,26 +37,36 @@ export default function SettingsScreen() {
                 label: t("settings.menu.calendar"),
                 description: t("settings.descriptions.calendar"),
                 route: "/settings/calendar",
+                icon: IconNames.calendar,
+                tileColor: Colors.tile.coral,
             },
             {
                 label: t("settings.menu.techniques"),
                 description: t("settings.descriptions.techniques"),
                 route: "/settings/techniques",
+                icon: IconNames.skiing,
+                tileColor: Colors.tile.blue,
             },
             {
                 label: t("settings.menu.favoriteResorts"),
                 description: t("settings.descriptions.favoriteResorts"),
                 route: "/settings/favorite-resorts",
+                icon: IconNames.starFill,
+                tileColor: Colors.tile.amber,
             },
             {
                 label: t("settings.menu.tags"),
                 description: t("settings.descriptions.tags"),
                 route: "/settings/tags",
+                icon: IconNames.tag,
+                tileColor: Colors.tile.green,
             },
             {
                 label: t("settings.menu.duplicateCandidates"),
                 description: t("settings.descriptions.duplicateCandidates"),
                 route: "/settings/duplicate-candidates",
+                icon: IconNames.duplicate,
+                tileColor: Colors.tile.violet,
             },
         ],
         [t]
@@ -102,129 +116,52 @@ export default function SettingsScreen() {
     }
 
     return (
-        <View style={styles.container}>
-            <View style={styles.section}>
+        <ScrollView
+            style={styles.container}
+            contentInsetAdjustmentBehavior="automatic"
+            contentContainerStyle={styles.content}
+        >
+            <Group flush>
                 {items.map((item, index) => (
-                    <TouchableOpacity
-                        key={item.route}
-                        style={[
-                            styles.row,
-                            index === 0 && styles.rowFirst,
-                            index === items.length - 1 && styles.rowLast,
-                        ]}
-                        onPress={() => router.push(item.route as Href)}
-                        activeOpacity={0.7}
-                        accessibilityRole="button"
-                    >
-                        <View style={styles.rowContent}>
-                            <Text style={styles.rowLabel}>{item.label}</Text>
-                            <Text style={styles.rowDescription}>{item.description}</Text>
-                        </View>
-                        <Icon
-                            name={IconNames.chevronRight}
-                            size={22}
-                            color={Colors.textTertiary}
-                            weight="semibold"
-                            fallback="›"
-                            accessibilityLabel={t("a11y.iconNavigate")}
-                            style={styles.chevron}
+                    <View key={item.route}>
+                        {index > 0 && <GroupDivider inset={SETTINGS_DIVIDER_INSET} />}
+                        <SettingsRow
+                            icon={item.icon}
+                            tileColor={item.tileColor}
+                            label={item.label}
+                            description={item.description}
+                            onPress={() => router.push(item.route as Href)}
                         />
-                    </TouchableOpacity>
-                ))}
-            </View>
-            <View style={[styles.section, styles.maintenanceSection]}>
-                <TouchableOpacity
-                    style={[
-                        styles.row,
-                        styles.rowFirst,
-                        styles.rowLast,
-                        isCleaning && styles.rowDisabled,
-                    ]}
-                    onPress={confirmManualCleanup}
-                    activeOpacity={0.7}
-                    disabled={isCleaning}
-                    accessibilityRole="button"
-                >
-                    <View style={styles.rowContent}>
-                        <Text style={styles.rowLabel}>
-                            {isCleaning
-                                ? t("settings.storageCleanup.cleaning")
-                                : t("settings.menu.storageCleanup")}
-                        </Text>
-                        <Text style={styles.rowDescription}>
-                            {t("settings.descriptions.storageCleanup")}
-                        </Text>
                     </View>
-                    <Icon
-                        name={IconNames.trash}
-                        size={22}
-                        color={Colors.textTertiary}
-                        weight="semibold"
-                        fallback="×"
-                        accessibilityLabel={t("settings.menu.storageCleanup")}
-                        style={styles.chevron}
-                    />
-                </TouchableOpacity>
-            </View>
+                ))}
+            </Group>
             {/* バックアップは iOS の iCloud バックアップに任せる（#90）。アプリに専用の操作は無い */}
-            <Text style={styles.backupNote}>{t("settings.backupNote")}</Text>
-        </View>
+            <Group flush footer={t("settings.backupNote")}>
+                <SettingsRow
+                    icon={IconNames.trash}
+                    tileColor={Colors.tile.slate}
+                    label={
+                        isCleaning
+                            ? t("settings.storageCleanup.cleaning")
+                            : t("settings.menu.storageCleanup")
+                    }
+                    description={t("settings.descriptions.storageCleanup")}
+                    onPress={confirmManualCleanup}
+                    disabled={isCleaning}
+                    showsChevron={false}
+                />
+            </Group>
+        </ScrollView>
     );
 }
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.glacierWhite,
-        padding: 16,
+        backgroundColor: Colors.canvas,
     },
-    section: {
-        borderRadius: 12,
-        overflow: "hidden",
-        borderWidth: 1,
-        borderColor: Colors.border,
-    },
-    maintenanceSection: {
-        marginTop: 16,
-    },
-    backupNote: {
-        marginTop: 12,
-        marginHorizontal: 4,
-        fontSize: 12,
-        lineHeight: 18,
-        color: Colors.textSecondary,
-    },
-    row: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: Colors.freshSnow,
-        paddingHorizontal: 16,
-        paddingVertical: 14,
-    },
-    rowDisabled: {
-        opacity: 0.6,
-    },
-    rowFirst: {
-        borderTopLeftRadius: 12,
-        borderTopRightRadius: 12,
-    },
-    rowLast: {
-        borderBottomLeftRadius: 12,
-        borderBottomRightRadius: 12,
-    },
-    rowContent: {
-        flex: 1,
-    },
-    rowLabel: {
-        fontSize: 16,
-        color: Colors.textPrimary,
-    },
-    rowDescription: {
-        fontSize: 12,
-        color: Colors.textSecondary,
-        marginTop: 2,
-    },
-    chevron: {
-        marginLeft: 8,
+    content: {
+        paddingTop: 8,
+        paddingBottom: 32,
     },
 });

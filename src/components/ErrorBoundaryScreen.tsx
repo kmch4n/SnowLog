@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Colors } from "@/constants/colors";
 import { IconNames } from "@/constants/icons";
@@ -30,7 +31,7 @@ export function ErrorBoundaryScreen({ error, retry }: ErrorBoundaryScreenProps) 
             <Icon
                 name={IconNames.warning}
                 size={48}
-                color={Colors.error}
+                color={Colors.danger}
                 weight="semibold"
                 fallback="!"
             />
@@ -41,18 +42,11 @@ export function ErrorBoundaryScreen({ error, retry }: ErrorBoundaryScreenProps) 
                     {error.message}
                 </Text>
             ) : null}
-            <Pressable
+            <Button
+                label={t("errors.boundary.retry")}
                 onPress={retry}
-                style={({ pressed }) => [
-                    styles.button,
-                    pressed && styles.buttonPressed,
-                ]}
-                accessibilityRole="button"
-            >
-                <Text style={styles.buttonLabel}>
-                    {t("errors.boundary.retry")}
-                </Text>
-            </Pressable>
+                style={styles.button}
+            />
         </View>
     );
 }
@@ -62,41 +56,29 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
-        backgroundColor: Colors.freshSnow,
+        backgroundColor: Colors.canvas,
         paddingHorizontal: 32,
         gap: 16,
     },
     title: {
-        fontSize: 18,
+        fontSize: 22,
         fontWeight: "700",
-        color: Colors.textPrimary,
+        color: Colors.ink,
         marginTop: 8,
     },
     body: {
-        fontSize: 13,
-        color: Colors.textSecondary,
+        fontSize: 15,
+        color: Colors.inkSecondary,
         textAlign: "center",
-        lineHeight: 20,
+        lineHeight: 22,
     },
     detail: {
-        fontSize: 11,
-        color: Colors.textTertiary,
+        fontSize: 12,
+        color: Colors.inkTertiary,
         textAlign: "center",
         marginTop: 4,
     },
     button: {
         marginTop: 16,
-        backgroundColor: Colors.alpineBlue,
-        paddingHorizontal: 24,
-        paddingVertical: 12,
-        borderRadius: 8,
-    },
-    buttonPressed: {
-        opacity: 0.7,
-    },
-    buttonLabel: {
-        color: "#FFFFFF",
-        fontSize: 15,
-        fontWeight: "600",
     },
 });

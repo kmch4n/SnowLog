@@ -25,8 +25,9 @@ test("home swipe delete action uses a trash icon on the iOS destructive red surf
     const cardSource = readFileSync(compactCardPath, "utf8");
 
     assert.match(cardSource, /name=\{IconNames\.trash\}/);
-    assert.match(cardSource, /IOS_DESTRUCTIVE_RED = "#FF3B30"/);
-    assert.match(cardSource, /deleteAction: \{[^}]*backgroundColor: IOS_DESTRUCTIVE_RED/);
+    const colorsSource = readFileSync(path.join(rootDir, "src", "constants", "colors.ts"), "utf8");
+    assert.match(colorsSource, /swipeDelete: "#FF3B30"/);
+    assert.match(cardSource, /deleteAction: \{[^}]*backgroundColor: Colors\.swipeDelete/);
 });
 
 test("home swipe delete confirms before using the cleanup deletion path", () => {

@@ -1,6 +1,8 @@
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
+import { Button } from "@/components/ui/Button";
 import { Colors } from "@/constants/colors";
+import { Type } from "@/constants/theme";
 import { useTranslation } from "@/i18n/useTranslation";
 
 interface BulkImportPreparingProps {
@@ -25,23 +27,17 @@ export function BulkImportPreparing({
     }
     return (
         <View style={styles.preparingContainer}>
-            <ActivityIndicator size="large" color={Colors.alpineBlue} />
+            <ActivityIndicator size="large" color={Colors.accent} />
             <Text style={styles.preparingTitle}>{t("import.preparingTitle")}</Text>
             <Text style={styles.preparingSubtitle}>{t("import.preparingSubtitle")}</Text>
             <Text style={styles.preparingHint}>{t("import.preparingHint")}</Text>
-            <TouchableOpacity
-                style={[
-                    styles.preparingStopButton,
-                    isStopRequested && styles.preparingStopButtonDisabled,
-                ]}
+            <Button
+                variant="dangerSoft"
+                label={isStopRequested ? t("import.bulk.stopRequested") : t("import.bulk.stopButton")}
                 onPress={onRequestStop}
                 disabled={isStopRequested}
-                accessibilityRole="button"
-            >
-                <Text style={styles.preparingStopButtonText}>
-                    {isStopRequested ? t("import.bulk.stopRequested") : t("import.bulk.stopButton")}
-                </Text>
-            </TouchableOpacity>
+                style={styles.preparingStopButton}
+            />
         </View>
     );
 }
@@ -53,43 +49,27 @@ const styles = StyleSheet.create({
         alignItems: "center",
         padding: 32,
         gap: 16,
-        backgroundColor: Colors.glacierWhite,
+        backgroundColor: Colors.canvas,
     },
     preparingTitle: {
-        fontSize: 17,
-        fontWeight: "700",
-        color: Colors.textPrimary,
+        ...Type.title,
+        fontSize: 20,
+        textAlign: "center",
+        color: Colors.ink,
     },
     preparingSubtitle: {
-        fontSize: 13,
-        color: Colors.textSecondary,
+        fontSize: 15,
+        color: Colors.inkSecondary,
         textAlign: "center",
-        lineHeight: 20,
+        lineHeight: 22,
     },
     preparingHint: {
-        fontSize: 12,
-        color: Colors.textTertiary,
+        ...Type.footnote,
+        color: Colors.inkSecondary,
         textAlign: "center",
         lineHeight: 18,
     },
     preparingStopButton: {
-        minWidth: 160,
-        backgroundColor: Colors.freshSnow,
-        borderWidth: 1,
-        borderColor: Colors.error,
-        borderRadius: 8,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        alignItems: "center",
         marginTop: 8,
-    },
-    preparingStopButtonDisabled: {
-        borderColor: Colors.textTertiary,
-        opacity: 0.7,
-    },
-    preparingStopButtonText: {
-        fontSize: 14,
-        fontWeight: "700",
-        color: Colors.error,
     },
 });

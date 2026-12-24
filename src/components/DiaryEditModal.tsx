@@ -8,7 +8,6 @@ import {
     StyleSheet,
     Text,
     TextInput,
-    TouchableOpacity,
     View,
 } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
@@ -20,12 +19,16 @@ import {
     WEATHER_OPTIONS,
 } from "@/constants/diaryOptions";
 import { IconNames } from "@/constants/icons";
+import { MIN_TOUCH, SCREEN_MARGIN, Type } from "@/constants/theme";
 import { useTranslation } from "@/i18n/useTranslation";
 import { formatDate } from "@/utils/dateUtils";
 import { DiaryOptionChips } from "./DiaryOptionChips";
 import { SkiResortSearch } from "./SkiResortSearch";
-import { GlassSurface } from "./ui/GlassSurface";
+import { Button } from "./ui/Button";
+import { Group, GroupDivider } from "./ui/Group";
 import { Icon } from "./ui/Icon";
+import { PressableScale } from "./ui/PressableScale";
+import { SheetHeader } from "./ui/SheetHeader";
 import type { DiaryEntry } from "@/types";
 import type { DiaryEntryInsert } from "@/database/schema";
 
@@ -233,35 +236,14 @@ export function DiaryEditModal({
                 style={styles.flex}
                 behavior={Platform.OS === "ios" ? "padding" : undefined}
             >
-                {/* Header */}
-                <GlassSurface variant="panel" style={styles.header}>
-                    <TouchableOpacity
-                        onPress={handleClose}
-                        hitSlop={8}
-                        style={styles.closeButton}
-                        accessibilityRole="button"
-                    >
-                        <Icon
-                            name={IconNames.xmark}
-                            size={18}
-                            color={Colors.textSecondary}
-                            weight="semibold"
-                            fallback="✕"
-                            accessibilityLabel={t("a11y.iconClose")}
-                        />
-                    </TouchableOpacity>
-                    <Text style={styles.headerTitle}>{displayDate}</Text>
-                    <View style={styles.headerSpacer} />
-                </GlassSurface>
+                <SheetHeader title={displayDate} onClose={handleClose} />
 
                 <ScrollView
                     style={styles.flex}
                     contentContainerStyle={styles.scrollContent}
                     keyboardShouldPersistTaps="handled"
                 >
-                    {/* Weather */}
-                    <View style={styles.section}>
-                        <Text style={styles.label}>{t("diary.weatherLabel")}</Text>
+                    <Group title={t("diary.weatherLabel")}>
                         <DiaryOptionChips
                             options={WEATHER_OPTIONS}
                             selected={weather}
@@ -269,11 +251,10 @@ export function DiaryEditModal({
                             showIcon
                             labelPrefix="diary.weather"
                         />
-                    </View>
+                    </Group>
 
-                    {/* Snow condition (multi-select) */}
-                    <View style={styles.section}>
-                        <Text style={styles.label}>{t("diary.snowConditionLabel")}</Text>
+                    {/* Multi-select */}
+                    <Group title={t("diary.snowConditionLabel")}>
                         <DiaryOptionChips
                             options={SNOW_CONDITION_OPTIONS}
                             selected={snowConditions}
@@ -281,141 +262,120 @@ export function DiaryEditModal({
                             multiple
                             labelPrefix="diary.snow"
                         />
-                    </View>
+                    </Group>
 
-                    {/* Ski resort */}
-                    <View style={styles.section}>
-                        <Text style={styles.label}>{t("diary.skiResortLabel")}</Text>
-                        <SkiResortSearch
-                            value={skiResortName}
-                            onSelect={setSkiResortName}
-                        />
-                    </View>
+                    <Group title={t("diary.skiResortLabel")}>
+                        <SkiResortSearch value={skiResortName} onSelect={setSkiResortName} />
+                    </Group>
 
-                    {/* Impressions */}
-                    <View style={styles.section}>
-                        <Text style={styles.label}>{t("diary.impressionsLabel")}</Text>
+                    <Group title={t("diary.impressionsLabel")} flush>
                         <TextInput
                             style={styles.impressionsInput}
                             value={impressions}
                             onChangeText={setImpressions}
                             placeholder={t("diary.impressionsPlaceholder")}
-                            placeholderTextColor={Colors.textTertiary}
+                            placeholderTextColor={Colors.inkTertiary}
                             multiline
                             numberOfLines={4}
                             textAlignVertical="top"
                         />
-                    </View>
+                    </Group>
 
                     {/* Optional section toggle */}
-                    <TouchableOpacity
+                    <PressableScale
                         style={styles.optionalToggle}
                         onPress={() => setShowOptional((v) => !v)}
-                        activeOpacity={0.7}
                         accessibilityRole="button"
+                        accessibilityState={{ expanded: showOptional }}
                     >
                         <Text style={styles.optionalToggleText}>
                             {showOptional
                                 ? t("diary.optionalSectionExpanded")
                                 : t("diary.optionalSectionCollapsed")}
                         </Text>
-                    </TouchableOpacity>
+                        <Icon
+                            name={showOptional ? IconNames.chevronUp : IconNames.chevronDown}
+                            size={14}
+                            weight="semibold"
+                            color={Colors.accent}
+                            fallback=""
+                        />
+                    </PressableScale>
 
-                    {/* Optional fields */}
                     {showOptional && (
                         <Animated.View
                             entering={FadeIn.duration(200)}
                             exiting={FadeOut.duration(150)}
                         >
-                            {/* Temperature */}
-                            <View style={styles.section}>
-                                <Text style={styles.label}>{t("diary.temperatureLabel")}</Text>
-                                <View style={styles.inlineInputRow}>
+                            <Group flush>
+                                <DiaryField label={t("diary.temperatureLabel")}>
                                     <TextInput
-                                        style={styles.numberInput}
+                                        style={styles.fieldInput}
                                         value={temperature}
                                         onChangeText={handleTemperatureChange}
                                         placeholder={t("diary.temperaturePlaceholder")}
-                                        placeholderTextColor={
-                                            Colors.textTertiary
-                                        }
+                                        placeholderTextColor={Colors.inkTertiary}
+                                        accessibilityLabel={t("diary.temperatureLabel")}
                                         keyboardType="numbers-and-punctuation"
                                     />
                                     <Text style={styles.unit}>{t("diary.temperatureUnit")}</Text>
-                                </View>
-                            </View>
-
-                            {/* Companions */}
-                            <View style={styles.section}>
-                                <Text style={styles.label}>{t("diary.companionsLabel")}</Text>
-                                <TextInput
-                                    style={styles.textInput}
-                                    value={companions}
-                                    onChangeText={setCompanions}
-                                    placeholder={t("diary.companionsPlaceholder")}
-                                    placeholderTextColor={Colors.textTertiary}
-                                />
-                            </View>
-
-                            {/* Fatigue level */}
-                            <View style={styles.section}>
-                                <Text style={styles.label}>{t("diary.fatigueLabel")}</Text>
+                                </DiaryField>
+                                <GroupDivider />
+                                <DiaryField label={t("diary.companionsLabel")}>
+                                    <TextInput
+                                        style={styles.fieldInput}
+                                        value={companions}
+                                        onChangeText={setCompanions}
+                                        placeholder={t("diary.companionsPlaceholder")}
+                                        placeholderTextColor={Colors.inkTertiary}
+                                        accessibilityLabel={t("diary.companionsLabel")}
+                                    />
+                                </DiaryField>
+                                <GroupDivider />
+                                <DiaryField label={t("diary.expensesLabel")}>
+                                    <TextInput
+                                        style={styles.fieldInput}
+                                        value={expenses}
+                                        onChangeText={setExpenses}
+                                        placeholder={t("diary.expensesPlaceholder")}
+                                        placeholderTextColor={Colors.inkTertiary}
+                                        accessibilityLabel={t("diary.expensesLabel")}
+                                        keyboardType="number-pad"
+                                    />
+                                    <Text style={styles.unit}>{t("diary.expensesUnit")}</Text>
+                                </DiaryField>
+                                <GroupDivider />
+                                <DiaryField label={t("diary.runsLabel")}>
+                                    <TextInput
+                                        style={styles.fieldInput}
+                                        value={numberOfRuns}
+                                        onChangeText={setNumberOfRuns}
+                                        placeholder={t("diary.runsPlaceholder")}
+                                        placeholderTextColor={Colors.inkTertiary}
+                                        accessibilityLabel={t("diary.runsLabel")}
+                                        keyboardType="number-pad"
+                                    />
+                                    <Text style={styles.unit}>{t("diary.runsUnit")}</Text>
+                                </DiaryField>
+                            </Group>
+                            <Group title={t("diary.fatigueLabel")}>
                                 <DiaryOptionChips
                                     options={FATIGUE_LEVEL_OPTIONS}
                                     selected={fatigueLevel}
                                     onChange={setFatigueLevel}
                                     labelPrefix="diary.fatigue"
                                 />
-                            </View>
-
-                            {/* Expenses */}
-                            <View style={styles.section}>
-                                <Text style={styles.label}>{t("diary.expensesLabel")}</Text>
-                                <View style={styles.inlineInputRow}>
-                                    <TextInput
-                                        style={styles.numberInput}
-                                        value={expenses}
-                                        onChangeText={setExpenses}
-                                        placeholder={t("diary.expensesPlaceholder")}
-                                        placeholderTextColor={
-                                            Colors.textTertiary
-                                        }
-                                        keyboardType="number-pad"
-                                    />
-                                    <Text style={styles.unit}>{t("diary.expensesUnit")}</Text>
-                                </View>
-                            </View>
-
-                            {/* Number of runs */}
-                            <View style={styles.section}>
-                                <Text style={styles.label}>{t("diary.runsLabel")}</Text>
-                                <View style={styles.inlineInputRow}>
-                                    <TextInput
-                                        style={styles.numberInput}
-                                        value={numberOfRuns}
-                                        onChangeText={setNumberOfRuns}
-                                        placeholder={t("diary.runsPlaceholder")}
-                                        placeholderTextColor={
-                                            Colors.textTertiary
-                                        }
-                                        keyboardType="number-pad"
-                                    />
-                                    <Text style={styles.unit}>{t("diary.runsUnit")}</Text>
-                                </View>
-                            </View>
+                            </Group>
                         </Animated.View>
                     )}
-                    {/* Delete button at bottom of scroll (same style as video detail) */}
+
                     {isEditing && (
-                        <TouchableOpacity
-                            style={styles.deleteButton}
+                        <Button
+                            label={t("diary.deleteEntry")}
+                            variant="dangerSoft"
                             onPress={handleDelete}
-                            accessibilityRole="button"
-                        >
-                            <Text style={styles.deleteButtonText}>
-                                {t("diary.deleteEntry")}
-                            </Text>
-                        </TouchableOpacity>
+                            style={styles.deleteButton}
+                        />
                     )}
                 </ScrollView>
             </KeyboardAvoidingView>
@@ -423,106 +383,68 @@ export function DiaryEditModal({
     );
 }
 
+/** One labelled value in the optional group. */
+function DiaryField({ label, children }: { label: string; children: React.ReactNode }) {
+    return (
+        <View style={styles.field}>
+            <Text style={styles.fieldLabel}>{label}</Text>
+            {children}
+        </View>
+    );
+}
+
 const styles = StyleSheet.create({
     flex: {
         flex: 1,
-        backgroundColor: Colors.glacierWhite,
-    },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: 16,
-        paddingVertical: 14,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: Colors.border,
-    },
-    closeButton: {
-        paddingHorizontal: 4,
-    },
-    headerTitle: {
-        flex: 1,
-        textAlign: "center",
-        fontSize: 16,
-        fontWeight: "700",
-        color: Colors.textPrimary,
-    },
-    headerSpacer: {
-        width: 26,
+        backgroundColor: Colors.canvas,
     },
     scrollContent: {
-        paddingBottom: 32,
-    },
-    section: {
-        paddingHorizontal: 16,
-        paddingTop: 16,
-    },
-    label: {
-        fontSize: 13,
-        fontWeight: "600",
-        color: Colors.textSecondary,
-        marginBottom: 8,
+        paddingTop: 8,
+        paddingBottom: 40,
     },
     impressionsInput: {
-        backgroundColor: Colors.freshSnow,
-        borderRadius: 10,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: Colors.border,
-        padding: 12,
-        fontSize: 15,
-        color: Colors.textPrimary,
-        minHeight: 100,
+        minHeight: 132,
+        padding: SCREEN_MARGIN,
+        fontSize: 16,
+        lineHeight: 24,
+        color: Colors.ink,
     },
-    textInput: {
-        backgroundColor: Colors.freshSnow,
-        borderRadius: 10,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: Colors.border,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        fontSize: 15,
-        color: Colors.textPrimary,
-    },
-    numberInput: {
-        backgroundColor: Colors.freshSnow,
-        borderRadius: 10,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: Colors.border,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        fontSize: 15,
-        color: Colors.textPrimary,
-        width: 100,
-        textAlign: "right",
-    },
-    inlineInputRow: {
+    field: {
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
+        minHeight: 52,
+        paddingHorizontal: SCREEN_MARGIN,
+    },
+    fieldLabel: {
+        fontSize: 16,
+        color: Colors.ink,
+    },
+    fieldInput: {
+        flex: 1,
+        minHeight: 52,
+        paddingVertical: 10,
+        textAlign: "right",
+        fontSize: 16,
+        color: Colors.ink,
     },
     unit: {
-        fontSize: 15,
-        color: Colors.textSecondary,
+        fontSize: 16,
+        color: Colors.inkSecondary,
     },
     optionalToggle: {
-        paddingHorizontal: 16,
-        paddingTop: 20,
-        paddingBottom: 4,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        minHeight: MIN_TOUCH,
+        paddingHorizontal: SCREEN_MARGIN + 4,
+        marginBottom: 12,
     },
     optionalToggleText: {
-        fontSize: 14,
-        color: Colors.alpineBlue,
-        fontWeight: "600",
+        ...Type.callout,
+        color: Colors.accent,
     },
     deleteButton: {
-        marginHorizontal: 16,
-        marginTop: 24,
-        marginBottom: 16,
-        paddingVertical: 12,
-        alignItems: "center",
-    },
-    deleteButtonText: {
-        fontSize: 13,
-        color: Colors.textTertiary,
-        fontWeight: "500",
+        marginHorizontal: SCREEN_MARGIN,
     },
 });

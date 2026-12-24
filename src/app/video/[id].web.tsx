@@ -1,21 +1,20 @@
 /**
  * Web用動画詳細画面
- * expo-video はブラウザ非対応のため、動画プレイヤーをグレーのプレースホルダーに置換する
+ * expo-video はブラウザ非対応のため、動画プレイヤーを代表フレームに置き換える
  */
+import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
-import {
-    KeyboardAvoidingView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
-} from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Colors } from "@/constants/colors";
 import { TagChip } from "@/components/TagChip";
+import { Group } from "@/components/ui/Group";
+import { Scrim } from "@/components/ui/Scrim";
+import { Colors } from "@/constants/colors";
+import { Radius, SCREEN_MARGIN, Type } from "@/constants/theme";
 import { useVideoDetail } from "@/hooks/useVideoDetail";
 import { useTranslation } from "@/i18n/useTranslation";
-import { formatDate, formatDuration } from "@/utils/dateUtils";
+import { resolveThumbnailUri } from "@/services/thumbnailService";
+import { formatDateTime, formatDuration } from "@/utils/dateUtils";
 
 export default function VideoDetailScreen() {
     const { id } = useLocalSearchParams<{ id: string }>();
@@ -38,191 +37,114 @@ export default function VideoDetailScreen() {
         );
     }
 
+    const poster = resolveThumbnailUri(video.thumbnailUri);
+
     return (
-        <KeyboardAvoidingView style={styles.container}>
-            <ScrollView contentContainerStyle={styles.scroll}>
-                {/* 動画プレイヤーの代わりにプレースホルダー */}
-                <View style={styles.videoPlaceholder}>
-                    <Text style={styles.videoPlaceholderIcon}>▶</Text>
-                    <Text style={styles.videoPlaceholderText}>
-                        {t("videoDetail.webPlaybackNotice")}
+        <ScrollView style={styles.container} contentContainerStyle={styles.scroll}>
+            {/* 動画プレイヤーの代わりに代表フレームと案内を出す */}
+            <View style={styles.stage}>
+                {poster !== "" && (
+                    <Image source={{ uri: poster }} contentFit="cover" style={styles.poster} />
+                )}
+                <Scrim edge="bottom" />
+                <Text style={styles.stageText}>{t("videoDetail.webPlaybackNotice")}</Text>
+            </View>
+
+            <View style={styles.sheet}>
+                <View style={styles.titleBlock}>
+                    <Text style={styles.title}>{video.title ?? video.filename}</Text>
+                    <Text style={styles.meta}>{formatDuration(video.duration, locale)}</Text>
+                </View>
+
+                <Group title={t("videoDetail.capturedAt.title")}>
+                    <Text style={styles.value}>{formatDateTime(video.capturedAt, locale)}</Text>
+                </Group>
+                <Group title={t("videoDetail.skiResortLabel")}>
+                    <Text style={styles.value}>
+                        {video.skiResortName ?? t("videoDetail.unset")}
                     </Text>
-                </View>
-
-                {/* メタデータ */}
-                <View style={styles.metaSection}>
-                    <View style={styles.titleRow}>
-                        <Text style={styles.filename} numberOfLines={1}>
-                            {video.filename}
-                        </Text>
-                        <Text style={video.isFavorite === 1 ? styles.starActive : styles.starInactive}>
-                            {video.isFavorite === 1 ? "★" : "☆"}
-                        </Text>
-                    </View>
-                    <Text style={styles.metaRow}>
-                        📅 {formatDate(video.capturedAt, locale)}　⏱ {formatDuration(video.duration, locale)}
-                    </Text>
-
-                    <View style={styles.fieldSection}>
-                        <Text style={styles.fieldLabel}>{t("videoDetail.skiResortLabel")}</Text>
-                        <Text style={styles.readonlyText}>
-                            {video.skiResortName ?? t("videoDetail.unset")}
-                        </Text>
-                    </View>
-                </View>
-
-                {/* タグ */}
-                <View style={styles.section}>
-                    <View style={styles.sectionHeader}>
-                        <Text style={styles.sectionTitle}>{t("videoDetail.tagsLabel")}</Text>
-                    </View>
-                    <View style={styles.tagList}>
-                        {video.tags.length > 0 ? (
-                            video.tags.map((tag) => <TagChip key={tag.id} tag={tag} />)
-                        ) : (
-                            <Text style={styles.emptyTag}>{t("videoDetail.noTags")}</Text>
-                        )}
-                    </View>
-                </View>
-
-                {/* メモ */}
-                <View style={styles.section}>
-                    <View style={styles.sectionHeader}>
-                        <Text style={styles.sectionTitle}>{t("videoDetail.memoLabel")}</Text>
-                    </View>
-                    <Text style={styles.memoText}>
-                        {video.memo || t("videoDetail.noMemo")}
-                    </Text>
-                </View>
-
-                {/* iOS限定機能の案内 */}
-                <View style={styles.iosNotice}>
-                    <Text style={styles.iosNoticeText}>
-                        {t("videoDetail.webEditNotice")}
-                    </Text>
-                </View>
-            </ScrollView>
-        </KeyboardAvoidingView>
+                </Group>
+                <Group title={t("videoDetail.tagsLabel")}>
+                    {video.tags.length > 0 ? (
+                        <View style={styles.tagList}>
+                            {video.tags.map((tag) => <TagChip key={tag.id} tag={tag} />)}
+                        </View>
+                    ) : (
+                        <Text style={styles.value}>{t("videoDetail.noTags")}</Text>
+                    )}
+                </Group>
+                <Group
+                    title={t("videoDetail.memoLabel")}
+                    footer={t("videoDetail.webEditNotice")}
+                >
+                    <Text style={styles.value}>{video.memo || t("videoDetail.noMemo")}</Text>
+                </Group>
+            </View>
+        </ScrollView>
     );
 }
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.glacierWhite,
+        backgroundColor: Colors.canvas,
     },
     center: {
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
+        backgroundColor: Colors.canvas,
     },
     loadingText: {
-        color: Colors.textSecondary,
-        fontSize: 14,
+        ...Type.callout,
+        color: Colors.inkSecondary,
     },
     scroll: {
         paddingBottom: 40,
     },
-    videoPlaceholder: {
-        width: "100%",
-        height: 240,
-        backgroundColor: "#2C2C2C",
-        justifyContent: "center",
+    stage: {
+        height: 280,
+        justifyContent: "flex-end",
         alignItems: "center",
-        gap: 8,
+        paddingBottom: Radius.card + 14,
+        backgroundColor: Colors.stage,
     },
-    videoPlaceholderIcon: {
-        fontSize: 40,
-        color: Colors.headerText,
-        opacity: 0.4,
+    poster: {
+        ...StyleSheet.absoluteFillObject,
     },
-    videoPlaceholderText: {
-        color: Colors.textTertiary,
-        fontSize: 13,
+    stageText: {
+        ...Type.callout,
+        color: Colors.onMedia,
     },
-    metaSection: {
-        backgroundColor: Colors.freshSnow,
-        padding: 16,
-        marginBottom: 8,
+    sheet: {
+        marginTop: -Radius.card,
+        paddingTop: 24,
+        borderTopLeftRadius: Radius.card,
+        borderTopRightRadius: Radius.card,
+        backgroundColor: Colors.canvas,
     },
-    titleRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        marginBottom: 4,
+    titleBlock: {
+        paddingHorizontal: SCREEN_MARGIN + 4,
+        marginBottom: 20,
+        gap: 4,
     },
-    filename: {
-        flex: 1,
-        fontSize: 16,
+    title: {
+        fontSize: 24,
         fontWeight: "700",
-        color: Colors.textPrimary,
+        color: Colors.ink,
     },
-    starActive: {
-        fontSize: 20,
-        color: Colors.morningGold,
-        marginLeft: 8,
-    },
-    starInactive: {
-        fontSize: 20,
-        color: Colors.textTertiary,
-        marginLeft: 8,
-    },
-    metaRow: {
-        fontSize: 13,
-        color: Colors.textSecondary,
-        marginBottom: 12,
-    },
-    fieldSection: {
-        marginTop: 4,
-    },
-    fieldLabel: {
-        fontSize: 13,
-        fontWeight: "600",
-        color: Colors.textSecondary,
-        marginBottom: 6,
-    },
-    section: {
-        backgroundColor: Colors.freshSnow,
-        padding: 16,
-        marginBottom: 8,
-    },
-    sectionHeader: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 10,
-    },
-    sectionTitle: {
+    meta: {
         fontSize: 15,
-        fontWeight: "700",
-        color: Colors.textPrimary,
+        color: Colors.inkSecondary,
+    },
+    value: {
+        ...Type.body,
+        lineHeight: 24,
+        color: Colors.ink,
     },
     tagList: {
         flexDirection: "row",
         flexWrap: "wrap",
-        gap: 6,
-    },
-    emptyTag: {
-        fontSize: 14,
-        color: Colors.textTertiary,
-    },
-    memoText: {
-        fontSize: 15,
-        color: Colors.textPrimary,
-        lineHeight: 22,
-    },
-    readonlyText: {
-        fontSize: 15,
-        color: Colors.textPrimary,
-    },
-    iosNotice: {
-        margin: 16,
-        padding: 12,
-        backgroundColor: Colors.alpineBlueLight,
-        borderRadius: 8,
-    },
-    iosNoticeText: {
-        fontSize: 13,
-        color: Colors.alpineBlue,
-        textAlign: "center",
+        gap: 8,
     },
 });

@@ -4,7 +4,6 @@ import {
     FlatList,
     StyleSheet,
     Text,
-    TouchableOpacity,
     View,
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -16,18 +15,20 @@ import Animated, {
     useSharedValue,
     withSpring,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CalendarMonthGrid } from "@/components/CalendarMonthGrid";
 import { CalendarWeekStrip } from "@/components/CalendarWeekStrip";
 import { DiaryCard } from "@/components/DiaryCard";
 import { DiaryEditModal } from "@/components/DiaryEditModal";
+import { GroupDivider } from "@/components/ui/Group";
 import { Icon } from "@/components/ui/Icon";
+import { PressableScale } from "@/components/ui/PressableScale";
 import { Colors } from "@/constants/colors";
 import { IconNames } from "@/constants/icons";
 import { SPRING_MOMENTUM } from "@/constants/motion";
+import { MIN_TOUCH, Radius, SCREEN_MARGIN, Type } from "@/constants/theme";
 import { hapticLight } from "@/services/hapticsService";
-import { VideoCardCompact } from "@/components/VideoCardCompact";
+import { VIDEO_ROW_DIVIDER_INSET, VideoCardCompact } from "@/components/VideoCardCompact";
 import { useCalendarEnhanced } from "@/hooks/useCalendarEnhanced";
 import { useDiaryEntry } from "@/hooks/useDiaryEntry";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -52,8 +53,6 @@ function formatPanelTitle(month: number, day: number, locale: "ja" | "en"): stri
  * カレンダー画面
  * 月次/週次カレンダーで動画の撮影日を確認し、日付タップで当日の動画一覧を表示する
  */
-const NATIVE_TAB_BAR_HEIGHT = 50;
-
 // 月↔週スワイプ切替のコミット判定しきい値
 const VIEW_TOGGLE_VELOCITY_COMMIT = 300; // px/s
 const VIEW_TOGGLE_DISTANCE_COMMIT = 60; // px
@@ -66,7 +65,6 @@ function rubberband(value: number, dimension: number, constant = 0.55): number {
 
 export default function CalendarScreen() {
     const router = useRouter();
-    const insets = useSafeAreaInsets();
     const { t, locale } = useTranslation();
     const {
         year,
@@ -162,26 +160,11 @@ export default function CalendarScreen() {
 
     const listHeader = useMemo(() => (
         <>
-            {/* ナビゲーションバー */}
+            {/* 期間の移動。見出しをタップすると月と週が切り替わる */}
             <View style={styles.navRow}>
-                <TouchableOpacity
-                    style={styles.navButton}
-                    onPress={isMonthView ? prevMonth : prevWeek}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("calendar.previousPeriod")}
-                >
-                    <Icon
-                        name={IconNames.chevronLeft}
-                        size={22}
-                        color={Colors.alpineBlue}
-                        weight="semibold"
-                        fallback="‹"
-                    />
-                </TouchableOpacity>
-
-                <TouchableOpacity
+                <PressableScale
+                    style={styles.navTitle}
                     onPress={toggleViewMode}
-                    activeOpacity={0.7}
                     accessibilityRole="button"
                 >
                     <Text style={styles.monthTitle}>
@@ -194,9 +177,23 @@ export default function CalendarScreen() {
                             ? t("calendar.switchToWeek")
                             : t("calendar.switchToMonth")}
                     </Text>
-                </TouchableOpacity>
+                </PressableScale>
 
-                <TouchableOpacity
+                <PressableScale
+                    style={styles.navButton}
+                    onPress={isMonthView ? prevMonth : prevWeek}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("calendar.previousPeriod")}
+                >
+                    <Icon
+                        name={IconNames.chevronLeft}
+                        size={18}
+                        color={Colors.accent}
+                        weight="semibold"
+                        fallback="‹"
+                    />
+                </PressableScale>
+                <PressableScale
                     style={styles.navButton}
                     onPress={isMonthView ? nextMonth : nextWeek}
                     accessibilityRole="button"
@@ -204,12 +201,12 @@ export default function CalendarScreen() {
                 >
                     <Icon
                         name={IconNames.chevronRight}
-                        size={22}
-                        color={Colors.alpineBlue}
+                        size={18}
+                        color={Colors.accent}
                         weight="semibold"
                         fallback="›"
                     />
-                </TouchableOpacity>
+                </PressableScale>
             </View>
 
             {/* カレンダーグリッド（ビュー切替アニメーション + スワイプ切替付き） */}
@@ -275,8 +272,11 @@ export default function CalendarScreen() {
     ]);
 
     return (
-        <View style={styles.container}>
+        <>
+            {/* The list is the root view, so the large title collapses as it scrolls */}
             <FlatList
+                style={styles.container}
+                contentInsetAdjustmentBehavior="automatic"
                 data={selectedDay !== null ? selectedDateVideos : []}
                 keyExtractor={(item) => item.id}
                 ListHeaderComponent={listHeader}
@@ -284,24 +284,16 @@ export default function CalendarScreen() {
                     <VideoCardCompact
                         video={item}
                         onPress={() => handleVideoPress(item.id)}
+                        showResort
                     />
                 )}
-                ItemSeparatorComponent={() => (
-                    <View style={styles.separator} />
-                )}
+                ItemSeparatorComponent={() => <GroupDivider inset={VIDEO_ROW_DIVIDER_INSET} />}
                 ListEmptyComponent={
                     selectedDay !== null ? (
-                        <View style={styles.panelEmpty}>
-                            <Text style={styles.panelEmptyText}>
-                                {t("calendar.empty")}
-                            </Text>
-                        </View>
+                        <Text style={styles.panelEmpty}>{t("calendar.empty")}</Text>
                     ) : null
                 }
-                contentContainerStyle={[
-                    styles.listContent,
-                    { paddingBottom: insets.bottom + NATIVE_TAB_BAR_HEIGHT },
-                ]}
+                contentContainerStyle={styles.listContent}
             />
 
             {/* Diary edit modal */}
@@ -315,78 +307,73 @@ export default function CalendarScreen() {
                     onClose={handleDiaryClose}
                 />
             )}
-        </View>
+        </>
     );
 }
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.freshSnow,
+        backgroundColor: Colors.canvas,
     },
     navRow: {
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "space-between",
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: Colors.border,
+        gap: 8,
+        paddingHorizontal: SCREEN_MARGIN,
+        paddingTop: 4,
+        paddingBottom: 12,
+    },
+    navTitle: {
+        flex: 1,
+        minHeight: MIN_TOUCH,
+        justifyContent: "center",
+        paddingLeft: 4,
     },
     navButton: {
-        width: 40,
-        height: 40,
-        justifyContent: "center",
+        width: MIN_TOUCH,
+        height: MIN_TOUCH,
         alignItems: "center",
+        justifyContent: "center",
+        borderRadius: Radius.capsule,
+        backgroundColor: Colors.fill,
     },
     monthTitle: {
-        fontSize: 17,
-        fontWeight: "700",
-        color: Colors.textPrimary,
-        textAlign: "center",
+        ...Type.title,
+        color: Colors.ink,
     },
     viewModeHint: {
-        fontSize: 11,
-        color: Colors.textTertiary,
-        textAlign: "center",
-        marginTop: 2,
+        fontSize: 13,
+        color: Colors.inkSecondary,
+        marginTop: 1,
     },
     calendarContainer: {
-        paddingVertical: 8,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: Colors.border,
+        paddingBottom: 12,
     },
     listContent: {
         flexGrow: 1,
+        paddingBottom: 32,
     },
     panelHeader: {
         flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: 16,
-        paddingTop: 14,
-        paddingBottom: 8,
+        alignItems: "baseline",
+        paddingHorizontal: SCREEN_MARGIN + 4,
+        paddingTop: 12,
+        paddingBottom: 10,
     },
     panelTitle: {
+        ...Type.title,
         flex: 1,
-        fontSize: 15,
-        fontWeight: "700",
-        color: Colors.textPrimary,
+        color: Colors.ink,
     },
     panelCount: {
-        fontSize: 13,
-        color: Colors.textSecondary,
+        ...Type.callout,
+        color: Colors.inkSecondary,
     },
     panelEmpty: {
-        alignItems: "center",
-        paddingTop: 32,
-    },
-    panelEmptyText: {
-        fontSize: 14,
-        color: Colors.textTertiary,
-    },
-    separator: {
-        height: StyleSheet.hairlineWidth,
-        backgroundColor: Colors.border,
-        marginLeft: 16 + 72 + 12,
+        fontSize: 15,
+        color: Colors.inkSecondary,
+        textAlign: "center",
+        paddingVertical: 24,
     },
 });

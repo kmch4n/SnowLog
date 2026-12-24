@@ -64,10 +64,10 @@ export function CalendarWeekStrip({
 
 const styles = StyleSheet.create({
     container: {
-        paddingHorizontal: 4,
+        paddingHorizontal: 8,
     },
     row: {
         flexDirection: "row",
-        gap: 2,
+        gap: 1,
     },
 });

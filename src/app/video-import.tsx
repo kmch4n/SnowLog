@@ -10,7 +10,6 @@ import {
     StyleSheet,
     Text,
     TextInput,
-    TouchableOpacity,
     View,
 } from "react-native";
 
@@ -20,7 +19,15 @@ import { GpsConfirmationDialog } from "@/components/GpsConfirmationDialog";
 import { SkiResortSearch } from "@/components/SkiResortSearch";
 import { TagSelector } from "@/components/TagSelector";
 import { TechniqueSelector } from "@/components/TechniqueSelector";
+import { Button } from "@/components/ui/Button";
+import { Group } from "@/components/ui/Group";
+import { headerCloseOptions, headerWithoutLeading } from "@/components/ui/headerActions";
+import { Icon } from "@/components/ui/Icon";
+import { PressableScale } from "@/components/ui/PressableScale";
+import { Scrim } from "@/components/ui/Scrim";
 import { Colors } from "@/constants/colors";
+import { IconNames } from "@/constants/icons";
+import { Radius, SCREEN_MARGIN, Type } from "@/constants/theme";
 import { BULK_SELECTION_LIMIT, useBulkVideoImport } from "@/hooks/useBulkVideoImport";
 import { useSingleVideoSave } from "@/hooks/useSingleVideoSave";
 import { useSkiResortSuggestions } from "@/hooks/useSkiResortSuggestions";
@@ -88,13 +95,13 @@ export default function VideoImportScreen() {
         if (isImportBlocked) {
             navigation.setOptions({
                 title: t("import.titleImporting"),
-                headerLeft: () => null,
+                ...headerWithoutLeading(),
                 gestureEnabled: false,
             });
         } else {
             navigation.setOptions({
                 title: t("import.title"),
-                headerLeft: undefined,
+                ...headerCloseOptions(t("a11y.iconClose"), () => navigation.goBack()),
                 gestureEnabled: true,
             });
         }
@@ -166,113 +173,112 @@ export default function VideoImportScreen() {
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
             <ScrollView
+                contentInsetAdjustmentBehavior="automatic"
                 contentContainerStyle={styles.scroll}
                 keyboardShouldPersistTaps="always"
                 nestedScrollEnabled
             >
-                {/* 動画選択エリア */}
-                <TouchableOpacity
-                    style={styles.pickButton}
+                {/* 動画選択エリア。選んだあとはその動画の先頭フレームで埋まる */}
+                <PressableScale
+                    style={styles.picker}
                     onPress={selection.pick}
                     accessibilityRole="button"
                     testID="import-pick-video"
                 >
                     {selectedAsset ? (
-                        <View style={styles.previewContainer}>
-                            {selection.previewUri ? (
+                        <>
+                            {selection.previewUri && (
                                 <Image
                                     testID="import-preview-frame"
                                     source={{ uri: selection.previewUri }}
                                     style={styles.previewImage}
                                     resizeMode="cover"
                                 />
-                            ) : (
-                                <View style={styles.previewImage} />
                             )}
+                            <Scrim edge="bottom" style={styles.previewScrim} />
                             <View style={styles.previewMeta}>
-                                <Text style={styles.previewFilename} numberOfLines={1}>
-                                    {selectedAsset.fileName ?? t("import.fallbackFilename")}
+                                <View style={styles.previewText}>
+                                    <Text style={styles.previewFilename} numberOfLines={1}>
+                                        {selectedAsset.fileName ?? t("import.fallbackFilename")}
+                                    </Text>
+                                    <Text style={styles.previewDetails}>
+                                        {[
+                                            capturedAt ? formatDate(capturedAt, locale) : null,
+                                            selectedAsset.duration != null
+                                                ? formatDuration(
+                                                    Math.round(selectedAsset.duration / 1000),
+                                                    locale
+                                                )
+                                                : null,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(t("a11y.listSeparator"))}
+                                    </Text>
+                                </View>
+                                <Text style={styles.previewChange} maxFontSizeMultiplier={1.4}>
+                                    {t("import.changeButton")}
                                 </Text>
-                                {capturedAt && (
-                                    <Text style={styles.previewDate}>
-                                        {formatDate(capturedAt, locale)}
-                                    </Text>
-                                )}
-                                {selectedAsset.duration != null && (
-                                    <Text style={styles.previewDuration}>
-                                        {formatDuration(Math.round(selectedAsset.duration / 1000))}
-                                    </Text>
-                                )}
                             </View>
-                            <TouchableOpacity
-                                style={styles.changeButton}
-                                onPress={selection.pick}
-                                accessibilityRole="button"
-                            >
-                                <Text style={styles.changeButtonText}>{t("import.changeButton")}</Text>
-                            </TouchableOpacity>
-                        </View>
+                        </>
                     ) : (
                         <View style={styles.pickPlaceholder}>
-                            <Text style={styles.pickIcon}>🎬</Text>
+                            <Icon
+                                name={IconNames.videoAdd}
+                                size={40}
+                                color={Colors.accent}
+                                fallback=""
+                            />
                             <Text style={styles.pickText}>{t("import.pickPlaceholder")}</Text>
                         </View>
                     )}
-                </TouchableOpacity>
+                </PressableScale>
 
                 {/* 一括インポートボタン（動画未選択時のみ表示） */}
                 {!selectedAsset && (
-                    <TouchableOpacity
-                        style={styles.bulkButton}
-                        onPress={bulk.pickBulk}
-                        accessibilityRole="button"
+                    <Button
                         testID="import-pick-bulk"
-                    >
-                        <Text style={styles.bulkButtonText}>
-                            {t("import.bulkPickButtonWithLimit", { limit: BULK_SELECTION_LIMIT })}
-                        </Text>
-                    </TouchableOpacity>
+                        variant="soft"
+                        label={t("import.bulkPickButtonWithLimit", { limit: BULK_SELECTION_LIMIT })}
+                        onPress={bulk.pickBulk}
+                        style={styles.bulkButton}
+                    />
                 )}
 
                 {/* Metadata loading indicator */}
                 {selection.isLoadingMeta && (
                     <View style={styles.metaLoading}>
-                        <ActivityIndicator size="small" color={Colors.alpineBlue} />
+                        <ActivityIndicator size="small" color={Colors.accent} />
                         <Text style={styles.metaLoadingText}>{t("import.metaLoading")}</Text>
                     </View>
                 )}
 
-                {/* タイトル */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>{t("import.titleField")}</Text>
+                <Group title={t("import.titleField")} flush>
                     <TextInput
                         style={styles.titleInput}
                         value={title}
                         onChangeText={setTitle}
                         placeholder={capturedAt != null ? formatDateTime(capturedAt, locale) : t("import.titlePlaceholder")}
-                        placeholderTextColor={Colors.textTertiary}
+                        placeholderTextColor={Colors.inkTertiary}
                         returnKeyType="done"
                         numberOfLines={1}
                     />
-                </View>
+                </Group>
 
-                {/* スキー場名 */}
-                <View style={[styles.section, styles.resortSection]}>
-                    <Text style={styles.sectionTitle}>{t("import.resortField")}</Text>
+                <Group title={t("import.resortField")}>
                     {/* GPS撮影地からのサジェスト（スキー場未設定かつ GPS検出成功時のみ表示） */}
                     {selection.gpsSuggestions.length > 0 && !skiResortName && (
-                        <View style={styles.gpsBanner}>
-                            <Text style={styles.gpsBannerLabel}>{t("import.gpsSuggestionLabel")}</Text>
+                        <View style={styles.gps}>
+                            <Text style={styles.gpsLabel}>{t("import.gpsSuggestionLabel")}</Text>
                             <ScrollView
                                 horizontal
                                 showsHorizontalScrollIndicator={false}
-                                contentContainerStyle={styles.gpsBannerChips}
+                                contentContainerStyle={styles.gpsChips}
                                 keyboardShouldPersistTaps="always"
                             >
                                 {selection.gpsSuggestions.map((s) => (
-                                    <TouchableOpacity
+                                    <PressableScale
                                         key={s.name}
-                                        style={styles.gpsBannerChip}
+                                        style={styles.gpsChip}
                                         onPress={() => {
                                             setSkiResortName(s.name);
                                             setIsSkiResortFromGpsSuggestion(true);
@@ -280,9 +286,11 @@ export default function VideoImportScreen() {
                                         }}
                                         accessibilityRole="button"
                                     >
-                                        <Text style={styles.gpsBannerChipName}>{s.name}</Text>
-                                        <Text style={styles.gpsBannerChipDist}>{s.distanceKm.toFixed(1)} km</Text>
-                                    </TouchableOpacity>
+                                        <Text style={styles.gpsChipName}>{s.name}</Text>
+                                        <Text style={styles.gpsChipDistance}>
+                                            {s.distanceKm.toFixed(1)} km
+                                        </Text>
+                                    </PressableScale>
                                 ))}
                             </ScrollView>
                         </View>
@@ -295,55 +303,37 @@ export default function VideoImportScreen() {
                         }}
                         suggestionGroups={resortSuggestionGroups}
                     />
-                </View>
+                </Group>
 
-                {/* 滑走種別 */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>{t("import.techniquesField")}</Text>
+                <Group title={t("import.techniquesField")}>
                     <TechniqueSelector selected={techniques} onChange={setTechniques} />
-                </View>
+                </Group>
 
-                {/* タグ */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>{t("import.tagsField")}</Text>
-                    <View style={styles.tagSelectorContainer}>
-                        <TagSelector selectedTagIds={tagIds} onChange={setTagIds} />
-                    </View>
-                </View>
+                <Group title={t("import.tagsField")}>
+                    <TagSelector selectedTagIds={tagIds} onChange={setTagIds} />
+                </Group>
 
-                {/* メモ */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>{t("import.memoField")}</Text>
+                <Group title={t("import.memoField")} flush>
                     <TextInput
                         style={styles.memoInput}
                         value={memo}
                         onChangeText={setMemo}
                         placeholder={t("import.memoPlaceholder")}
+                        placeholderTextColor={Colors.inkTertiary}
                         multiline
                         numberOfLines={4}
                         textAlignVertical="top"
                     />
-                </View>
+                </Group>
 
-                {/* 保存ボタン */}
-                <TouchableOpacity
-                    style={[
-                        styles.saveButton,
-                        (!selectedAsset || !selection.stagedUri || selection.isLoadingMeta) && styles.saveButtonDisabled,
-                    ]}
-                    onPress={save}
+                <Button
                     testID="import-save"
-                    disabled={!selectedAsset || isSaving || !selection.stagedUri || selection.isLoadingMeta}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("import.save")}
-                    accessibilityState={{ busy: isSaving }}
-                >
-                    {isSaving ? (
-                        <ActivityIndicator color={Colors.headerText} />
-                    ) : (
-                        <Text style={styles.saveButtonText}>{t("import.save")}</Text>
-                    )}
-                </TouchableOpacity>
+                    label={t("import.save")}
+                    onPress={save}
+                    disabled={!selectedAsset || !selection.stagedUri || selection.isLoadingMeta}
+                    isBusy={isSaving}
+                    style={styles.saveButton}
+                />
             </ScrollView>
         </KeyboardAvoidingView>
     );
@@ -352,149 +342,70 @@ export default function VideoImportScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.glacierWhite,
+        backgroundColor: Colors.canvas,
     },
     scroll: {
-        padding: 16,
+        paddingTop: 8,
         paddingBottom: 40,
     },
-    pickButton: {
-        backgroundColor: Colors.freshSnow,
-        borderRadius: 12,
-        marginBottom: 16,
+    picker: {
+        height: 220,
+        marginHorizontal: SCREEN_MARGIN,
+        marginBottom: 12,
+        borderRadius: Radius.card,
         overflow: "hidden",
-        borderWidth: 2,
-        borderColor: Colors.border,
-        borderStyle: "dashed",
+        backgroundColor: Colors.accentSoft,
     },
     pickPlaceholder: {
-        height: 160,
+        flex: 1,
+        alignItems: "center",
         justifyContent: "center",
-        alignItems: "center",
-        gap: 8,
-    },
-    pickIcon: {
-        fontSize: 36,
-    },
-    pickText: {
-        fontSize: 15,
-        color: Colors.textSecondary,
-    },
-    previewContainer: {
-        flexDirection: "row",
-        padding: 12,
-        alignItems: "center",
         gap: 12,
     },
+    pickText: {
+        ...Type.headline,
+        color: Colors.accent,
+    },
     previewImage: {
-        width: 80,
-        height: 60,
-        borderRadius: 6,
-        backgroundColor: Colors.border,
+        ...StyleSheet.absoluteFillObject,
+    },
+    previewScrim: {
+        top: "40%",
     },
     previewMeta: {
+        position: "absolute",
+        left: SCREEN_MARGIN,
+        right: SCREEN_MARGIN,
+        bottom: 14,
+        flexDirection: "row",
+        alignItems: "flex-end",
+        gap: 12,
+    },
+    previewText: {
         flex: 1,
     },
     previewFilename: {
-        fontSize: 14,
-        fontWeight: "600",
-        color: Colors.textPrimary,
+        ...Type.headline,
+        color: Colors.onMedia,
     },
-    previewDate: {
-        fontSize: 12,
-        color: Colors.textSecondary,
+    previewDetails: {
+        fontSize: 14,
+        color: Colors.onMediaSecondary,
         marginTop: 2,
     },
-    previewDuration: {
-        fontSize: 12,
-        color: Colors.textSecondary,
-    },
-    changeButton: {
-        backgroundColor: Colors.frostGray,
-        borderRadius: 6,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-    },
-    changeButtonText: {
-        fontSize: 13,
-        color: Colors.textPrimary,
-    },
-    section: {
-        marginBottom: 16,
-    },
-    resortSection: {
-        zIndex: 300,
-    },
-    sectionTitle: {
+    previewChange: {
+        overflow: "hidden",
+        paddingHorizontal: 14,
+        paddingVertical: 7,
+        borderRadius: 16,
         fontSize: 14,
-        fontWeight: "700",
-        color: Colors.textPrimary,
-        marginBottom: 8,
-    },
-    tagSelectorContainer: {
-        minHeight: 120,
-    },
-    titleInput: {
-        backgroundColor: Colors.freshSnow,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        borderRadius: 8,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        fontSize: 15,
-        color: Colors.textPrimary,
-    },
-    memoInput: {
-        backgroundColor: Colors.freshSnow,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        borderRadius: 8,
-        padding: 12,
-        fontSize: 15,
-        minHeight: 100,
-        lineHeight: 22,
-    },
-    gpsBanner: {
-        backgroundColor: Colors.alpineBlueLight,
-        borderRadius: 8,
-        paddingVertical: 8,
-        paddingHorizontal: 10,
-        marginBottom: 8,
-    },
-    gpsBannerLabel: {
-        fontSize: 12,
-        color: Colors.alpineBlue,
         fontWeight: "600",
-        marginBottom: 6,
+        color: Colors.onMedia,
+        backgroundColor: Colors.scrimStrong,
     },
-    gpsBannerChips: {
-        gap: 6,
-    },
-    gpsBannerChip: {
-        backgroundColor: Colors.freshSnow,
-        borderRadius: 20,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderWidth: 1,
-        borderColor: Colors.alpineBlue,
-        alignItems: "center",
-    },
-    gpsBannerChipName: {
-        fontSize: 13,
-        color: Colors.alpineBlue,
-        fontWeight: "600",
-    },
-    gpsBannerChipDist: {
-        fontSize: 11,
-        color: Colors.textSecondary,
-        marginTop: 1,
-    },
-    saveButton: {
-        backgroundColor: Colors.alpineBlue,
-        borderRadius: 12,
-        paddingVertical: 16,
-        alignItems: "center",
-        marginTop: 8,
+    bulkButton: {
+        marginHorizontal: SCREEN_MARGIN,
+        marginBottom: 28,
     },
     metaLoading: {
         flexDirection: "row",
@@ -502,30 +413,57 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         gap: 8,
         paddingVertical: 8,
-        marginBottom: 8,
+        marginBottom: 12,
     },
     metaLoadingText: {
-        fontSize: 13,
-        color: Colors.textSecondary,
+        fontSize: 14,
+        color: Colors.inkSecondary,
     },
-    saveButtonDisabled: {
-        backgroundColor: Colors.textTertiary,
-    },
-    saveButtonText: {
-        color: Colors.headerText,
+    titleInput: {
+        minHeight: 52,
+        paddingHorizontal: SCREEN_MARGIN,
+        paddingVertical: 12,
         fontSize: 16,
-        fontWeight: "700",
+        color: Colors.ink,
     },
-    bulkButton: {
-        backgroundColor: Colors.alpineBlueLight,
-        borderRadius: 12,
-        paddingVertical: 14,
-        alignItems: "center",
-        marginBottom: 16,
+    memoInput: {
+        minHeight: 120,
+        padding: SCREEN_MARGIN,
+        fontSize: 16,
+        lineHeight: 24,
+        color: Colors.ink,
     },
-    bulkButtonText: {
+    gps: {
+        gap: 8,
+        marginBottom: 14,
+    },
+    gpsLabel: {
+        ...Type.footnote,
+        color: Colors.inkSecondary,
+    },
+    gpsChips: {
+        gap: 8,
+    },
+    gpsChip: {
+        minHeight: 52,
+        justifyContent: "center",
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        borderRadius: Radius.control,
+        backgroundColor: Colors.accentSoft,
+    },
+    gpsChipName: {
         fontSize: 15,
         fontWeight: "600",
-        color: Colors.alpineBlue,
+        color: Colors.accent,
+    },
+    gpsChipDistance: {
+        fontSize: 13,
+        color: Colors.inkSecondary,
+        marginTop: 1,
+    },
+    saveButton: {
+        marginHorizontal: SCREEN_MARGIN,
+        minHeight: 54,
     },
 });

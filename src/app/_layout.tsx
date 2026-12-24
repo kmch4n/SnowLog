@@ -1,7 +1,6 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native";
+import { ThemeProvider } from "@react-navigation/native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
-import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
@@ -16,8 +15,11 @@ import {
 } from "react-native";
 
 import { ErrorBoundaryScreen } from "@/components/ErrorBoundaryScreen";
+import { RootStack } from "@/components/RootStack";
 import { ThumbnailMigrationScreen } from "@/components/ThumbnailMigrationScreen";
 import { Colors } from "@/constants/colors";
+import { getNavigationTheme } from "@/constants/navigationTheme";
+import { MIN_TOUCH, Radius, Type } from "@/constants/theme";
 import { db } from "@/database";
 import { migrateVideoStorage } from "@/services/storageMigrationService";
 import {
@@ -286,7 +288,7 @@ export default function RootLayout() {
     if (!success) {
         return (
             <View style={styles.center}>
-                <ActivityIndicator size="large" color={Colors.alpineBlue} />
+                <ActivityIndicator size="large" color={Colors.accent} />
             </View>
         );
     }
@@ -311,7 +313,7 @@ export default function RootLayout() {
     if (storagePhase === "pending") {
         return (
             <View style={styles.center}>
-                <ActivityIndicator size="large" color={Colors.alpineBlue} />
+                <ActivityIndicator size="large" color={Colors.accent} />
             </View>
         );
     }
@@ -328,87 +330,15 @@ export default function RootLayout() {
     if (thumbnailPhase === "pending") {
         return (
             <View style={styles.center}>
-                <ActivityIndicator size="large" color={Colors.alpineBlue} />
+                <ActivityIndicator size="large" color={Colors.accent} />
             </View>
         );
     }
 
     return (
         <GestureHandlerRootView style={{ flex: 1 }}>
-            <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-                <Stack>
-                    <Stack.Screen
-                        name="(tabs)"
-                        options={{
-                            headerShown: false,
-                            title: t("common.back"),
-                        }}
-                    />
-                    <Stack.Screen
-                        name="video-import"
-                        options={{
-                            presentation: "modal",
-                            title: t("import.title"),
-                            headerStyle: { backgroundColor: Colors.headerBg },
-                            headerTintColor: Colors.headerText,
-                            headerTitleStyle: { fontWeight: "700" },
-                        }}
-                    />
-                    <Stack.Screen
-                        name="video/[id]"
-                        options={{
-                            title: t("videoDetail.title"),
-                            headerStyle: { backgroundColor: Colors.headerBg },
-                            headerTintColor: Colors.headerText,
-                            headerTitleStyle: { fontWeight: "700" },
-                        }}
-                    />
-                    <Stack.Screen
-                        name="settings/techniques"
-                        options={{
-                            title: t("settings.techniques.title"),
-                            headerStyle: { backgroundColor: Colors.headerBg },
-                            headerTintColor: Colors.headerText,
-                            headerTitleStyle: { fontWeight: "700" },
-                        }}
-                    />
-                    <Stack.Screen
-                        name="settings/favorite-resorts"
-                        options={{
-                            title: t("settings.favoriteResorts.title"),
-                            headerStyle: { backgroundColor: Colors.headerBg },
-                            headerTintColor: Colors.headerText,
-                            headerTitleStyle: { fontWeight: "700" },
-                        }}
-                    />
-                    <Stack.Screen
-                        name="settings/tags"
-                        options={{
-                            title: t("settings.tags.title"),
-                            headerStyle: { backgroundColor: Colors.headerBg },
-                            headerTintColor: Colors.headerText,
-                            headerTitleStyle: { fontWeight: "700" },
-                        }}
-                    />
-                    <Stack.Screen
-                        name="settings/calendar"
-                        options={{
-                            title: t("settings.calendar.title"),
-                            headerStyle: { backgroundColor: Colors.headerBg },
-                            headerTintColor: Colors.headerText,
-                            headerTitleStyle: { fontWeight: "700" },
-                        }}
-                    />
-                    <Stack.Screen
-                        name="settings/duplicate-candidates"
-                        options={{
-                            title: t("settings.duplicateCandidates.title"),
-                            headerStyle: { backgroundColor: Colors.headerBg },
-                            headerTintColor: Colors.headerText,
-                            headerTitleStyle: { fontWeight: "700" },
-                        }}
-                    />
-                </Stack>
+            <ThemeProvider value={getNavigationTheme(colorScheme === "dark")}>
+                <RootStack />
             </ThemeProvider>
         </GestureHandlerRootView>
     );
@@ -436,28 +366,30 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
-        backgroundColor: Colors.freshSnow,
+        paddingHorizontal: 32,
+        backgroundColor: Colors.canvas,
     },
     errorText: {
-        fontSize: 16,
-        fontWeight: "700",
-        color: Colors.error,
+        ...Type.headline,
+        color: Colors.ink,
+        textAlign: "center",
         marginBottom: 8,
     },
     errorDetail: {
-        fontSize: 12,
-        color: Colors.textSecondary,
+        ...Type.footnote,
+        color: Colors.inkSecondary,
+        textAlign: "center",
     },
     retryButton: {
         marginTop: 16,
+        minHeight: MIN_TOUCH + 4,
+        justifyContent: "center",
         paddingHorizontal: 24,
-        paddingVertical: 12,
-        borderRadius: 8,
-        backgroundColor: Colors.alpineBlue,
+        borderRadius: Radius.capsule,
+        backgroundColor: Colors.accent,
     },
     retryLabel: {
-        fontSize: 15,
-        fontWeight: "600",
-        color: Colors.headerText,
+        ...Type.headline,
+        color: Colors.onAccent,
     },
 });

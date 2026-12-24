@@ -1,18 +1,14 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import {
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Colors } from "../constants/colors";
+import { Radius, Type } from "../constants/theme";
 import { getAllTags, getOrCreateTag } from "../database/repositories/tagRepository";
 import { useTranslation } from "../i18n/useTranslation";
 import type { Tag } from "../types";
-import { TagChip } from "./TagChip";
+import { Button } from "./ui/Button";
+import { Chip } from "./ui/Chip";
 
 interface TagSelectorProps {
     selectedTagIds: number[];
@@ -68,110 +64,86 @@ export function TagSelector({ selectedTagIds, onChange }: TagSelectorProps) {
     const skierTags = allTags.filter((t) => t.type === "skier");
     const customTags = allTags.filter((t) => t.type === "custom");
 
+    const renderChips = (tags: Tag[]) => (
+        <View style={styles.chips}>
+            {tags.map((tag) => (
+                <Chip
+                    key={tag.id}
+                    label={tag.name}
+                    isSelected={isSelected(tag.id)}
+                    onPress={() => toggleTag(tag)}
+                />
+            ))}
+        </View>
+    );
+
     return (
         <View style={styles.container}>
             {/* 滑走者 */}
             {skierTags.length > 0 && (
-                <>
+                <View style={styles.group}>
                     <Text style={styles.sectionLabel}>{t("components.tagSelector.skierHeader")}</Text>
-                    <View style={styles.chips}>
-                        {skierTags.map((tag) => (
-                            <TouchableOpacity
-                                key={tag.id}
-                                onPress={() => toggleTag(tag)}
-                                accessibilityRole="button"
-                                accessibilityState={{ selected: isSelected(tag.id) }}
-                            >
-                                <TagChip
-                                    tag={tag}
-                                    onRemove={isSelected(tag.id) ? () => toggleTag(tag) : undefined}
-                                />
-                            </TouchableOpacity>
-                        ))}
-                    </View>
-                </>
+                    {renderChips(skierTags)}
+                </View>
             )}
 
             {/* カスタムタグ */}
-            <Text style={styles.sectionLabel}>{t("components.tagSelector.customHeader")}</Text>
-            <View style={styles.customInputRow}>
+            {customTags.length > 0 && renderChips(customTags)}
+            <View style={styles.inputRow}>
                 <TextInput
-                    style={styles.customInput}
+                    style={styles.input}
                     value={customInput}
                     onChangeText={setCustomInput}
                     placeholder={t("components.tagSelector.placeholder")}
+                    placeholderTextColor={Colors.inkTertiary}
                     onSubmitEditing={addCustomTag}
                     returnKeyType="done"
                 />
-                <TouchableOpacity
-                    style={styles.addButton}
+                <Button
+                    label={t("common.add")}
+                    variant="soft"
                     onPress={addCustomTag}
-                    accessibilityRole="button"
-                >
-                    <Text style={styles.addButtonText}>{t("common.add")}</Text>
-                </TouchableOpacity>
+                    disabled={!customInput.trim()}
+                    style={styles.addButton}
+                />
             </View>
-            {customTags.length > 0 && (
-                <View style={styles.chips}>
-                    {customTags.map((tag) => (
-                        <TouchableOpacity
-                            key={tag.id}
-                            onPress={() => toggleTag(tag)}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: isSelected(tag.id) }}
-                        >
-                            <TagChip
-                                tag={tag}
-                                onRemove={isSelected(tag.id) ? () => toggleTag(tag) : undefined}
-                            />
-                        </TouchableOpacity>
-                    ))}
-                </View>
-            )}
         </View>
     );
 }
 
 const styles = StyleSheet.create({
     container: {
-        flex: 1,
+        gap: 14,
+    },
+    group: {
+        gap: 8,
     },
     sectionLabel: {
-        fontSize: 13,
-        fontWeight: "600",
-        color: Colors.textSecondary,
-        marginTop: 12,
-        marginBottom: 6,
+        ...Type.footnote,
+        color: Colors.inkSecondary,
     },
     chips: {
         flexDirection: "row",
         flexWrap: "wrap",
-        gap: 6,
-    },
-    customInputRow: {
-        flexDirection: "row",
         gap: 8,
-        marginTop: 4,
     },
-    customInput: {
+    inputRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+    },
+    input: {
         flex: 1,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        borderRadius: 8,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        fontSize: 14,
+        minHeight: 48,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        fontSize: 16,
+        color: Colors.ink,
+        borderRadius: Radius.control,
+        backgroundColor: Colors.fill,
     },
     addButton: {
-        backgroundColor: Colors.alpineBlue,
-        borderRadius: 8,
-        paddingHorizontal: 16,
-        paddingVertical: 8,
-        justifyContent: "center",
-    },
-    addButtonText: {
-        color: Colors.headerText,
-        fontSize: 14,
-        fontWeight: "600",
+        minHeight: 48,
+        paddingHorizontal: 18,
     },
 });

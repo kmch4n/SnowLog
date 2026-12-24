@@ -4,17 +4,23 @@ import {
     FlatList,
     StyleSheet,
     Text,
-    TextInput,
     TouchableOpacity,
     View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
     deleteCustomTag,
     getAllTags,
     getOrCreateTag,
 } from "@/database/repositories/tagRepository";
+import { AddRow } from "@/components/ui/AddRow";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { GroupDivider } from "@/components/ui/Group";
+import { Icon } from "@/components/ui/Icon";
 import { Colors } from "@/constants/colors";
+import { IconNames } from "@/constants/icons";
+import { Radius, SCREEN_MARGIN } from "@/constants/theme";
 import { useKeyboardBottomInset } from "@/hooks/useKeyboardBottomInset";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { Tag } from "@/types";
@@ -26,6 +32,7 @@ import type { Tag } from "@/types";
 export default function TagsSettingsScreen() {
     const { t } = useTranslation();
     const keyboard = useKeyboardBottomInset();
+    const insets = useSafeAreaInsets();
     const [customTags, setCustomTags] = useState<Tag[]>([]);
     const [input, setInput] = useState("");
 
@@ -84,125 +91,95 @@ export default function TagsSettingsScreen() {
             <FlatList
                 data={customTags}
                 keyExtractor={(item) => String(item.id)}
+                contentInsetAdjustmentBehavior="automatic"
                 ListEmptyComponent={
-                    <Text style={styles.empty}>
-                        {t("settings.tags.emptyWithHint")}
-                    </Text>
+                    <EmptyState icon={IconNames.tag} title={t("settings.tags.emptyWithHint")} />
                 }
-                renderItem={({ item }) => (
-                    <View style={styles.row}>
+                renderItem={({ item, index }) => (
+                    <View
+                        style={[
+                            styles.row,
+                            index === 0 && styles.rowFirst,
+                            index === customTags.length - 1 && styles.rowLast,
+                        ]}
+                    >
                         <Text style={styles.rowText}>{item.name}</Text>
                         <TouchableOpacity
                             testID={`tag-delete-${item.name}`}
                             style={styles.deleteButton}
                             onPress={() => handleDelete(item)}
                             accessibilityRole="button"
+                            accessibilityLabel={t("a11y.deleteNamed", { name: item.name })}
                         >
-                            <Text style={styles.deleteButtonText}>{t("common.delete")}</Text>
+                            <Icon
+                                name={IconNames.trash}
+                                size={18}
+                                color={Colors.danger}
+                                fallback="×"
+                            />
                         </TouchableOpacity>
                     </View>
                 )}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
+                ItemSeparatorComponent={RowDivider}
                 contentContainerStyle={styles.list}
             />
 
-            {/* 追加フォーム */}
-            <View style={styles.addForm}>
-                <TextInput
-                    testID="tag-add-input"
-                    style={styles.addInput}
-                    value={input}
-                    onChangeText={setInput}
-                    placeholder={t("settings.tags.addPlaceholder")}
-                    returnKeyType="done"
-                    onSubmitEditing={handleAdd}
-                />
-                <TouchableOpacity
-                    testID="tag-add-button"
-                    style={[styles.addButton, !input.trim() && styles.addButtonDisabled]}
-                    onPress={handleAdd}
-                    disabled={!input.trim()}
-                    accessibilityRole="button"
-                >
-                    <Text style={styles.addButtonText}>{t("common.add")}</Text>
-                </TouchableOpacity>
-            </View>
+            <AddRow
+                value={input}
+                onChangeText={setInput}
+                onAdd={handleAdd}
+                placeholder={t("settings.tags.addPlaceholder")}
+                inputTestID="tag-add-input"
+                buttonTestID="tag-add-button"
+                bottomInset={keyboard.inset > 0 ? 0 : insets.bottom}
+            />
         </View>
     );
 }
 
+const RowDivider = () => (
+    <View style={styles.divider}>
+        <GroupDivider />
+    </View>
+);
+
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.glacierWhite,
+        backgroundColor: Colors.canvas,
     },
     list: {
-        padding: 16,
+        flexGrow: 1,
+        padding: SCREEN_MARGIN,
     },
     row: {
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: Colors.freshSnow,
-        paddingHorizontal: 16,
-        paddingVertical: 14,
-        borderRadius: 8,
+        minHeight: 56,
+        paddingLeft: SCREEN_MARGIN,
+        backgroundColor: Colors.surface,
+    },
+    rowFirst: {
+        borderTopLeftRadius: Radius.card,
+        borderTopRightRadius: Radius.card,
+    },
+    rowLast: {
+        borderBottomLeftRadius: Radius.card,
+        borderBottomRightRadius: Radius.card,
     },
     rowText: {
         flex: 1,
-        fontSize: 16,
-        color: Colors.textPrimary,
+        fontSize: 17,
+        paddingVertical: 10,
+        color: Colors.ink,
     },
     deleteButton: {
-        paddingHorizontal: 12,
-        paddingVertical: 4,
-    },
-    deleteButtonText: {
-        fontSize: 14,
-        color: Colors.error,
-        fontWeight: "600",
-    },
-    separator: {
-        height: 1,
-        backgroundColor: Colors.border,
-        marginHorizontal: 16,
-    },
-    empty: {
-        fontSize: 14,
-        color: Colors.textTertiary,
-        textAlign: "center",
-        marginTop: 24,
-    },
-    addForm: {
-        flexDirection: "row",
-        gap: 8,
-        padding: 16,
-        backgroundColor: Colors.freshSnow,
-        borderTopWidth: 1,
-        borderTopColor: Colors.border,
-    },
-    addInput: {
-        flex: 1,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        borderRadius: 8,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        fontSize: 15,
-        backgroundColor: Colors.frostGray,
-    },
-    addButton: {
-        backgroundColor: Colors.alpineBlue,
-        borderRadius: 8,
-        paddingHorizontal: 16,
+        width: 56,
+        height: 56,
         alignItems: "center",
         justifyContent: "center",
     },
-    addButtonDisabled: {
-        backgroundColor: Colors.textTertiary,
-    },
-    addButtonText: {
-        color: Colors.headerText,
-        fontSize: 14,
-        fontWeight: "600",
+    divider: {
+        backgroundColor: Colors.surface,
     },
 });

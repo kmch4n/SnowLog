@@ -1,6 +1,8 @@
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { Button } from "@/components/ui/Button";
 import { Colors } from "@/constants/colors";
+import { NUMERAL_FONT, Radius, Type } from "@/constants/theme";
 import { useTranslation } from "@/i18n/useTranslation";
 
 interface BulkImportProgressProps {
@@ -36,12 +38,15 @@ export function BulkImportProgress({
 
     return (
         <View style={styles.container}>
-            <ActivityIndicator size="large" color={Colors.alpineBlue} style={styles.spinner} />
-
-            <Text style={styles.title}>{t("import.bulk.progressTitle")}</Text>
-            <Text style={styles.count}>
+            <Text
+                style={styles.count}
+                maxFontSizeMultiplier={1.2}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+            >
                 {t("import.bulk.progressLabel", { current, total })}
             </Text>
+            <Text style={styles.title}>{t("import.bulk.progressTitle")}</Text>
 
             {/* プログレスバー */}
             <View style={styles.barBackground}>
@@ -72,21 +77,13 @@ export function BulkImportProgress({
                 )}
             </View>
 
-            <TouchableOpacity
-                style={[
-                    styles.stopButton,
-                    isStopRequested && styles.stopButtonDisabled,
-                ]}
+            <Button
+                variant="dangerSoft"
+                label={isStopRequested ? t("import.bulk.stopRequested") : t("import.bulk.stopButton")}
                 onPress={onRequestStop}
                 disabled={isStopRequested}
-                accessibilityRole="button"
-            >
-                <Text style={styles.stopButtonText}>
-                    {isStopRequested
-                        ? t("import.bulk.stopRequested")
-                        : t("import.bulk.stopButton")}
-                </Text>
-            </TouchableOpacity>
+                style={styles.stopButton}
+            />
             <Text style={styles.stopHint}>{t("import.bulk.stopHint")}</Text>
         </View>
     );
@@ -99,53 +96,50 @@ const styles = StyleSheet.create({
         alignItems: "center",
         padding: 32,
     },
-    spinner: {
-        marginBottom: 24,
+    count: {
+        fontFamily: NUMERAL_FONT,
+        fontSize: 72,
+        lineHeight: 78,
+        color: Colors.ink,
     },
     title: {
-        fontSize: 18,
-        fontWeight: "700",
-        color: Colors.textPrimary,
-        marginBottom: 4,
-    },
-    count: {
-        fontSize: 15,
-        color: Colors.textSecondary,
-        marginBottom: 20,
+        ...Type.headline,
+        color: Colors.ink,
+        marginBottom: 24,
     },
     barBackground: {
         width: "100%",
-        height: 8,
-        backgroundColor: Colors.frostGray,
-        borderRadius: 4,
+        height: 10,
+        backgroundColor: Colors.fill,
+        borderRadius: Radius.capsule,
         overflow: "hidden",
     },
     barFill: {
         height: "100%",
-        backgroundColor: Colors.alpineBlue,
-        borderRadius: 4,
+        backgroundColor: Colors.accent,
+        borderRadius: Radius.capsule,
     },
     filename: {
-        fontSize: 13,
-        color: Colors.textTertiary,
-        marginTop: 12,
+        fontSize: 14,
+        color: Colors.inkSecondary,
+        marginTop: 16,
         maxWidth: "100%",
     },
     stepText: {
-        fontSize: 14,
-        color: Colors.textSecondary,
+        fontSize: 15,
+        lineHeight: 21,
+        color: Colors.ink,
         textAlign: "center",
-        marginTop: 10,
-        lineHeight: 20,
+        marginTop: 8,
     },
     remainingText: {
-        fontSize: 13,
-        color: Colors.textTertiary,
-        marginTop: 6,
+        fontSize: 14,
+        color: Colors.inkSecondary,
+        marginTop: 8,
     },
     elapsedText: {
-        fontSize: 13,
-        color: Colors.textTertiary,
+        fontSize: 14,
+        color: Colors.inkSecondary,
         marginTop: 4,
         fontVariant: ["tabular-nums"],
     },
@@ -155,37 +149,20 @@ const styles = StyleSheet.create({
         gap: 4,
     },
     statText: {
-        fontSize: 13,
-        color: Colors.textSecondary,
+        fontSize: 14,
+        color: Colors.inkSecondary,
     },
     errorText: {
-        color: Colors.error,
+        color: Colors.danger,
     },
     stopButton: {
-        minWidth: 160,
-        backgroundColor: Colors.freshSnow,
-        borderWidth: 1,
-        borderColor: Colors.error,
-        borderRadius: 8,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        alignItems: "center",
-        marginTop: 24,
-    },
-    stopButtonDisabled: {
-        borderColor: Colors.textTertiary,
-        opacity: 0.7,
-    },
-    stopButtonText: {
-        fontSize: 14,
-        fontWeight: "700",
-        color: Colors.error,
+        marginTop: 28,
     },
     stopHint: {
-        fontSize: 12,
-        color: Colors.textTertiary,
-        textAlign: "center",
-        marginTop: 8,
+        ...Type.footnote,
         lineHeight: 18,
+        color: Colors.inkSecondary,
+        textAlign: "center",
+        marginTop: 10,
     },
 });

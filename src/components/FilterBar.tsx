@@ -11,12 +11,13 @@ import { useFocusEffect } from "expo-router";
 
 import { Colors } from "../constants/colors";
 import { IconNames } from "../constants/icons";
+import { MIN_TOUCH, Radius, SCREEN_MARGIN } from "../constants/theme";
 import { getAllTags } from "../database/repositories/tagRepository";
 import { useTranslation } from "../i18n/useTranslation";
 import { endOfMonth, formatDateShort, getCurrentSeason, startOfMonth } from "../utils/dateUtils";
 import type { FilterOptions, Tag } from "../types";
 import { SkiResortSearch } from "./SkiResortSearch";
-import { TagChip } from "./TagChip";
+import { Chip } from "./ui/Chip";
 import { Icon } from "./ui/Icon";
 import { PressableScale } from "./ui/PressableScale";
 
@@ -200,14 +201,21 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
     return (
         <View style={styles.container}>
             {/* Text search input */}
-            <View style={styles.searchRow}>
+            <View style={styles.searchField}>
+                <Icon
+                    name={IconNames.search}
+                    size={17}
+                    weight="medium"
+                    color={Colors.inkTertiary}
+                    fallback=""
+                />
                 <TextInput
                     testID="search-input"
                     style={styles.searchInput}
                     value={searchDraft}
                     onChangeText={handleSearchChange}
                     placeholder={t("search.searchPlaceholder")}
-                    placeholderTextColor={Colors.textTertiary}
+                    placeholderTextColor={Colors.inkTertiary}
                     returnKeyType="search"
                     autoCorrect={false}
                 />
@@ -219,192 +227,120 @@ export function FilterBar({ filter, onChange }: FilterBarProps) {
                         accessibilityLabel={t("a11y.clearSearchText")}
                     >
                         <Icon
-                            name={IconNames.xmark}
+                            name={IconNames.clearCircle}
                             size={18}
-                            color={Colors.textTertiary}
-                            weight="semibold"
+                            color={Colors.inkTertiary}
                             fallback="×"
-                            accessibilityLabel={t("a11y.iconClear")}
                         />
                     </TouchableOpacity>
                 )}
             </View>
 
             {/* Ski resort filter */}
-            <View style={styles.resortRow}>
+            <View style={styles.resortField}>
                 <SkiResortSearch
                     value={filter.skiResortName ?? null}
                     onSelect={(name) => updateFilter({ skiResortName: name ?? undefined })}
                 />
             </View>
 
-            {/* Tag filter */}
-            {allTags.length > 0 && (
-                <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    style={styles.tagScroll}
-                    contentContainerStyle={styles.tagScrollContent}
-                >
-                    {allTags.map((tag) => {
-                        const active = filter.tagIds?.includes(tag.id) ?? false;
-                        return (
-                            <PressableScale
-                                key={tag.id}
-                                onPress={() => toggleTag(tag.id)}
-                                accessibilityRole="button"
-                                accessibilityState={{ selected: active }}
-                            >
-                                <View
-                                    style={[
-                                        styles.tagItem,
-                                        active && styles.tagItemActive,
-                                    ]}
-                                >
-                                    <TagChip tag={tag} />
-                                </View>
-                            </PressableScale>
-                        );
-                    })}
-                </ScrollView>
-            )}
-
-            {/* Date preset chips */}
+            {/* Period and tags, in one row that runs to the screen edges */}
             <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                style={styles.presetScroll}
-                contentContainerStyle={styles.presetScrollContent}
+                keyboardShouldPersistTaps="handled"
+                style={styles.chipScroll}
+                contentContainerStyle={styles.chipScrollContent}
             >
-                {customRangeLabel !== null && (
+                {hasActiveFilter && (
                     <PressableScale
-                        style={[styles.presetChip, styles.presetChipActive]}
-                        onPress={clearDateRange}
+                        style={styles.clearAll}
+                        onPress={clearAll}
+                        hitSlop={{ top: 4, bottom: 4 }}
                         accessibilityRole="button"
-                        accessibilityState={{ selected: true }}
-                        accessibilityLabel={t("search.clearDateRange", { range: customRangeLabel })}
                     >
-                        <Text
-                            style={[styles.presetText, styles.presetTextActive]}
-                            maxFontSizeMultiplier={1.4}
-                        >
-                            {`${customRangeLabel}  ×`}
-                        </Text>
+                        <Text style={styles.clearAllText}>{t("search.clearAll")}</Text>
                     </PressableScale>
                 )}
-                {DATE_PRESETS.map((preset) => {
-                    const active = activePreset === preset.key;
-                    return (
-                        <PressableScale
-                            key={preset.key}
-                            style={[styles.presetChip, active && styles.presetChipActive]}
-                            onPress={() => handlePresetPress(preset.key)}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: active }}
-                        >
-                            <Text
-                                style={[styles.presetText, active && styles.presetTextActive]}
-                                maxFontSizeMultiplier={1.4}
-                            >
-                                {t(`search.datePresets.${preset.key}`)}
-                            </Text>
-                        </PressableScale>
-                    );
-                })}
+                {customRangeLabel !== null && (
+                    <Chip
+                        label={`${customRangeLabel}  ×`}
+                        isSelected
+                        onPress={clearDateRange}
+                        accessibilityLabel={t("search.clearDateRange", { range: customRangeLabel })}
+                    />
+                )}
+                {DATE_PRESETS.map((preset) => (
+                    <Chip
+                        key={preset.key}
+                        label={t(`search.datePresets.${preset.key}`)}
+                        isSelected={activePreset === preset.key}
+                        onPress={() => handlePresetPress(preset.key)}
+                    />
+                ))}
+                {allTags.map((tag) => (
+                    <Chip
+                        key={tag.id}
+                        label={tag.name}
+                        isSelected={filter.tagIds?.includes(tag.id) ?? false}
+                        onPress={() => toggleTag(tag.id)}
+                    />
+                ))}
             </ScrollView>
-
-            {/* Clear all filters */}
-            {hasActiveFilter && (
-                <TouchableOpacity
-                    style={styles.clearButton}
-                    onPress={clearAll}
-                    accessibilityRole="button"
-                >
-                    <Text style={styles.clearButtonText}>{t("search.clearAll")}</Text>
-                </TouchableOpacity>
-            )}
         </View>
     );
 }
 
 const styles = StyleSheet.create({
     container: {
-        backgroundColor: Colors.freshSnow,
-        paddingHorizontal: 16,
-        paddingTop: 12,
-        paddingBottom: 8,
-        borderBottomWidth: 1,
-        borderBottomColor: Colors.borderLight,
+        paddingTop: 8,
     },
-    searchRow: {
+    searchField: {
         flexDirection: "row",
         alignItems: "center",
-        marginBottom: 8,
+        gap: 8,
+        minHeight: 48,
+        marginHorizontal: SCREEN_MARGIN,
+        marginBottom: 10,
+        paddingLeft: 14,
+        borderRadius: Radius.control,
+        backgroundColor: Colors.fill,
     },
     searchInput: {
         flex: 1,
-        height: 40,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        borderRadius: 8,
-        paddingHorizontal: 12,
-        fontSize: 14,
-        color: Colors.textPrimary,
-        backgroundColor: Colors.glacierWhite,
+        minHeight: 48,
+        paddingVertical: 10,
+        fontSize: 16,
+        color: Colors.ink,
     },
     searchClear: {
-        position: "absolute",
-        right: 8,
-        width: 24,
-        height: 24,
-        justifyContent: "center",
+        width: MIN_TOUCH,
+        height: MIN_TOUCH,
         alignItems: "center",
+        justifyContent: "center",
     },
-    resortRow: {
-        marginBottom: 8,
+    resortField: {
+        marginHorizontal: SCREEN_MARGIN,
+        marginBottom: 12,
     },
-    tagScroll: {
-        marginBottom: 4,
+    chipScroll: {
+        flexGrow: 0,
     },
-    tagScrollContent: {
-        gap: 6,
-    },
-    tagItem: {
-        opacity: 0.5,
-    },
-    tagItemActive: {
-        opacity: 1,
-    },
-    presetScroll: {
-        marginTop: 4,
-        marginBottom: 4,
-    },
-    presetScrollContent: {
+    chipScrollContent: {
         gap: 8,
+        paddingHorizontal: SCREEN_MARGIN,
+        paddingVertical: 4,
     },
-    presetChip: {
+    clearAll: {
+        minHeight: 36,
+        justifyContent: "center",
         paddingHorizontal: 14,
-        paddingVertical: 6,
-        borderRadius: 16,
-        backgroundColor: Colors.frostGray,
+        borderRadius: Radius.capsule,
+        backgroundColor: Colors.dangerSoft,
     },
-    presetChipActive: {
-        backgroundColor: Colors.alpineBlue,
-    },
-    presetText: {
-        fontSize: 13,
+    clearAllText: {
+        fontSize: 14,
         fontWeight: "600",
-        color: Colors.textSecondary,
-    },
-    presetTextActive: {
-        color: Colors.headerText,
-    },
-    clearButton: {
-        alignSelf: "flex-start",
-        marginTop: 4,
-    },
-    clearButtonText: {
-        fontSize: 12,
-        color: Colors.error,
+        color: Colors.danger,
     },
 });

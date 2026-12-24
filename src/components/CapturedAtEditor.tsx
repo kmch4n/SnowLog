@@ -1,12 +1,16 @@
 import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { useCallback, useState } from "react";
-import { Alert, Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Modal, StyleSheet, Text, View } from "react-native";
 
 import { Colors } from "@/constants/colors";
+import { IconNames } from "@/constants/icons";
+import { SCREEN_MARGIN } from "@/constants/theme";
 import { useTranslation } from "@/i18n/useTranslation";
 import { earliestEditableCaptureDate, resolveEditedCapturedAt } from "@/utils/capturedAtEdit";
 import { formatDateTime, toIntlLocale } from "@/utils/dateUtils";
-import { GlassSurface } from "./ui/GlassSurface";
+import { Icon } from "./ui/Icon";
+import { PressableScale } from "./ui/PressableScale";
+import { SheetHeader } from "./ui/SheetHeader";
 
 interface CapturedAtEditorProps {
     /** Stored capture date, Unix seconds */
@@ -73,17 +77,29 @@ export function CapturedAtEditor({ capturedAt, onSave }: CapturedAtEditorProps) 
 
     return (
         <>
-            <TouchableOpacity
+            <PressableScale
                 testID="detail-captured-at-button"
                 onPress={open}
-                hitSlop={8}
                 style={styles.button}
                 accessibilityRole="button"
                 accessibilityLabel={`${t("videoDetail.capturedAt.title")} ${label}`}
                 accessibilityHint={t("videoDetail.capturedAt.editHint")}
             >
+                <Icon
+                    name={IconNames.calendar}
+                    size={18}
+                    color={Colors.inkSecondary}
+                    fallback=""
+                />
                 <Text style={styles.buttonText}>{label}</Text>
-            </TouchableOpacity>
+                <Icon
+                    name={IconNames.chevronRight}
+                    size={14}
+                    weight="semibold"
+                    color={Colors.inkTertiary}
+                    fallback="›"
+                />
+            </PressableScale>
 
             <Modal
                 visible={isOpen}
@@ -92,30 +108,18 @@ export function CapturedAtEditor({ capturedAt, onSave }: CapturedAtEditorProps) 
                 onRequestClose={close}
             >
                 <View style={styles.sheet}>
-                    <GlassSurface variant="panel" style={styles.header}>
-                        <TouchableOpacity
-                            testID="captured-at-cancel"
-                            onPress={close}
-                            hitSlop={8}
-                            disabled={isSaving}
-                            accessibilityRole="button"
-                        >
-                            <Text style={styles.headerAction}>{t("common.cancel")}</Text>
-                        </TouchableOpacity>
-                        <Text style={styles.headerTitle}>{t("videoDetail.capturedAt.title")}</Text>
-                        <TouchableOpacity
-                            testID="captured-at-save"
-                            onPress={save}
-                            hitSlop={8}
-                            disabled={isSaving}
-                            accessibilityRole="button"
-                            accessibilityState={{ disabled: isSaving }}
-                        >
-                            <Text style={[styles.headerAction, styles.headerActionPrimary]}>
-                                {t("videoDetail.capturedAt.save")}
-                            </Text>
-                        </TouchableOpacity>
-                    </GlassSurface>
+                    <SheetHeader
+                        title={t("videoDetail.capturedAt.title")}
+                        onClose={close}
+                        closeTestID="captured-at-cancel"
+                        closeLabel={t("common.cancel")}
+                        confirm={{
+                            label: t("videoDetail.capturedAt.save"),
+                            onPress: save,
+                            testID: "captured-at-save",
+                        }}
+                        disabled={isSaving}
+                    />
 
                     <View style={styles.pickerContainer}>
                         <DateTimePicker
@@ -126,8 +130,7 @@ export function CapturedAtEditor({ capturedAt, onSave }: CapturedAtEditorProps) 
                             locale={toIntlLocale(locale)}
                             minimumDate={earliestEditableCaptureDate()}
                             maximumDate={new Date(latestMs)}
-                            themeVariant="light"
-                            accentColor={Colors.alpineBlue}
+                            accentColor={Colors.accent}
                             onChange={handleChange}
                         />
                     </View>
@@ -139,41 +142,24 @@ export function CapturedAtEditor({ capturedAt, onSave }: CapturedAtEditorProps) 
 
 const styles = StyleSheet.create({
     button: {
-        alignSelf: "flex-start",
-        marginBottom: 4,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        minHeight: 52,
+        paddingHorizontal: SCREEN_MARGIN,
+        paddingVertical: 10,
     },
     buttonText: {
-        fontSize: 14,
-        fontWeight: "600",
-        color: Colors.alpineBlue,
+        flex: 1,
+        fontSize: 16,
+        color: Colors.ink,
     },
     sheet: {
         flex: 1,
-        backgroundColor: Colors.glacierWhite,
-    },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        paddingHorizontal: 16,
-        paddingVertical: 14,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: Colors.border,
-    },
-    headerTitle: {
-        fontSize: 16,
-        fontWeight: "700",
-        color: Colors.textPrimary,
-    },
-    headerAction: {
-        fontSize: 16,
-        color: Colors.alpineBlue,
-    },
-    headerActionPrimary: {
-        fontWeight: "700",
+        backgroundColor: Colors.canvas,
     },
     pickerContainer: {
         paddingHorizontal: 12,
-        paddingTop: 12,
+        paddingTop: 4,
     },
 });

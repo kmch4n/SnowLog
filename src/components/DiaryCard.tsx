@@ -1,10 +1,14 @@
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { Icon } from "@/components/ui/Icon";
+import { PressableScale } from "@/components/ui/PressableScale";
 import { Colors } from "@/constants/colors";
 import {
     SNOW_CONDITION_OPTIONS,
     WEATHER_OPTIONS,
 } from "@/constants/diaryOptions";
+import { IconNames } from "@/constants/icons";
+import { Radius, SCREEN_MARGIN, Type } from "@/constants/theme";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { DiaryEntry } from "@/types";
 
@@ -32,14 +36,21 @@ export function DiaryCard({ diary, onPress }: DiaryCardProps) {
     const { t } = useTranslation();
     if (diary == null) {
         return (
-            <TouchableOpacity
+            <PressableScale
                 style={styles.addButton}
                 onPress={onPress}
-                activeOpacity={0.7}
                 accessibilityRole="button"
+                accessibilityLabel={t("diary.addButton")}
             >
+                <Icon
+                    name={IconNames.pencil}
+                    size={18}
+                    weight="medium"
+                    color={Colors.accent}
+                    fallback=""
+                />
                 <Text style={styles.addButtonText}>{t("diary.addButton")}</Text>
-            </TouchableOpacity>
+            </PressableScale>
         );
     }
 
@@ -53,12 +64,7 @@ export function DiaryCard({ diary, onPress }: DiaryCardProps) {
     const hasTopBadges = weatherOption != null || snowOptions.length > 0;
 
     return (
-        <TouchableOpacity
-            style={styles.card}
-            onPress={onPress}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-        >
+        <PressableScale style={styles.card} onPress={onPress} accessibilityRole="button">
             {hasTopBadges && (
                 <View style={styles.badgeRow}>
                     {weatherOption && (
@@ -81,70 +87,66 @@ export function DiaryCard({ diary, onPress }: DiaryCardProps) {
             )}
 
             {diary.skiResortName != null && (
-                <Text style={styles.resortName} numberOfLines={1}>
-                    📍 {diary.skiResortName}
-                </Text>
+                <Text style={styles.resortName}>{diary.skiResortName}</Text>
             )}
 
             {diary.impressions !== "" && (
-                <Text style={styles.impressions} numberOfLines={2}>
+                <Text style={styles.impressions} numberOfLines={4}>
                     {diary.impressions}
                 </Text>
             )}
-        </TouchableOpacity>
+        </PressableScale>
     );
 }
 
 const styles = StyleSheet.create({
     addButton: {
-        marginHorizontal: 16,
-        marginVertical: 8,
-        paddingVertical: 14,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderStyle: "dashed",
-        borderColor: Colors.border,
+        flexDirection: "row",
         alignItems: "center",
-        backgroundColor: Colors.freshSnow,
+        justifyContent: "center",
+        gap: 8,
+        minHeight: 50,
+        marginHorizontal: SCREEN_MARGIN,
+        marginBottom: 8,
+        paddingVertical: 10,
+        borderRadius: Radius.capsule,
+        backgroundColor: Colors.accentSoft,
     },
     addButtonText: {
-        fontSize: 14,
-        color: Colors.alpineBlue,
-        fontWeight: "600",
+        ...Type.headline,
+        fontSize: 16,
+        color: Colors.accent,
     },
     card: {
-        marginHorizontal: 16,
-        marginVertical: 8,
-        padding: 12,
-        borderRadius: 12,
-        backgroundColor: Colors.freshSnow,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: Colors.border,
+        gap: 10,
+        marginHorizontal: SCREEN_MARGIN,
+        marginBottom: 8,
+        padding: SCREEN_MARGIN,
+        borderRadius: Radius.card,
+        backgroundColor: Colors.surface,
     },
     badgeRow: {
         flexDirection: "row",
         flexWrap: "wrap",
-        gap: 6,
+        gap: 8,
     },
     badge: {
-        backgroundColor: Colors.frostGray,
-        borderRadius: 100,
-        paddingHorizontal: 10,
-        paddingVertical: 3,
+        paddingHorizontal: 12,
+        paddingVertical: 5,
+        borderRadius: Radius.capsule,
+        backgroundColor: Colors.fill,
     },
     badgeText: {
-        fontSize: 12,
-        color: Colors.textPrimary,
+        fontSize: 14,
+        color: Colors.ink,
     },
     resortName: {
-        marginTop: 6,
-        fontSize: 13,
-        color: Colors.textSecondary,
+        fontSize: 14,
+        color: Colors.inkSecondary,
     },
     impressions: {
-        marginTop: 6,
-        fontSize: 13,
-        color: Colors.textSecondary,
-        lineHeight: 18,
+        fontSize: 16,
+        lineHeight: 24,
+        color: Colors.ink,
     },
 });

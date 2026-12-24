@@ -23,7 +23,7 @@ export function ThumbnailMigrationScreen({
 
     return (
         <View style={styles.container}>
-            <ActivityIndicator size="large" color={Colors.alpineBlue} />
+            <ActivityIndicator size="large" color={Colors.accent} />
             <Text style={styles.title}>{t("thumbnailMigration.title")}</Text>
             <Text style={styles.subtitle}>
                 {t("thumbnailMigration.subtitle")}
@@ -50,37 +50,38 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
-        backgroundColor: Colors.freshSnow,
+        backgroundColor: Colors.canvas,
         paddingHorizontal: 32,
         gap: 16,
     },
     title: {
-        fontSize: 18,
+        fontSize: 22,
+        textAlign: "center",
         fontWeight: "700",
-        color: Colors.textPrimary,
+        color: Colors.ink,
         marginTop: 8,
     },
     subtitle: {
-        fontSize: 13,
-        color: Colors.textSecondary,
+        fontSize: 15,
+        color: Colors.inkSecondary,
         textAlign: "center",
-        lineHeight: 20,
+        lineHeight: 22,
     },
     progressBarTrack: {
         width: "100%",
         height: 6,
-        backgroundColor: Colors.frostGray,
+        backgroundColor: Colors.fill,
         borderRadius: 3,
         marginTop: 8,
         overflow: "hidden",
     },
     progressBarFill: {
         height: "100%",
-        backgroundColor: Colors.alpineBlue,
+        backgroundColor: Colors.accent,
     },
     progressText: {
         fontSize: 13,
         fontWeight: "600",
-        color: Colors.textSecondary,
+        color: Colors.inkSecondary,
     },
 });

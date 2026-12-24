@@ -1,53 +1,98 @@
+import { DynamicColorIOS, Platform } from "react-native";
+
+import { DARK_PALETTE, LIGHT_PALETTE, type Palette } from "./palette";
+
+const TOKENS = Object.keys(LIGHT_PALETTE) as (keyof Palette)[];
+
+/** CSS custom property that carries a token on Web. */
+function cssVariable(token: keyof Palette): string {
+    return `--sl-${token}`;
+}
+
+/** Web has no DynamicColorIOS; the browser resolves the appearance from CSS. */
+function installWebPalette(): void {
+    if (typeof document === "undefined") return;
+    const declare = (palette: Palette) =>
+        TOKENS.map((token) => `${cssVariable(token)}:${palette[token]}`).join(";");
+    const style = document.createElement("style");
+    style.textContent =
+        `:root{color-scheme:light dark;${declare(LIGHT_PALETTE)}}`
+        + `@media (prefers-color-scheme:dark){:root{${declare(DARK_PALETTE)}}}`;
+    document.head.appendChild(style);
+}
+
+if (Platform.OS === "web") installWebPalette();
+
 /**
- * Alpine Blue カラーパレット
- * コンセプト: 冬の早朝、ゲレンデに立った瞬間の空気感
- * 澄んだ空の深い青、雪原の青白い光、朝日の暖かいゴールド
+ * `DynamicColorIOS` returns an opaque object that UIKit resolves per appearance.
+ * It is typed as a string here because several component props (`tintColor` of
+ * GlassView, navigation options) accept it at runtime but declare `string`.
+ */
+function token(name: keyof Palette): string {
+    if (Platform.OS === "ios") {
+        return DynamicColorIOS({
+            light: LIGHT_PALETTE[name],
+            dark: DARK_PALETTE[name],
+        }) as unknown as string;
+    }
+    if (Platform.OS === "web") return `var(${cssVariable(name)})`;
+    return LIGHT_PALETTE[name];
+}
+
+/**
+ * Semantic colour tokens. Every token below `media` follows the system
+ * appearance; the ones for content over footage never change.
  */
 export const Colors = {
-    // Primary — 冬の澄んだ空
-    alpineBlue: "#1565C0",
-    alpineBlueDark: "#0A1929",
-    alpineBlueLight: "#DCEAF8",
+    // Footage and the scrims that keep text on it readable
+    stage: "#000000",
+    onMedia: "#FFFFFF",
+    onMediaSecondary: "rgba(255,255,255,0.82)",
+    onMediaGold: "#FFD25E",
+    scrimSoft: "rgba(0,0,0,0.35)",
+    scrimStrong: "rgba(0,0,0,0.62)",
+    transparent: "transparent",
+    shadow: "#0C1A2A",
+    /** UIKit's systemRed, for the swipe action that iOS users know */
+    swipeDelete: "#FF3B30",
 
-    // Background — 雪原（はっきり青白く）
-    glacierWhite: "#EBF1F7",
-    freshSnow: "#F5F8FC",
-    frostGray: "#E3EBF2",
+    canvas: token("canvas"),
+    surface: token("surface"),
+    fill: token("fill"),
+    fillStrong: token("fillStrong"),
 
-    // Accent — 朝日
-    morningGold: "#D4A843",
+    ink: token("ink"),
+    inkSecondary: token("inkSecondary"),
+    inkTertiary: token("inkTertiary"),
+    hairline: token("hairline"),
 
-    // Text — 3段階
-    textPrimary: "#0A1929",
-    textSecondary: "#4A6178",
-    textTertiary: "#8FA3B8",
+    accent: token("accent"),
+    accentSoft: token("accentSoft"),
+    onAccent: token("onAccent"),
+    alpenglow: token("alpenglow"),
+    gold: token("gold"),
+    danger: token("danger"),
+    dangerSoft: token("dangerSoft"),
+    success: token("success"),
 
-    // Border — 寒色系
-    border: "#C8D6E0",
-    borderLight: "#DCE6EF",
-
-    // Semantic — タグタイプ別
     tag: {
-        technique: { bg: "#DCEAF8", text: "#1565C0" },
-        skier: { bg: "#F3E5F5", text: "#6A1B9A" },
-        custom: { bg: "#E8F5E9", text: "#2E7D32" },
+        technique: { bg: token("techniqueBg"), text: token("techniqueText") },
+        skier: { bg: token("skierBg"), text: token("skierText") },
+        custom: { bg: token("customBg"), text: token("customText") },
     },
 
-    // Status
-    error: "#CC3333",
-    success: "#2E7D32",
+    /** Heatmap steps: none, 1, 2, 3 or more videos */
+    heat: [token("fill"), token("heat1"), token("heat2"), token("accent")] as const,
+    ridgeFar: token("ridgeFar"),
+    ridgeNear: token("ridgeNear"),
 
-    // Overlay
-    overlayDark: "rgba(0,0,0,0.6)",
-    overlayLight: "rgba(0,0,0,0.4)",
-
-    // Header — 冬の澄んだ空
-    headerBg: "#1565C0",
-    headerText: "#FFFFFF",
-
-    // Calendar — スキー場インジケーター（最大3色ローテーション）
-    resortDots: ["#1565C0", "#D4A843", "#2E7D32"] as const,
-    // Calendar — 週末テキスト色（日本のカレンダー慣習）
-    saturdayText: "#1565C0",
-    sundayText: "#CC3333",
+    /** Tiles behind settings symbols; white symbols sit on them in both appearances */
+    tile: {
+        blue: "#1F6FE0",
+        violet: "#7A4FC4",
+        amber: "#B26A00",
+        coral: "#C94F2E",
+        slate: "#51657C",
+        green: "#2B7D47",
+    },
 } as const;

@@ -1,10 +1,9 @@
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { PressableScale } from "@/components/ui/PressableScale";
+import { Thumbnail } from "@/components/ui/Thumbnail";
 import { Colors } from "@/constants/colors";
-import {
-    THUMBNAIL_MISSING_SENTINEL,
-    resolveThumbnailUri,
-} from "@/services/thumbnailService";
+import { THUMBNAIL_MISSING_SENTINEL } from "@/services/thumbnailService";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { CalendarViewMode, DayInfo } from "@/types";
 import { describeDateKey } from "@/utils/dateUtils";
@@ -25,8 +24,9 @@ interface CalendarDayCellProps {
 
 /**
  * カレンダーの日付セル（月表示・週表示の両方で使用）
- * 月表示: 日番号 + 動画数バッジ + スキー場カラードット
- * 週表示: 曜日ラベル + 日番号 + サムネイル + 本数 + スキー場名
+ * 滑った日はその日の映像で埋まる。選択は枠、今日はアルペングロー、日記は小さな印
+ * 月表示: 映像 + 日番号
+ * 週表示: 曜日ラベル + 縦長の映像 + 日番号 + 本数、下にスキー場名
  */
 export function CalendarDayCell({
     day,
@@ -41,303 +41,182 @@ export function CalendarDayCell({
     dayLabel,
 }: CalendarDayCellProps) {
     const { t, locale } = useTranslation();
+    const isWeek = viewMode === "week";
 
     if (day === null) {
-        return <View style={viewMode === "month" ? styles.monthCell : styles.weekCell} />;
+        return <View style={styles.cell} />;
     }
 
-    const dayTextColor = isSunday
-        ? Colors.sundayText
-        : isWeekend
-            ? Colors.saturdayText
-            : Colors.textPrimary;
+    const videoCount = dayInfo?.videoCount ?? 0;
+    const hasVideos = videoCount > 0;
+    const hasImage =
+        hasVideos
+        && dayInfo?.thumbnailUri != null
+        && dayInfo.thumbnailUri !== THUMBNAIL_MISSING_SENTINEL;
 
-    // 日付・本数・日記の有無を読み上げる。スキー場のドットとサムネイルは文字を持たない
+    const weekdayColor = isSunday
+        ? Colors.danger
+        : isWeekend
+            ? Colors.accent
+            : Colors.ink;
+    const numberColor = hasImage ? Colors.onMedia : isToday ? Colors.alpenglow : weekdayColor;
+
+    // 日付・本数・日記の有無を読み上げる。サムネイルと印は文字を持たない
     const accessibilityLabel = [
         describeDateKey(dateKey, locale),
-        dayInfo && dayInfo.videoCount > 0
-            ? t("a11y.videoCount", { count: dayInfo.videoCount })
-            : null,
+        hasVideos ? t("a11y.videoCount", { count: videoCount }) : null,
         dayInfo?.hasDiary ? t("a11y.hasDiary") : null,
+        isToday ? t("a11y.today") : null,
     ]
         .filter((part): part is string => part != null)
         .join(t("a11y.listSeparator"));
 
-    if (viewMode === "week") {
-        return (
-            <TouchableOpacity
-                style={[styles.weekCell, isSelected && styles.weekCellSelected]}
-                onPress={() => onPress(day)}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel={accessibilityLabel}
-                accessibilityState={{ selected: isSelected }}
+    const tileStyle = [styles.tile, isWeek ? styles.weekTile : styles.monthTile];
+    const overlay = (
+        <>
+            <Text
+                style={[
+                    styles.number,
+                    isWeek && styles.weekNumber,
+                    (hasVideos || isToday) && styles.numberStrong,
+                    { color: numberColor },
+                ]}
+                maxFontSizeMultiplier={1.3}
             >
-                {/* 曜日 + 日番号 */}
-                <View style={styles.weekHeader}>
-                    {dayLabel && (
-                        <Text style={[styles.weekDayLabel, { color: dayTextColor }]}>
-                            {dayLabel}
-                        </Text>
-                    )}
-                    <View
-                        style={[
-                            styles.weekDayCircle,
-                            isSelected && styles.dayCircleSelected,
-                            isToday && !isSelected && styles.dayCircleToday,
-                        ]}
-                    >
-                        <Text
-                            style={[
-                                styles.weekDayNumber,
-                                isSelected && styles.dayTextSelected,
-                                !isSelected && { color: dayTextColor },
-                            ]}
-                        >
-                            {day}
-                        </Text>
-                    </View>
-                </View>
+                {day}
+            </Text>
+            {isWeek && hasVideos && (
+                <Text
+                    style={[styles.count, { color: hasImage ? Colors.onMedia : Colors.inkSecondary }]}
+                    maxFontSizeMultiplier={1.2}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                >
+                    {t("calendar.videoCountShort", { count: videoCount })}
+                </Text>
+            )}
+            {dayInfo?.hasDiary && (
+                <View
+                    style={[
+                        styles.diaryMark,
+                        { backgroundColor: hasImage ? Colors.onMediaGold : Colors.gold },
+                    ]}
+                />
+            )}
+        </>
+    );
 
-                {/* サムネイル */}
-                {dayInfo?.thumbnailUri && dayInfo.thumbnailUri !== THUMBNAIL_MISSING_SENTINEL ? (
-                    <Image
-                        source={{ uri: resolveThumbnailUri(dayInfo.thumbnailUri) }}
-                        style={styles.weekThumb}
-                    />
-                ) : (
-                    <View style={[styles.weekThumb, styles.weekThumbEmpty]} />
-                )}
-
-                {/* 本数 + スキー場ドット */}
-                {dayInfo && dayInfo.videoCount > 0 && (
-                    <View style={styles.weekMeta}>
-                        <Text style={styles.weekVideoCount}>
-                            {t("calendar.videoCountShort", { count: dayInfo.videoCount })}
-                        </Text>
-                        <View style={styles.dotRow}>
-                            {dayInfo.resortNames.slice(0, 3).map((_, i) => (
-                                <View
-                                    key={i}
-                                    style={[
-                                        styles.resortDot,
-                                        { backgroundColor: Colors.resortDots[i % Colors.resortDots.length] },
-                                    ]}
-                                />
-                            ))}
-                        </View>
-                    </View>
-                )}
-
-                {/* スキー場名 */}
-                {dayInfo?.resortNames[0] && (
-                    <Text style={styles.weekResortName} numberOfLines={1}>
-                        {dayInfo.resortNames[0]}
-                    </Text>
-                )}
-
-                {/* 日記インジケーター */}
-                {dayInfo?.hasDiary && (
-                    <Text style={styles.weekDiaryBadge}>📝</Text>
-                )}
-            </TouchableOpacity>
-        );
-    }
-
-    // --- 月表示 ---
     return (
-        <TouchableOpacity
-            style={styles.monthCell}
+        <PressableScale
+            style={styles.cell}
             onPress={() => onPress(day)}
-            activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel}
             accessibilityState={{ selected: isSelected }}
         >
-            {/* 日番号 */}
+            {isWeek && dayLabel && (
+                <Text style={[styles.weekday, { color: weekdayColor }]} maxFontSizeMultiplier={1.3}>
+                    {dayLabel}
+                </Text>
+            )}
             <View
                 style={[
-                    styles.dayCircle,
-                    isSelected && styles.dayCircleSelected,
-                    isToday && !isSelected && styles.dayCircleToday,
+                    styles.ring,
+                    isToday && styles.ringToday,
+                    isSelected && styles.ringSelected,
                 ]}
             >
-                <Text
-                    style={[
-                        styles.dayText,
-                        isSelected && styles.dayTextSelected,
-                        !isSelected && { color: dayTextColor },
-                    ]}
-                >
-                    {day}
-                </Text>
+                {hasImage ? (
+                    <Thumbnail uri={dayInfo.thumbnailUri!} recyclingKey={dateKey} style={tileStyle}>
+                        <View style={styles.shade} />
+                        {overlay}
+                    </Thumbnail>
+                ) : (
+                    <View style={[tileStyle, hasVideos && styles.tileWithoutImage]}>{overlay}</View>
+                )}
             </View>
-
-            {/* 動画数バッジ */}
-            {dayInfo && dayInfo.videoCount > 0 && (
-                <View style={[
-                    styles.countBadge,
-                    isSelected && styles.countBadgeSelected,
-                ]}>
-                    <Text style={[
-                        styles.countText,
-                        isSelected && styles.countTextSelected,
-                    ]}>
-                        {dayInfo.videoCount}
-                    </Text>
-                </View>
+            {isWeek && dayInfo?.resortNames[0] && (
+                <Text style={styles.resort} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+                    {dayInfo.resortNames[0]}
+                </Text>
             )}
-
-            {/* スキー場カラードット + 日記インジケーター */}
-            {dayInfo && (dayInfo.resortNames.length > 0 || dayInfo.hasDiary) && (
-                <View style={styles.dotRow}>
-                    {dayInfo.resortNames.slice(0, 3).map((_, i) => (
-                        <View
-                            key={i}
-                            style={[
-                                styles.resortDot,
-                                isSelected && { backgroundColor: Colors.headerText },
-                                !isSelected && {
-                                    backgroundColor: Colors.resortDots[i % Colors.resortDots.length],
-                                },
-                            ]}
-                        />
-                    ))}
-                    {dayInfo.hasDiary && (
-                        <View
-                            style={[
-                                styles.resortDot,
-                                {
-                                    backgroundColor: isSelected
-                                        ? Colors.headerText
-                                        : Colors.morningGold,
-                                },
-                            ]}
-                        />
-                    )}
-                </View>
-            )}
-        </TouchableOpacity>
+        </PressableScale>
     );
 }
 
-const styles = StyleSheet.create({
-    // --- 月表示セル ---
-    monthCell: {
-        flex: 1,
-        alignItems: "center",
-        paddingVertical: 3,
-        minHeight: 56,
-    },
-    dayCircle: {
-        width: 32,
-        height: 32,
-        borderRadius: 16,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    dayCircleSelected: {
-        backgroundColor: Colors.alpineBlue,
-    },
-    dayCircleToday: {
-        borderWidth: 1.5,
-        borderColor: Colors.alpineBlue,
-    },
-    dayText: {
-        fontSize: 14,
-        color: Colors.textPrimary,
-    },
-    dayTextSelected: {
-        color: Colors.headerText,
-        fontWeight: "700",
-    },
-    countBadge: {
-        backgroundColor: Colors.alpineBlueLight,
-        borderRadius: 6,
-        paddingHorizontal: 4,
-        paddingVertical: 1,
-        marginTop: 1,
-    },
-    countBadgeSelected: {
-        backgroundColor: "rgba(255,255,255,0.3)",
-    },
-    countText: {
-        fontSize: 10,
-        fontWeight: "700",
-        color: Colors.alpineBlue,
-    },
-    countTextSelected: {
-        color: Colors.headerText,
-    },
-    dotRow: {
-        flexDirection: "row",
-        gap: 3,
-        marginTop: 2,
-    },
-    resortDot: {
-        width: 5,
-        height: 5,
-        borderRadius: 2.5,
-    },
+const RING = 2;
+const RING_GAP = 2;
+const TILE_RADIUS = 11;
 
-    // --- 週表示セル ---
-    weekCell: {
+const styles = StyleSheet.create({
+    cell: {
         flex: 1,
+    },
+    // The ring keeps its space when invisible, so selecting a day moves nothing
+    ring: {
+        padding: RING_GAP,
+        borderWidth: RING,
+        borderColor: Colors.transparent,
+        borderRadius: TILE_RADIUS + RING_GAP + RING,
+    },
+    ringToday: {
+        borderColor: Colors.alpenglow,
+    },
+    ringSelected: {
+        borderColor: Colors.accent,
+    },
+    tile: {
+        width: "100%",
         alignItems: "center",
-        paddingVertical: 8,
-        paddingHorizontal: 2,
-        borderRadius: 10,
-    },
-    weekCellSelected: {
-        backgroundColor: Colors.alpineBlueLight,
-    },
-    weekHeader: {
-        alignItems: "center",
-        marginBottom: 6,
-    },
-    weekDayLabel: {
-        fontSize: 11,
-        fontWeight: "600",
-        marginBottom: 2,
-    },
-    weekDayCircle: {
-        width: 28,
-        height: 28,
-        borderRadius: 14,
         justifyContent: "center",
-        alignItems: "center",
+        borderRadius: TILE_RADIUS,
     },
-    weekDayNumber: {
+    monthTile: {
+        height: 44,
+    },
+    weekTile: {
+        height: 92,
+    },
+    tileWithoutImage: {
+        backgroundColor: Colors.accentSoft,
+    },
+    shade: {
+        ...StyleSheet.absoluteFillObject,
+        backgroundColor: Colors.scrimSoft,
+    },
+    number: {
+        fontSize: 16,
+        fontVariant: ["tabular-nums"],
+    },
+    weekNumber: {
+        fontSize: 20,
+        fontWeight: "600",
+    },
+    numberStrong: {
+        fontWeight: "700",
+    },
+    count: {
+        fontSize: 12,
+        fontWeight: "600",
+    },
+    diaryMark: {
+        position: "absolute",
+        bottom: 5,
+        width: 14,
+        height: 3,
+        borderRadius: 2,
+    },
+    weekday: {
+        textAlign: "center",
         fontSize: 13,
         fontWeight: "600",
-    },
-    weekThumb: {
-        width: 40,
-        height: 30,
-        borderRadius: 4,
         marginBottom: 4,
     },
-    weekThumbEmpty: {
-        backgroundColor: Colors.frostGray,
-    },
-    weekMeta: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-    },
-    weekVideoCount: {
-        fontSize: 10,
-        fontWeight: "700",
-        color: Colors.textSecondary,
-    },
-    weekResortName: {
-        fontSize: 9,
-        color: Colors.textTertiary,
-        marginTop: 2,
-        maxWidth: "100%",
-    },
-    weekDiaryBadge: {
-        fontSize: 10,
-        marginTop: 2,
+    resort: {
+        textAlign: "center",
+        fontSize: 11,
+        lineHeight: 14,
+        color: Colors.inkSecondary,
+        marginTop: 4,
     },
 });

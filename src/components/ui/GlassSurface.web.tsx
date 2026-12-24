@@ -2,7 +2,7 @@ import { View, type StyleProp, type ViewStyle } from "react-native";
 
 import { Colors } from "@/constants/colors";
 
-export type GlassVariant = "panel" | "toolbar" | "fab";
+export type GlassVariant = "panel" | "toolbar";
 
 interface GlassSurfaceProps {
     variant: GlassVariant;
@@ -13,9 +13,8 @@ interface GlassSurfaceProps {
 }
 
 const FALLBACK_BG: Record<GlassVariant, string> = {
-    panel: Colors.freshSnow,
-    toolbar: Colors.freshSnow,
-    fab: Colors.alpineBlue,
+    panel: Colors.surface,
+    toolbar: Colors.surface,
 };
 
 /** Web shim — expo-glass-effect has no web implementation, always render opaque fallback. */

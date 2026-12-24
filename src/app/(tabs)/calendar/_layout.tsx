@@ -1,19 +1,14 @@
 import { Stack } from "expo-router";
 
-import { Colors } from "@/constants/colors";
+import { useHeaderOptions } from "@/hooks/useHeaderOptions";
 import { useTranslation } from "@/i18n/useTranslation";
 
 export default function CalendarLayout() {
     const { t } = useTranslation();
+    const headerOptions = useHeaderOptions({ largeTitle: true });
 
     return (
-        <Stack
-            screenOptions={{
-                headerStyle: { backgroundColor: Colors.headerBg },
-                headerTintColor: Colors.headerText,
-                headerTitleStyle: { fontWeight: "700" },
-            }}
-        >
+        <Stack screenOptions={headerOptions}>
             <Stack.Screen name="index" options={{ title: t("calendar.title") }} />
         </Stack>
     );

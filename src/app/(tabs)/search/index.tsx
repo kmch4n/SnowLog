@@ -1,10 +1,14 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text } from "react-native";
 
-import { Colors } from "@/constants/colors";
 import { FilterBar } from "@/components/FilterBar";
-import { VideoCardCompact } from "@/components/VideoCardCompact";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { GroupDivider } from "@/components/ui/Group";
+import { VIDEO_ROW_DIVIDER_INSET, VideoCardCompact } from "@/components/VideoCardCompact";
+import { Colors } from "@/constants/colors";
+import { IconNames } from "@/constants/icons";
+import { SCREEN_MARGIN, Type } from "@/constants/theme";
 import { useVideos } from "@/hooks/useVideos";
 import { useTranslation } from "@/i18n/useTranslation";
 import { hapticLight } from "@/services/hapticsService";
@@ -78,72 +82,50 @@ export default function SearchScreen() {
     }, [refresh]);
 
     return (
-        <View style={styles.container}>
-            <FilterBar filter={filter} onChange={setFilter} />
-
-            {/* 検索結果件数 */}
-            {!isLoading && (
-                <View style={styles.resultCountRow}>
+        // The list is the root view, so the large title collapses as it scrolls
+        <FlatList
+            style={styles.container}
+            contentInsetAdjustmentBehavior="automatic"
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            data={videos}
+            keyExtractor={(item) => item.id}
+            ListHeaderComponent={
+                <>
+                    <FilterBar filter={filter} onChange={setFilter} />
                     <Text style={styles.resultCount}>
-                        {t("search.resultCount", { count: videos.length })}
+                        {isLoading ? " " : t("search.resultCount", { count: videos.length })}
                     </Text>
-                </View>
+                </>
+            }
+            renderItem={({ item }) => (
+                <VideoCardCompact video={item} onPress={() => handleVideoPress(item.id)} showResort />
             )}
-
-            <FlatList
-                data={videos}
-                keyExtractor={(item) => item.id}
-                renderItem={({ item }) => (
-                    <VideoCardCompact video={item} onPress={() => handleVideoPress(item.id)} showResort />
-                )}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
-                onRefresh={handleRefresh}
-                refreshing={isLoading && videos.length > 0}
-                contentContainerStyle={styles.listContent}
-                ListEmptyComponent={
-                    isLoading ? null : (
-                        <View style={styles.empty}>
-                            <Text style={styles.emptyText}>
-                                {t("search.empty")}
-                            </Text>
-                        </View>
-                    )
-                }
-            />
-        </View>
+            ItemSeparatorComponent={() => <GroupDivider inset={VIDEO_ROW_DIVIDER_INSET} />}
+            onRefresh={handleRefresh}
+            refreshing={isLoading && videos.length > 0}
+            contentContainerStyle={styles.listContent}
+            ListEmptyComponent={
+                isLoading ? null : <EmptyState icon={IconNames.search} title={t("search.empty")} />
+            }
+        />
     );
 }
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.glacierWhite,
-    },
-    resultCountRow: {
-        paddingHorizontal: 16,
-        paddingVertical: 6,
-        backgroundColor: Colors.freshSnow,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: Colors.borderLight,
+        backgroundColor: Colors.canvas,
     },
     resultCount: {
-        fontSize: 12,
-        color: Colors.textSecondary,
+        ...Type.callout,
+        color: Colors.inkSecondary,
+        paddingHorizontal: SCREEN_MARGIN + 4,
+        paddingTop: 14,
+        paddingBottom: 6,
     },
     listContent: {
+        flexGrow: 1,
         paddingBottom: 32,
-    },
-    separator: {
-        height: StyleSheet.hairlineWidth,
-        backgroundColor: Colors.borderLight,
-        marginLeft: 16 + 72 + 12,
-    },
-    empty: {
-        alignItems: "center",
-        paddingTop: 60,
-    },
-    emptyText: {
-        fontSize: 15,
-        color: Colors.textSecondary,
     },
 });

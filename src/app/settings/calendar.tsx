@@ -1,8 +1,14 @@
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Group, GroupDivider } from "@/components/ui/Group";
+import { Icon } from "@/components/ui/Icon";
+import { PressableScale } from "@/components/ui/PressableScale";
 import { Colors } from "@/constants/colors";
+import { IconNames } from "@/constants/icons";
+import { SCREEN_MARGIN } from "@/constants/theme";
 import { useAppPreference } from "@/hooks/useAppPreference";
 import { useTranslation } from "@/i18n/useTranslation";
+import { hapticSelection } from "@/services/hapticsService";
 import type { WeekStartDay } from "@/types";
 
 const OPTIONS: { value: WeekStartDay; labelKey: string }[] = [
@@ -22,81 +28,63 @@ export default function CalendarSettingsScreen() {
     );
 
     return (
-        <View style={styles.container}>
-            <View style={styles.section}>
-                <Text style={styles.sectionTitle}>{t("settings.calendar.weekStartDay")}</Text>
-                <View style={styles.segmentRow}>
-                    {OPTIONS.map((opt) => {
-                        const isActive = weekStartDay === opt.value;
-                        return (
-                            <TouchableOpacity
-                                key={opt.value}
-                                style={[
-                                    styles.segment,
-                                    isActive && styles.segmentActive,
-                                ]}
-                                onPress={() => setWeekStartDay(opt.value)}
-                                activeOpacity={0.7}
+        <ScrollView
+            style={styles.container}
+            contentInsetAdjustmentBehavior="automatic"
+            contentContainerStyle={styles.content}
+        >
+            <Group title={t("settings.calendar.weekStartDay")} flush>
+                {OPTIONS.map((opt, index) => {
+                    const isActive = weekStartDay === opt.value;
+                    return (
+                        <View key={opt.value}>
+                            {index > 0 && <GroupDivider />}
+                            <PressableScale
+                                style={styles.row}
+                                onPress={() => {
+                                    hapticSelection();
+                                    setWeekStartDay(opt.value);
+                                }}
                                 accessibilityRole="button"
                                 accessibilityState={{ selected: isActive }}
                             >
-                                <Text
-                                    style={[
-                                        styles.segmentText,
-                                        isActive && styles.segmentTextActive,
-                                    ]}
-                                >
-                                    {t(opt.labelKey)}
-                                </Text>
-                            </TouchableOpacity>
-                        );
-                    })}
-                </View>
-            </View>
-        </View>
+                                <Text style={styles.label}>{t(opt.labelKey)}</Text>
+                                {isActive && (
+                                    <Icon
+                                        name={IconNames.checkmark}
+                                        size={17}
+                                        weight="semibold"
+                                        color={Colors.accent}
+                                        fallback="✓"
+                                    />
+                                )}
+                            </PressableScale>
+                        </View>
+                    );
+                })}
+            </Group>
+        </ScrollView>
     );
 }
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.glacierWhite,
-        padding: 16,
+        backgroundColor: Colors.canvas,
     },
-    section: {
-        backgroundColor: Colors.freshSnow,
-        borderRadius: 12,
-        padding: 16,
-        borderWidth: 1,
-        borderColor: Colors.border,
+    content: {
+        paddingVertical: SCREEN_MARGIN,
     },
-    sectionTitle: {
-        fontSize: 15,
-        fontWeight: "600",
-        color: Colors.textPrimary,
-        marginBottom: 12,
-    },
-    segmentRow: {
+    row: {
         flexDirection: "row",
-        backgroundColor: Colors.frostGray,
-        borderRadius: 10,
-        padding: 3,
-    },
-    segment: {
-        flex: 1,
-        paddingVertical: 10,
-        borderRadius: 8,
         alignItems: "center",
+        minHeight: 52,
+        paddingHorizontal: SCREEN_MARGIN,
+        paddingVertical: 10,
     },
-    segmentActive: {
-        backgroundColor: Colors.alpineBlue,
-    },
-    segmentText: {
-        fontSize: 15,
-        fontWeight: "600",
-        color: Colors.textSecondary,
-    },
-    segmentTextActive: {
-        color: Colors.headerText,
+    label: {
+        flex: 1,
+        fontSize: 17,
+        color: Colors.ink,
     },
 });
