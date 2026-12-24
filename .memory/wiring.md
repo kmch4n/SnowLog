@@ -21,7 +21,7 @@ status: active
 | --- | --- |
 | アプリ | SnowLog — オフラインファーストの滑走動画ログ + 日記 |
 | バージョン | `package.json` が正（2026-10-26 時点で 1.4.0。App Store の最新リリースは v1.3.0） |
-| スタック | Expo SDK 55 / RN 0.83.6 / React 19.2 / Expo Router v4（NativeTabs, Liquid Glass）/ expo-sqlite + Drizzle / i18n-js v4 + expo-localization |
+| スタック | Expo SDK 55 / RN 0.83.10 / React 19.2 / Expo Router v4（NativeTabs, Liquid Glass）/ expo-sqlite + Drizzle / i18n-js v4 + expo-localization |
 | ターゲット | iOS が主。Android / Web は検証用スタブ。**EAS Dev Build 必須 — SDK 55 は Expo Go 非対応** |
 | 画面 | ホーム（一覧 + お気に入り）、統計、カレンダー（月/週）、検索、設定（滑走種別 / タグ / お気に入りスキー場 / カレンダー / 重複候補 + 不要ファイル削除の保守行）、インポートモーダル、動画詳細、日記 |
 
@@ -45,9 +45,10 @@ status: active
 **順序に依存関係があるので、確認せずに並べ替えないこと。**
 
 1. Drizzle の `useMigrations` が最初に走る。
-2. 成功後、差分方式の `seedTechniqueOptions` と、不要になった `app_locale` 設定の一度限りの削除。
-3. サムネイル URI の移行（`app_preferences.thumbnail_migration_version` で制御）。実行中はブロッキングで `ThumbnailMigrationScreen` を描画する。
-4. サムネイル段階が `done` に解決した後、`InteractionManager.runAfterInteractions` が 3 つのバックグラウンドジョブを起動する — `repairInvalidCapturedAt` / `cleanupOrphanedFiles` / `getOptionalUpdateInfo`（`updateCheckService`。App Store Lookup API を叩き、任意アップデートの `Alert` を出しうる）。
+2. 成功後、`migrateVideoStorage()` が保存方式をバックフィルする。失敗したら再試行付きのエラー画面で止まり、以降は走らない。
+3. 差分方式の `seedTechniqueOptions` と、不要になった `app_locale` 設定の一度限りの削除。
+4. サムネイル URI の移行（`app_preferences.thumbnail_migration_version` で制御）。実行中はブロッキングで `ThumbnailMigrationScreen` を描画する。
+5. サムネイル段階が `done` に解決した後、`InteractionManager.runAfterInteractions` が 3 つのバックグラウンドジョブを起動する — `repairInvalidCapturedAt` / `cleanupOrphanedFiles` / `getOptionalUpdateInfo`（`updateCheckService`。App Store Lookup API を叩き、任意アップデートの `Alert` を出しうる）。
 
 Stack（`GestureHandlerRootView` + `ThemeProvider` でラップ）は上記と並行して描画される。
 ロケールは `src/i18n/index.ts` のモジュール初期化時に一度だけ解決され、以後読み直されない。
