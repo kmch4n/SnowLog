@@ -106,7 +106,13 @@ export default function SearchScreen() {
             refreshing={isLoading && videos.length > 0}
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
-                isLoading ? null : <EmptyState icon={IconNames.search} title={t("search.empty")} />
+                isLoading ? null : (
+                    <EmptyState
+                        icon={IconNames.search}
+                        title={t("search.empty")}
+                        placement="top"
+                    />
+                )
             }
         />
     );

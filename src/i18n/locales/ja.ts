@@ -53,9 +53,9 @@ export const ja = {
         unsetResort: "スキー場未設定",
         empty: {
             videosTitle: "動画がありません",
-            videosSubtitle: "写真アプリのスキー動画を取り込むと、ここに並びます",
+            videosSubtitle: "取り込んだスキー動画がここに並びます",
             favoritesTitle: "お気に入りがありません",
-            favoritesSubtitle: "動画を開いて右上の星を押すと、ここに集まります",
+            favoritesSubtitle: "動画の右上の星を押すと、ここに集まります",
         },
         importLabel: "動画をインポート",
         bulkFavorite: {
@@ -166,7 +166,7 @@ export const ja = {
         descriptions: {
             techniques: "動画の滑走種別を管理します",
             tags: "動画に付けるタグを管理します",
-            favoriteResorts: "よく使うスキー場をクイックピックに登録します",
+            favoriteResorts: "よく使うスキー場を登録します",
             calendar: "週の始まりの曜日を変更します",
             duplicateCandidates: "重複の可能性がある動画を確認・整理します",
             storageCleanup: "使われていないサムネイルや管理動画ファイルを削除します",
@@ -176,7 +176,8 @@ export const ja = {
             addPlaceholder: "新しい滑走種別を追加",
             deleteConfirmWithImpact: "「{{name}}」を削除しますか？\n（この種別が設定された動画には影響しません）",
             duplicateName: "同じ名前の種別がすでに存在します",
-            emptyWithHint: "種別がありません。下のフォームから追加してください。",
+            empty: "種別がありません",
+            emptyHint: "下の欄に名前を入れて追加します",
         },
         tags: {
             title: "タグの管理",
@@ -186,7 +187,8 @@ export const ja = {
             },
             deleteConfirmDetailed: "「{{name}}」を削除しますか？\nこの操作は取り消せません。このタグが付いた動画からも削除されます。",
             duplicateName: "同じ名前のタグがすでに存在します。",
-            emptyWithHint: "カスタムタグがありません。下のフォームから追加してください。",
+            empty: "タグがありません",
+            emptyHint: "下の欄に名前を入れて追加します",
         },
         favoriteResorts: {
             title: "お気に入りスキー場",
@@ -194,7 +196,8 @@ export const ja = {
                 body: "「{{name}}」をお気に入りから外しますか？",
             },
             duplicateName: "このスキー場はすでにお気に入りに登録されています。",
-            emptyWithHint: "お気に入りがありません。上のフォームからスキー場を検索して追加してください。",
+            empty: "お気に入りがありません",
+            emptyHint: "上の欄でスキー場を探して追加します",
         },
         calendar: {
             title: "カレンダー設定",

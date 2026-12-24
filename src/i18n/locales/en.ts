@@ -55,9 +55,9 @@ export const en: Translations = {
         unsetResort: "Resort not set",
         empty: {
             videosTitle: "No videos yet",
-            videosSubtitle: "Import ski videos from Photos and they show up here",
+            videosSubtitle: "The ski videos you import show up here",
             favoritesTitle: "No favorites yet",
-            favoritesSubtitle: "Open a video and tap the star at the top right to collect it here",
+            favoritesSubtitle: "Tap the star on a video's screen to collect it here",
         },
         importLabel: "Import videos",
         bulkFavorite: {
@@ -168,7 +168,7 @@ export const en: Translations = {
         descriptions: {
             techniques: "Manage video technique categories",
             tags: "Manage tags applied to videos",
-            favoriteResorts: "Quick-pick frequently used ski resorts",
+            favoriteResorts: "Save the ski resorts you use often",
             calendar: "Change the first day of the week",
             duplicateCandidates: "Review and clean up potential duplicates",
             storageCleanup: "Delete unused thumbnails and managed video files",
@@ -178,7 +178,8 @@ export const en: Translations = {
             addPlaceholder: "Add a new technique",
             deleteConfirmWithImpact: "Delete \"{{name}}\"?\n(Videos already using this technique will not be changed.)",
             duplicateName: "A technique with the same name already exists.",
-            emptyWithHint: "No techniques yet. Add one from the form below.",
+            empty: "No techniques",
+            emptyHint: "Type a name below to add one",
         },
         tags: {
             title: "Manage tags",
@@ -188,7 +189,8 @@ export const en: Translations = {
             },
             deleteConfirmDetailed: "Delete \"{{name}}\"?\nThis cannot be undone. The tag will also be removed from videos that use it.",
             duplicateName: "A tag with the same name already exists.",
-            emptyWithHint: "No custom tags yet. Add one from the form below.",
+            empty: "No tags",
+            emptyHint: "Type a name below to add one",
         },
         favoriteResorts: {
             title: "Favorite resorts",
@@ -196,7 +198,8 @@ export const en: Translations = {
                 body: "Remove \"{{name}}\" from favorites?",
             },
             duplicateName: "This resort is already registered as a favorite.",
-            emptyWithHint: "No favorites yet. Search for a ski resort above to add one.",
+            empty: "No favorites",
+            emptyHint: "Search for a ski resort above to add one",
         },
         calendar: {
             title: "Calendar settings",

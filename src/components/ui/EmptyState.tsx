@@ -10,12 +10,23 @@ interface EmptyStateProps {
     title: string;
     body?: string;
     action?: { label: string; onPress: () => void; testID?: string };
+    /**
+     * "top" for screens with a large title: their scroll view adds the bars as insets,
+     * so centring in its full height lands well below the middle of what is visible.
+     */
+    placement?: "center" | "top";
 }
 
 /** What a screen shows when it has nothing yet: what is missing and how to fix it. */
-export function EmptyState({ icon, title, body, action }: EmptyStateProps) {
+export function EmptyState({
+    icon,
+    title,
+    body,
+    action,
+    placement = "center",
+}: EmptyStateProps) {
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, placement === "top" && styles.top]}>
             <Icon name={icon} size={44} weight="light" color={Colors.inkTertiary} fallback="" />
             <Text style={styles.title}>{title}</Text>
             {body ? <Text style={styles.body}>{body}</Text> : null}
@@ -38,6 +49,10 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         paddingHorizontal: 32,
         paddingVertical: 48,
+    },
+    top: {
+        flexGrow: 0,
+        paddingTop: 104,
     },
     title: {
         ...Type.title,

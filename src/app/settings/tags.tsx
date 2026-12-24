@@ -93,7 +93,7 @@ export default function TagsSettingsScreen() {
                 keyExtractor={(item) => String(item.id)}
                 contentInsetAdjustmentBehavior="automatic"
                 ListEmptyComponent={
-                    <EmptyState icon={IconNames.tag} title={t("settings.tags.emptyWithHint")} />
+                    <EmptyState icon={IconNames.tag} title={t("settings.tags.empty")} body={t("settings.tags.emptyHint")} />
                 }
                 renderItem={({ item, index }) => (
                     <View

@@ -168,7 +168,7 @@ export default function TechniquesSettingsScreen() {
                 ListEmptyComponent={
                     <EmptyState
                         icon={IconNames.skiing}
-                        title={t("settings.techniques.emptyWithHint")}
+                        title={t("settings.techniques.empty")} body={t("settings.techniques.emptyHint")}
                     />
                 }
                 ItemSeparatorComponent={RowDivider}

@@ -107,7 +107,7 @@ export default function FavoriteResortsScreen() {
                 ListEmptyComponent={
                     <EmptyState
                         icon={IconNames.starOutline}
-                        title={t("settings.favoriteResorts.emptyWithHint")}
+                        title={t("settings.favoriteResorts.empty")} body={t("settings.favoriteResorts.emptyHint")}
                     />
                 }
                 renderItem={({ item, index }) => (

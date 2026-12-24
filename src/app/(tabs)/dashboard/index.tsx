@@ -127,12 +127,14 @@ export default function DashboardScreen() {
                     icon={IconNames.warning}
                     title={t("dashboard.loadFailed")}
                     body={error}
+                    placement="top"
                 />
             ) : isEmpty ? (
                 <EmptyState
                     icon={IconNames.chart}
                     title={t("dashboard.empty")}
                     body={t("dashboard.emptySeason", { season: season.label })}
+                    placement="top"
                 />
             ) : (
                 <>
