@@ -84,16 +84,22 @@ Every run rebuilds the app from a clean prebuild. React Native core comes prebui
 
 | Flow | Tags | Current scope |
 | --- | --- | --- |
-| `.maestro/01_tabs.yaml` | `smoke` | Launch fresh install; open and screenshot Home, Dashboard, Calendar, Search and Settings |
+| `.maestro/01_tabs.yaml` | `smoke` | Launch fresh install; open and screenshot Home, Dashboard, Calendar, Search and Settings; the empty states and the current month are asserted |
 | `.maestro/02_import.yaml` | `smoke` | Single video through system Photos picker; asserts the GPS resort suggestion; Save, Home, Dashboard and Calendar. The first-frame preview sits inside the pick button's accessibility element, so it is checked on `12_selected.png` rather than asserted |
 | `.maestro/03_detail_and_search.yaml` | `needs-import` | Detail title and memo typed, screen left at once, reopened: both saved. Search `a_x` (no result), `a_r` and `100%` (result) |
 | `.maestro/04_resort_input.yaml` | `needs-import` | Detail resort field: an exact master name is saved on blur; clearing the text removes the resort |
 | `.maestro/05_techniques.yaml` | | Delete a default technique; type a new one and tap Add with the keyboard up (appended last); restart the app: the deletion persists |
 | `.maestro/06_tags.yaml` | | Type a custom tag and tap Add with the keyboard up; restart the app: the tag persists |
 | `.maestro/07_bulk_import.yaml` | `needs-import` | Bulk-pick all three sample movies: the one 02 imported is skipped, the Zao movie is offered for 山形蔵王温泉スキー場 in the GPS confirmation and the movie without a location counts as no-GPS; apply, then Home shows the summary (2 imported, 1 skipped) and the resort section |
-| `.maestro/08_capture_date.yaml` | `needs-import` | Detail capture date: Cancel in the picker writes nothing; picking November 3 and Save shows it on the detail button and the Home card; after a relaunch (startup repair runs) the date is still November 3 |
+| `.maestro/08_capture_date.yaml` | `needs-import` | Detail capture date: Cancel in the picker writes nothing; picking November 3 and Save shows it on the detail button and the Home card; after a relaunch (startup repair runs) the date is still November 3. Then September 3: the calendar day and the dashboard season follow |
+| `.maestro/09_favorite_and_delete.yaml` | `needs-import` | A favorite survives a relaunch; Cancel keeps the record; deleting removes it for good and the same movie imports again |
+| `.maestro/10_diary.yaml` | | A diary entry is saved when its sheet closes, survives a relaunch, marks its day and can be deleted |
+| `.maestro/11_photos_denied.yaml` | `needs-import` | Photos access denied: both imports explain it, an imported video asks for access instead of being called missing, and it works again once access is back |
+| `.maestro/12_photos_limited.yaml` | | Limited access with nothing selected: a movie outside the selection is refused, alone and in a batch, and leaves no record |
+| `.maestro/13_bulk_stop.yaml` | | Stop during a batch of nine: the current movie is finished, the rest are not imported, the result survives a relaunch. Adds movies to Photos |
+| `.maestro/14_english.yaml` | | The five tabs and the import screen in English |
 
-Always **inspect the uploaded screenshots**, not just the green status: visual regressions can coexist with a passing tap script. The flows select by Japanese text in places, so the run is Japanese only. The sample movies are rebuilt by `scripts/make_maestro_media.sh`, which writes the capture date and location as iPhone-style `moov/meta` keys (`scripts/write_quicktime_metadata.py`); Photos ignores the keys that ffmpeg's `use_metadata_tags` writes into `moov/udta/meta` (Issue #98). Simulator success does not verify iCloud downloads, limited-selection permission changes, actual mobile data or backup restore. These require a physical device.
+Always **inspect the uploaded screenshots**, not just the green status: visual regressions can coexist with a passing tap script. Apart from `14_english`, the flows select by Japanese text in places, so the run is Japanese only. Which journeys have evidence, and which have none, is in the [verification matrix](verification-matrix.md). The sample movies are rebuilt by `scripts/make_maestro_media.sh`, which writes the capture date and location as iPhone-style `moov/meta` keys (`scripts/write_quicktime_metadata.py`); Photos ignores the keys that ffmpeg's `use_metadata_tags` writes into `moov/udta/meta` (Issue #98). Simulator success does not verify iCloud downloads, changing the limited selection while the app runs, actual mobile data or backup restore. These require a physical device.
 
 ## Native Swift media core tests
 

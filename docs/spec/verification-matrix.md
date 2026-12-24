@@ -21,11 +21,11 @@ A fake counts for the logic around it, not for the service it replaces. "The imp
 | Journey | Evidence | Not covered |
 | --- | --- | --- |
 | Fresh install, five tabs | Sim `01_tabs` (Japanese), `14_english`; Web | |
-| Single import, GPS suggestion | Sim `02_import`; Node `importService`, `importPickOrder`, `geoUtils` | iCloud-only movie: Device |
+| Single import, GPS suggestion | Sim `02_import`; Node `importService`, `importHooks`, `geoUtils` | iCloud-only movie: Device |
 | First-frame preview, thumbnails | Shot `12_selected.png` | Codec, HDR and slow-motion variants: Device |
 | Bulk import, skip, GPS confirmation | Sim `07_bulk_import`; Node `bulkImportGpsGroups`, `bulkImportProgressUtils` | |
 | Stopping a batch | Sim `13_bulk_stop` | Stopping during an iCloud download: Device |
-| Failed import leaves nothing behind | Node `importService`, `pickScratchFiles` | Full disk: Device |
+| Failed import leaves nothing behind | Node `importService`, `importHooks`, `pickScratchFiles` | Full disk: Device |
 | Photos access denied | Sim `11_photos_denied` | |
 | Limited Photos access, movie outside the selection | Sim `12_photos_limited`; Node `playbackSource`, `assetLookup` | Changing the selection while the app runs: None |
 | Title and memo autosave | Sim `03_detail_and_search`; Node `debouncedTask` | |
@@ -36,8 +36,8 @@ A fake counts for the logic around it, not for the service it replaces. "The imp
 | Search | Sim `03_detail_and_search`; Node `videoSearch`, `searchRouteParams` | |
 | Diary | Sim `10_diary`; Node `diaryEntryRepository` | |
 | Dashboard | Sim `08_capture_date` (season); Node `dashboardStats`, `dateUtils` | Chart drawing: Shot |
-| Playback | Shot `21_detail_reopened.png` shows the player | Playback start, audio and iCloud streaming: Device |
-| Duplicate candidates, favorite resorts, week start | Node `duplicateDetectionService`, `diaryEntryRepository`, `calendarUtils`; Web | The screens on iOS: None |
+| Playback, download on request, retry | Sim `03_detail_and_search` (a movie on the device shows no notice); Node `playbackHook`; Shot `21_detail_reopened.png` shows the player | Playback start, audio and iCloud streaming: Device |
+| Duplicate candidates, favorite resorts, week start | Node `duplicateDetectionService`, `duplicateSelection`, `calendarUtils`; Web | The screens on iOS: None |
 
 ## Invariants
 
@@ -48,7 +48,7 @@ A fake counts for the logic around it, not for the service it replaces. "The imp
 | Rows are deleted before files | Node `videoDeletionOrder` | |
 | Cleanup spares new and protected files | Node `orphanCleanupRun`, `importService` | |
 | Startup repair leaves a user-set date alone | Sim `08_capture_date`; Node `videoCapturedAt` | |
-| Missing access is not a missing file | Sim `11_photos_denied`; Node `playbackSource` | |
+| Missing access is not a missing file | Sim `11_photos_denied`; Node `playbackSource`, `playbackHook` | |
 | Data survives a relaunch | Sim `05`, `06`, `08`, `09`, `10`, `13` | Force quit in the middle of a write: None |
 | Seasons and local dates | Node `dateUtils`, `calendarUtils` in Asia/Tokyo; `dashboardStats` | |
 | Locale tables match | Node `i18nKeys`, `i18nPlural`; TypeScript | Layout of long English text: Shot |

@@ -28,6 +28,7 @@ The baseline names a reviewed commit, not a permanent release. When changing an 
 | [Media-priority infrastructure](media-priority-infrastructure.md) | Which parts of Issue #86 exist only as contracts and infrastructure, not as connected product flows? |
 | [Web and promotional projects](web-and-promotion.md) | How does the Expo Web preview differ from iOS, and what are Astro and Remotion responsible for? |
 | [Verification and releases](verification-and-release.md) | Which automated and manual gates establish confidence, and where are their limitations? |
+| [Verification matrix](verification-matrix.md) | Which evidence covers each user journey and invariant, and what has none? |
 | [Traceability](traceability.md) | Where should an engineer start for each screen, state transition, decision, and regression? |
 
 **Suggested first reading:** product → architecture → data model → the target feature → verification. For file lifecycle changes, read *library and playback*, *startup and maintenance*, and *media-priority infrastructure* together.
