@@ -5,9 +5,14 @@ import { Alert, Linking } from "react-native";
 
 import { getVideoByAssetId } from "@/database/repositories/videoRepository";
 import { useTranslation } from "@/i18n/useTranslation";
-import { deleteStagedFile, isSupportedImportUri, stageAssetFile } from "@/services/importStaging";
 import {
-    getAssetInfoWithDownload,
+    deleteStagedFile,
+    discardPickedFile,
+    pickImportSource,
+    stageAssetFile,
+} from "@/services/importStaging";
+import {
+    getAssetCaptureInfo,
     lookupAssetWithDownload,
     requestPhotosAccess,
 } from "@/services/mediaService";
@@ -16,7 +21,7 @@ import { parseExifDateTime } from "@/utils/dateUtils";
 import { findNearbySkiResorts } from "@/utils/geoUtils";
 import { isPhotosLibraryError } from "@/utils/photosErrors";
 import { createPickScratchFiles } from "@/utils/pickScratchFiles";
-import { isOutsideLimitedSelection } from "@/utils/playbackSource";
+import { isOutsideLimitedSelection, type PhotosAccess } from "@/utils/playbackSource";
 
 interface UseVideoSelectionOptions {
     /** 新しい動画を選んだとき。前の動画に合わせて入れた値（スキー場など）を消すのに使う */
@@ -50,30 +55,25 @@ export function useVideoSelection({ onNewPick }: UseVideoSelectionOptions = {}) 
     const [pickFiles] = useState(() =>
         createPickScratchFiles((uri) => deleteStagedFile(uri))
     );
-    // 単体インポートの選択ごとに増やす番号。読み込み中でも「変更」で選び直せるので、
-    // 古い選択の取得結果が新しい選択の状態を上書きしないよう、await のたびに照合する
-    const pickGenerationRef = useRef(0);
+    // ピッカーを開くたびに増やす番号と、採用した選択の番号。ピッカーはすぐ閉じるが、iCloud の
+    // 動画の結果はダウンロードの後に届く。先に開いた選択の結果が、後から開いて採用済みの選択を
+    // 上書きしないよう、await のたびに照合する（#105）
+    const launchCountRef = useRef(0);
+    const acceptedLaunchRef = useRef(0);
+    const isMountedRef = useRef(true);
+    // 結果を待っているピッカーの数。閉じた後のダウンロード中も読み込み中と示すため
+    const [pendingLaunches, setPendingLaunches] = useState(0);
 
     const cleanupPickFiles = useCallback(() => pickFiles.clear(), [pickFiles]);
 
     useEffect(() => {
+        isMountedRef.current = true;
         return () => {
             // 走っている選択の結果は、画面を閉じたあとに届いても捨てる
-            pickGenerationRef.current += 1;
+            isMountedRef.current = false;
             cleanupPickFiles();
         };
     }, [cleanupPickFiles]);
-
-    const stageForImport = useCallback(
-        async (sourceUri: string | null, filename?: string | null): Promise<string | null> => {
-            if (!sourceUri) return null;
-            if (!isSupportedImportUri(sourceUri)) return null;
-            // pickFiles への登録は呼び出し側が行う。古い選択のファイルを
-            // 新しい選択のものとして登録しないため
-            return stageAssetFile(sourceUri, filename);
-        },
-        []
-    );
 
     // 撮影日時を取得（EXIF → MediaLibrary creationTime の順でフォールバック）
     const creationMs = (selectedAsset?.exif?.DateTimeOriginal
@@ -81,8 +81,139 @@ export function useVideoSelection({ onNewPick }: UseVideoSelectionOptions = {}) 
         : null) ?? assetCreationTime;
     const capturedAt = creationMs != null ? Math.floor(creationMs / 1000) : null;
 
+    /** ピッカーが返した動画を、いまの選択として受け入れる */
+    const acceptPick = useCallback(
+        async (
+            asset: ImagePicker.ImagePickerAsset,
+            launch: number,
+            photosAccess: PhotosAccess
+        ): Promise<void> => {
+            const isObsolete = () => !isMountedRef.current || launch < acceptedLaunchRef.current;
+            if (isObsolete()) return;
+
+            // Already imported? Then the current pick (even one still loading) stays as it
+            // is, so this pick becomes the current one only after the check.
+            if (asset.assetId) {
+                const existing = await getVideoByAssetId(asset.assetId);
+                if (isObsolete()) return;
+                if (existing) {
+                    Alert.alert(
+                        t("import.alreadyImported.title"),
+                        t("import.alreadyImported.body"),
+                        [
+                            { text: t("common.cancel"), style: "cancel" },
+                            {
+                                text: t("import.alreadyImported.openEdit"),
+                                onPress: () => router.replace({ pathname: "/video/[id]", params: { id: existing.id } }),
+                            },
+                        ]
+                    );
+                    return;
+                }
+            }
+
+            acceptedLaunchRef.current = launch;
+            // The replaced pick may have been loading; its finally skips the reset once it
+            // is obsolete, which left Save disabled for a pick without a metadata lookup.
+            setIsLoadingMeta(false);
+
+            await cleanupPickFiles();
+            if (isObsolete()) return;
+            setSelectedAsset(asset);
+            onNewPickRef.current?.();
+            setGpsSuggestions([]);
+            setAssetCreationTime(null);
+            setResolvedAssetUri(null);
+            setPreviewThumbnailUri(null);
+
+            // 写真ライブラリから GPS 座標・撮影日時を取得
+            let libraryUri: string | null | undefined = null;
+            let isOutsideSelection = false;
+            if (asset.assetId) {
+                setIsLoadingMeta(true);
+                try {
+                    const lookup = await lookupAssetWithDownload(asset.assetId);
+                    if (isObsolete()) return;
+                    isOutsideSelection = isOutsideLimitedSelection({
+                        assetId: asset.assetId,
+                        access: photosAccess,
+                        lookup: lookup.status,
+                    });
+                    libraryUri = lookup.status === "found" ? lookup.info.localUri : null;
+                    const captured =
+                        lookup.status === "found"
+                            ? lookup.info
+                            : lookup.status === "failed"
+                                ? await getAssetCaptureInfo(asset.assetId)
+                                : null;
+                    if (isObsolete()) return;
+                    if (captured?.creationTime && Number.isFinite(captured.creationTime)) {
+                        setAssetCreationTime(captured.creationTime);
+                    }
+                    if (captured?.location) {
+                        setGpsSuggestions(
+                            findNearbySkiResorts(captured.location.latitude, captured.location.longitude)
+                        );
+                    }
+                } finally {
+                    // 新しい選択の読み込み中表示を、古い選択が消さない
+                    if (!isObsolete()) setIsLoadingMeta(false);
+                }
+            }
+
+            // 範囲外の動画は、参照だけの再生できない行になるので取り込まない（#91）
+            if (isOutsideSelection) {
+                Alert.alert(
+                    t("import.outsideSelection.title"),
+                    t("import.outsideSelection.body"),
+                    [
+                        { text: t("common.cancel"), style: "cancel" },
+                        {
+                            text: t("common.openSettings"),
+                            onPress: () => {
+                                void Linking.openSettings();
+                            },
+                        },
+                    ]
+                );
+                setSelectedAsset(null);
+                setResolvedAssetUri(null);
+                return;
+            }
+
+            let stagedUri: string | null = null;
+            try {
+                const sourceUri = pickImportSource([asset.uri, libraryUri]);
+                stagedUri = sourceUri ? await stageAssetFile(sourceUri, asset.fileName) : null;
+            } catch {
+                stagedUri = null;
+            }
+            // A file that arrives after the user picked another movie is deleted by keep()
+            if (stagedUri && !(await pickFiles.keep(stagedUri, !isObsolete()))) return;
+            if (isObsolete()) return;
+
+            if (!stagedUri) {
+                Alert.alert(
+                    t("import.loadFailed.title"),
+                    t("import.loadFailed.body")
+                );
+                setSelectedAsset(null);
+                setResolvedAssetUri(null);
+                return;
+            }
+
+            setResolvedAssetUri(stagedUri);
+            const preview = await createPreviewThumbnail(stagedUri);
+            if (preview && (await pickFiles.keep(preview, !isObsolete())) && !isObsolete()) {
+                setPreviewThumbnailUri(preview);
+            }
+        },
+        [cleanupPickFiles, pickFiles, router, t]
+    );
+
     /** カメラロールから動画を選択する */
     const handlePickVideo = useCallback(async () => {
+        const launch = ++launchCountRef.current;
         const permResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!permResult.granted) {
             Alert.alert(
@@ -94,6 +225,7 @@ export function useVideoSelection({ onNewPick }: UseVideoSelectionOptions = {}) 
         const photosAccess = await requestPhotosAccess();
 
         let pickerResult: ImagePicker.ImagePickerResult;
+        setPendingLaunches((count) => count + 1);
         try {
             pickerResult = await ImagePicker.launchImageLibraryAsync({
                 mediaTypes: ["videos"],
@@ -104,6 +236,8 @@ export function useVideoSelection({ onNewPick }: UseVideoSelectionOptions = {}) 
                 videoExportPreset: ImagePicker.VideoExportPreset.Passthrough,
             });
         } catch (error) {
+            // The user has moved on to another pick or left the screen
+            if (!isMountedRef.current || launch < acceptedLaunchRef.current) return;
             const message =
                 error instanceof Error
                     ? error.message
@@ -119,127 +253,19 @@ export function useVideoSelection({ onNewPick }: UseVideoSelectionOptions = {}) 
                 Alert.alert(t("import.pickFailed"), message);
             }
             return;
+        } finally {
+            setPendingLaunches((count) => count - 1);
         }
 
-        if (pickerResult.canceled || pickerResult.assets.length === 0) return;
-
-        const asset = pickerResult.assets[0];
+        const asset = pickerResult.canceled ? null : pickerResult.assets[0];
         if (!asset) return;
-        // Already imported? Then the current pick (even one still loading) stays as it
-        // is, so this pick becomes the new one only after the check.
-        if (asset.assetId) {
-            const generationBeforeLookup = pickGenerationRef.current;
-            const existing = await getVideoByAssetId(asset.assetId);
-            // The screen closed (or another pick started) during the lookup
-            if (generationBeforeLookup !== pickGenerationRef.current) return;
-            if (existing) {
-                Alert.alert(
-                    t("import.alreadyImported.title"),
-                    t("import.alreadyImported.body"),
-                    [
-                        { text: t("common.cancel"), style: "cancel" },
-                        {
-                            text: t("import.alreadyImported.openEdit"),
-                            onPress: () => router.replace({ pathname: "/video/[id]", params: { id: existing.id } }),
-                        },
-                    ]
-                );
-                return;
-            }
-        }
-
-        const generation = ++pickGenerationRef.current;
-        const isStale = () => generation !== pickGenerationRef.current;
-        // The replaced pick may have been loading; its finally skips the reset once it
-        // is stale, which left Save disabled for a pick without a metadata lookup.
-        setIsLoadingMeta(false);
-
-        await cleanupPickFiles();
-        if (isStale()) return;
-        setSelectedAsset(asset);
-        onNewPickRef.current?.();
-        setGpsSuggestions([]);
-        setAssetCreationTime(null);
-        setResolvedAssetUri(null);
-        setPreviewThumbnailUri(null);
-
-        // MediaLibrary のメタデータから GPS 座標・撮影日時を取得
-        // iCloud 専用アセットの場合は自動ダウンロードでリトライする
-        let assetInfo: Awaited<ReturnType<typeof getAssetInfoWithDownload>> | null = null;
-        let isOutsideSelection = false;
-        if (asset.assetId) {
-            setIsLoadingMeta(true);
-            try {
-                const lookup = await lookupAssetWithDownload(asset.assetId);
-                if (isStale()) return;
-                isOutsideSelection = isOutsideLimitedSelection({
-                    assetId: asset.assetId,
-                    access: photosAccess,
-                    lookup: lookup.status,
-                });
-                assetInfo = lookup.status === "found" ? lookup.info : null;
-                if (assetInfo?.creationTime && Number.isFinite(assetInfo.creationTime)) {
-                    setAssetCreationTime(assetInfo.creationTime);
-                }
-                if (assetInfo?.location) {
-                    setGpsSuggestions(
-                        findNearbySkiResorts(assetInfo.location.latitude, assetInfo.location.longitude)
-                    );
-                }
-            } catch {
-                assetInfo = null;
-            } finally {
-                // 新しい選択の読み込み中表示を、古い選択が消さない
-                if (!isStale()) setIsLoadingMeta(false);
-            }
-        }
-
-        // 範囲外の動画は、参照だけの再生できない行になるので取り込まない（#91）
-        if (isOutsideSelection) {
-            Alert.alert(
-                t("import.outsideSelection.title"),
-                t("import.outsideSelection.body"),
-                [
-                    { text: t("common.cancel"), style: "cancel" },
-                    {
-                        text: t("common.openSettings"),
-                        onPress: () => {
-                            void Linking.openSettings();
-                        },
-                    },
-                ]
-            );
-            setSelectedAsset(null);
-            setResolvedAssetUri(null);
-            return;
-        }
-
-        let stagedUri: string | null = null;
         try {
-            stagedUri = await stageForImport(assetInfo?.localUri ?? asset.uri ?? null, asset.fileName);
-        } catch {
-            stagedUri = null;
+            await acceptPick(asset, launch, photosAccess);
+        } finally {
+            // Staging moved the file; every other outcome leaves it behind (#104)
+            await discardPickedFile(asset.uri);
         }
-        // A copy that arrives after the user picked another movie is deleted by keep()
-        if (stagedUri && !(await pickFiles.keep(stagedUri, !isStale()))) return;
-        if (isStale()) return;
-
-        if (!stagedUri) {
-            Alert.alert(
-                t("import.loadFailed.title"),
-                t("import.loadFailed.body")
-            );
-            setSelectedAsset(null);
-            setResolvedAssetUri(null);
-            return;
-        }
-
-        setResolvedAssetUri(stagedUri);
-        const preview = await createPreviewThumbnail(stagedUri);
-        if (preview && (await pickFiles.keep(preview, !isStale())) && !isStale()) {
-            setPreviewThumbnailUri(preview);
-        }
-    }, [cleanupPickFiles, pickFiles, router, stageForImport, t]);
+    }, [acceptPick, t]);
 
     const dismissGpsSuggestions = useCallback(() => setGpsSuggestions([]), []);
 
@@ -249,6 +275,8 @@ export function useVideoSelection({ onNewPick }: UseVideoSelectionOptions = {}) 
         stagedUri: resolvedAssetUri,
         previewUri: previewThumbnailUri,
         isLoadingMeta,
+        /** 閉じたピッカーの結果（iCloud のダウンロード）を待っている */
+        isAwaitingPick: pendingLaunches > 0,
         gpsSuggestions,
         dismissGpsSuggestions,
         /** 撮影日時（ミリ秒）。EXIF → 写真ライブラリの順 */

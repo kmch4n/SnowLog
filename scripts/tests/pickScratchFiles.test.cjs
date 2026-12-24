@@ -94,8 +94,8 @@ test("the single import keeps the preview and the staged copy through pickFiles"
     const read = (...parts) => fs.readFileSync(path.join(repoRoot, "src", ...parts), "utf8");
     const selection = read("hooks", "useVideoSelection.ts");
     const save = read("hooks", "useSingleVideoSave.ts");
-    assert.match(selection, /pickFiles\.keep\(stagedUri, !isStale\(\)\)/);
-    assert.match(selection, /pickFiles\.keep\(preview, !isStale\(\)\)/);
+    assert.match(selection, /pickFiles\.keep\(stagedUri, !isObsolete\(\)\)/);
+    assert.match(selection, /pickFiles\.keep\(preview, !isObsolete\(\)\)/);
     assert.doesNotMatch(selection, /stagedFileUriRef/);
     // The two clear points besides unmount: a new pick and a successful save.
     assert.equal(selection.match(/await cleanupPickFiles\(\);/g)?.length, 1);
