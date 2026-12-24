@@ -57,6 +57,8 @@ test("titles the user wrote stay", () => {
         "Powder day",
         `${base} コブ`,
         `朝 ${base}`,
+        // A full-width space is something only the user types
+        base.replace(" ", "\u3000"),
         // The default title of some other moment
         buildDefaultTitle(OLD + 60, "ja"),
         buildDefaultTitle(NEW, "ja"),
