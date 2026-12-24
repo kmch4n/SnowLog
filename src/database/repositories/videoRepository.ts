@@ -3,6 +3,7 @@ import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import { db, videoTags, videos } from "../index";
 import type { FilterOptions } from "../../types";
+import type { TitleChange } from "../../utils/defaultTitle";
 import type { VideoInsert } from "../schema";
 
 /**
@@ -179,11 +180,26 @@ export async function updateVideoCapturedAt(id: string, capturedAt: number): Pro
         .where(and(eq(videos.id, id), eq(videos.capturedAtManual, 0)));
 }
 
-/** The detail screen's capture-date edit: sets the date and marks it as user-set (#93) */
-export async function setUserCapturedAt(id: string, capturedAt: number): Promise<void> {
+/**
+ * The detail screen's capture-date edit: sets the date and marks it as user-set (#93).
+ * `titleChange` replaces the title in the same statement, and only while the row
+ * still has the title the change was computed from.
+ */
+export async function setUserCapturedAt(
+    id: string,
+    capturedAt: number,
+    titleChange: TitleChange | null = null
+): Promise<void> {
     await db
         .update(videos)
-        .set({ capturedAt, capturedAtManual: 1, updatedAt: Math.floor(Date.now() / 1000) })
+        .set({
+            capturedAt,
+            capturedAtManual: 1,
+            updatedAt: Math.floor(Date.now() / 1000),
+            ...(titleChange && {
+                title: sql`CASE WHEN ${videos.title} = ${titleChange.from} THEN ${titleChange.to} ELSE ${videos.title} END`,
+            }),
+        })
         .where(eq(videos.id, id));
 }
 

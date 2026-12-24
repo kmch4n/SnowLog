@@ -26,6 +26,7 @@ const harness = createRepositoryHarness(
         "src/database/repositories/videoRepository.ts",
         "src/database/repositories/tagRepository.ts",
         "src/utils/dateUtils.ts",
+        "src/utils/defaultTitle.ts",
         "src/utils/managedVideoPath.ts",
         "src/utils/assetId.ts",
     ],

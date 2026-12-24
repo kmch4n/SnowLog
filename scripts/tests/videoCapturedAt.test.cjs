@@ -80,3 +80,22 @@ test("the fast repair path never lists a user-set row", async () => {
     const ids = (await getVideosWithSuspiciousCapturedAt(MIN_VALID)).map((v) => v.id);
     assert.deepEqual(ids, ["broken"]);
 });
+
+test("a title change is written with the date, only over the title it was computed from", async () => {
+    const title = () => harness.sqlite.prepare("SELECT title FROM videos WHERE id = 'auto'").get().title;
+    harness.sqlite.exec("UPDATE videos SET title = 'old default' WHERE id = 'auto'");
+
+    await setUserCapturedAt("auto", IMPORTED_AT - 100, { from: "old default", to: "new default" });
+    assert.equal(title(), "new default");
+    assert.equal(row("auto").captured_at, IMPORTED_AT - 100);
+
+    // The user's title was saved after the change was computed: the date moves, the title stays.
+    harness.sqlite.exec("UPDATE videos SET title = 'Powder day' WHERE id = 'auto'");
+    await setUserCapturedAt("auto", IMPORTED_AT - 200, { from: "new default", to: "newer default" });
+    assert.equal(title(), "Powder day");
+    assert.equal(row("auto").captured_at, IMPORTED_AT - 200);
+
+    // Without a title change the title is not touched.
+    await setUserCapturedAt("auto", IMPORTED_AT - 300);
+    assert.equal(title(), "Powder day");
+});
