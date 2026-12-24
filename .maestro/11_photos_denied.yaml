@@ -1,0 +1,75 @@
+# Photos access denied (#80): both imports explain it and open no picker, an imported
+# video asks for access instead of being called missing, and everything works again
+# once access is back.
+appId: com.kmch4n.snowlog
+name: Photos access denied
+tags: [needs-import]
+---
+- launchApp:
+    permissions:
+      photos: deny
+- tapOn: "ホーム"
+- extendedWaitUntil:
+    visible:
+      id: "home-import-button"
+    timeout: 60000
+- tapOn:
+    id: "home-import-button"
+- extendedWaitUntil:
+    visible:
+      id: "import-pick-video"
+    timeout: 20000
+- tapOn:
+    id: "import-pick-video"
+- extendedWaitUntil:
+    visible: "権限が必要です"
+    timeout: 10000
+- takeScreenshot: 100_denied_single
+- tapOn: "OK"
+- tapOn:
+    id: "import-pick-bulk"
+- extendedWaitUntil:
+    visible: "権限が必要です"
+    timeout: 10000
+- takeScreenshot: 101_denied_bulk
+- tapOn: "OK"
+# Still the idle form: no batch was started.
+- assertVisible:
+    id: "import-pick-bulk"
+
+- stopApp
+- launchApp:
+    permissions:
+      photos: deny
+- tapOn: "ホーム"
+- extendedWaitUntil:
+    visible:
+      id: "video-card"
+    timeout: 60000
+- tapOn:
+    id: "video-card"
+- extendedWaitUntil:
+    visible: "写真ライブラリへのアクセスが必要です"
+    timeout: 20000
+- assertNotVisible: "元の動画ファイルが見つかりません"
+- takeScreenshot: 102_denied_playback
+
+- stopApp
+- launchApp:
+    permissions:
+      photos: allow
+- tapOn: "ホーム"
+- extendedWaitUntil:
+    visible:
+      id: "video-card"
+    timeout: 60000
+- tapOn:
+    id: "video-card"
+- extendedWaitUntil:
+    visible:
+      id: "detail-title-input"
+    timeout: 20000
+- waitForAnimationToEnd
+- assertNotVisible: "写真ライブラリへのアクセスが必要です"
+- assertNotVisible: "元の動画ファイルが見つかりません"
+- takeScreenshot: 103_allowed_again

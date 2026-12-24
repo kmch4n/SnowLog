@@ -1,0 +1,109 @@
+# A favorite survives a relaunch. Deleting a record asks first, removes it for good
+# and leaves the movie in Photos: the same movie can be imported again, which would
+# be refused as already imported if the row were still there.
+# Works on the Hakuba movie of 02_import.yaml, found by its date. 08_capture_date
+# moves that date when 07_bulk_import has not run, so do not pick 08 without 07 here.
+appId: com.kmch4n.snowlog
+name: Favorite and delete
+tags: [needs-import]
+---
+- launchApp
+- tapOn: "ホーム"
+- extendedWaitUntil:
+    visible:
+      id: "video-card"
+      text: ".*2026年11月7日.*"
+    timeout: 60000
+- tapOn:
+    id: "video-card"
+    text: ".*2026年11月7日.*"
+- extendedWaitUntil:
+    visible: "お気に入りに追加"
+    timeout: 20000
+- tapOn: "お気に入りに追加"
+- extendedWaitUntil:
+    visible: "お気に入り"
+    timeout: 10000
+- runFlow: subflows/back.yaml
+
+- stopApp
+- launchApp
+- tapOn: "ホーム"
+- extendedWaitUntil:
+    visible: "★ お気に入り"
+    timeout: 60000
+- tapOn: "★ お気に入り"
+- extendedWaitUntil:
+    visible:
+      id: "video-card"
+      text: ".*2026年11月7日.*"
+    timeout: 10000
+- takeScreenshot: 80_favorite_after_relaunch
+
+# Cancel keeps the record.
+- tapOn:
+    id: "video-card"
+- extendedWaitUntil:
+    visible:
+      id: "detail-title-input"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "この動画の記録を削除"
+    direction: DOWN
+- tapOn: "この動画の記録を削除"
+- extendedWaitUntil:
+    visible: "動画を削除"
+    timeout: 10000
+- takeScreenshot: 81_delete_confirm
+- tapOn: "キャンセル"
+- waitForAnimationToEnd
+- tapOn: "この動画の記録を削除"
+- extendedWaitUntil:
+    visible: "動画を削除"
+    timeout: 10000
+- tapOn: "削除"
+- extendedWaitUntil:
+    visible: "お気に入りがありません"
+    timeout: 20000
+- takeScreenshot: 82_deleted
+
+- stopApp
+- launchApp
+- tapOn: "ホーム"
+- extendedWaitUntil:
+    visible:
+      id: "home-import-button"
+    timeout: 60000
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "video-card"
+    text: ".*2026年11月7日.*"
+
+# The movie is still in Photos and imports again.
+- tapOn:
+    id: "home-import-button"
+- extendedWaitUntil:
+    visible:
+      id: "import-pick-video"
+    timeout: 20000
+- tapOn:
+    id: "import-pick-video"
+- extendedWaitUntil:
+    visible: "ビデオ, 三秒, .*"
+    timeout: 20000
+- tapOn: "ビデオ, 三秒, .*"
+- extendedWaitUntil:
+    visible: ".*撮影地の近くのスキー場.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "import-save"
+    direction: DOWN
+- tapOn:
+    id: "import-save"
+- extendedWaitUntil:
+    visible:
+      id: "video-card"
+      text: ".*2026年11月7日.*"
+    timeout: 30000
+- takeScreenshot: 83_imported_again

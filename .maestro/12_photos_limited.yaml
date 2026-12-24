@@ -1,0 +1,53 @@
+# Limited Photos access with nothing selected (#91): the system picker still shows
+# every movie, but picking one outside the selection is refused, alone or in a batch,
+# and leaves no record. Starts from an empty app, so later flows find no videos.
+appId: com.kmch4n.snowlog
+name: Photos access limited
+---
+- launchApp:
+    clearState: true
+    permissions:
+      photos: limited
+- extendedWaitUntil:
+    visible:
+      id: "home-import-button"
+    timeout: 60000
+- tapOn:
+    id: "home-import-button"
+- extendedWaitUntil:
+    visible:
+      id: "import-pick-video"
+    timeout: 20000
+- tapOn:
+    id: "import-pick-video"
+- waitForAnimationToEnd
+- takeScreenshot: 110_limited_picker
+- extendedWaitUntil:
+    visible: "ビデオ, 三秒, .*"
+    timeout: 20000
+- tapOn: "ビデオ, 三秒, .*"
+- extendedWaitUntil:
+    visible: "この動画はインポートできません"
+    timeout: 30000
+- takeScreenshot: 111_limited_single
+- tapOn: "キャンセル"
+
+- tapOn:
+    id: "import-pick-bulk"
+- extendedWaitUntil:
+    visible: "20本まで選択できます。"
+    timeout: 20000
+- tapOn:
+    point: "16%,29%"
+- tapOn:
+    point: "50%,29%"
+- tapOn: "完了"
+- extendedWaitUntil:
+    visible: "一括インポート完了"
+    timeout: 60000
+- assertVisible: ".*アクセス範囲外: 2本.*"
+- takeScreenshot: 112_limited_bulk
+- tapOn: "OK"
+- extendedWaitUntil:
+    visible: "動画がありません"
+    timeout: 10000

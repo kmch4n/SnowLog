@@ -11,18 +11,27 @@ tags: [smoke]
     visible:
       id: "home-import-button"
     timeout: 90000
+# An empty library offers the import, not a blank list.
+- assertVisible: "動画がありません"
 - takeScreenshot: 01_home
 - tapOn: "ダッシュボード"
 - waitForAnimationToEnd
+- assertVisible: "データがありません"
 - takeScreenshot: 02_dashboard
 - tapOn: "カレンダー"
 - waitForAnimationToEnd
+# The grid shows the current month: its first day is there whatever today is.
+- assertVisible: "\\d+年\\d+月1日.*"
 - takeScreenshot: 03_calendar
 - tapOn:
     text: "検索"
     index: 0
 - waitForAnimationToEnd
+- assertVisible:
+    id: "search-input"
 - takeScreenshot: 04_search
 - tapOn: "設定"
 - waitForAnimationToEnd
+- assertVisible: "滑走種別,.*"
+- assertVisible: "タグ,.*"
 - takeScreenshot: 05_settings

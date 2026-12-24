@@ -1,6 +1,7 @@
 # The capture date can be changed on the video detail screen (#93): Cancel writes
 # nothing, Save moves the video to the new day, and the date survives a relaunch
-# (startup repair must not put the Photos date back). Runs after 02_import.yaml.
+# (startup repair must not put the Photos date back). A second edit crosses the season
+# boundary and is checked on the calendar and the dashboard. Runs after 02_import.yaml.
 # Every imported sample movie is dated November 2026, so whichever card is first,
 # the picker opens on November and day 3 is a change.
 appId: com.kmch4n.snowlog
@@ -50,6 +51,11 @@ tags: [needs-import]
 - assertVisible:
     id: "detail-captured-at-button"
     text: ".*2026年11月3日.*"
+# The card is an import without a title, so its title is the capture date and time
+# and moves with it.
+- assertVisible:
+    id: "detail-title-input"
+    text: ".*2026年11月3日.*"
 - takeScreenshot: 72_detail_saved
 - runFlow: subflows/back.yaml
 - assertVisible: ".*2026年11月3日.*"
@@ -65,3 +71,66 @@ tags: [needs-import]
     timeout: 60000
 - assertVisible: ".*2026年11月3日.*"
 - takeScreenshot: 74_after_relaunch
+
+# Move it across the October 1 season boundary: two months back, September 3.
+- tapOn:
+    id: "video-card"
+    text: ".*2026年11月3日.*"
+- extendedWaitUntil:
+    visible:
+      id: "detail-captured-at-button"
+    timeout: 20000
+- tapOn:
+    id: "detail-captured-at-button"
+- extendedWaitUntil:
+    visible:
+      id: "captured-at-save"
+    timeout: 10000
+- tapOn: "前の月|前月|Previous Month"
+- waitForAnimationToEnd
+- tapOn: "前の月|前月|Previous Month"
+- waitForAnimationToEnd
+- takeScreenshot: 75_picker_september
+- tapOn: ".*9月3日.*|3"
+- tapOn:
+    id: "captured-at-save"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "detail-captured-at-button"
+    text: ".*2026年9月3日.*"
+- runFlow: subflows/back.yaml
+
+# Calendar: the video is on September 3 and no longer on November 3.
+- tapOn: "カレンダー"
+- repeat:
+    while:
+      notVisible: "2026年11月1日.*"
+    times: 36
+    commands:
+      - tapOn: "前へ"
+      - waitForAnimationToEnd
+- assertVisible: "2026年11月3日"
+- tapOn: "前へ"
+- waitForAnimationToEnd
+- tapOn: "前へ"
+- extendedWaitUntil:
+    visible: "2026年9月3日、動画1本"
+    timeout: 10000
+- tapOn: "2026年9月3日、動画1本"
+- assertVisible:
+    id: "video-card"
+    text: ".*2026年9月3日.*"
+- takeScreenshot: 76_calendar_moved
+
+# Dashboard: it counts in the season that ended in September, not the next one.
+- tapOn: "ダッシュボード"
+- extendedWaitUntil:
+    visible: "2025-26"
+    timeout: 10000
+- tapOn: "2025-26"
+- scrollUntilVisible:
+    element:
+      id: "video-card"
+      text: ".*2026年9月3日.*"
+    direction: DOWN
+- takeScreenshot: 77_dashboard_season

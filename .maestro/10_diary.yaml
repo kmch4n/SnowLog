@@ -1,0 +1,63 @@
+# A diary entry is saved when its sheet closes, survives a relaunch, marks its day on
+# the calendar and can be deleted. Uses the 1st of the month the calendar opens on,
+# so it does not depend on today's date.
+appId: com.kmch4n.snowlog
+name: Diary entry
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-import-button"
+    timeout: 60000
+- tapOn: "カレンダー"
+- extendedWaitUntil:
+    visible: "\\d+年\\d+月1日.*"
+    timeout: 10000
+- tapOn: "\\d+年\\d+月1日.*"
+- extendedWaitUntil:
+    visible: ".*日記を書く"
+    timeout: 10000
+- tapOn: ".*日記を書く"
+- extendedWaitUntil:
+    visible: "今日の感想を書く..."
+    timeout: 10000
+- tapOn: ".*晴れ"
+- tapOn: "今日の感想を書く..."
+- inputText: "Fresh snow"
+- takeScreenshot: 90_diary_typed
+- tapOn: "閉じる"
+- extendedWaitUntil:
+    visible: ".*Fresh snow.*"
+    timeout: 10000
+- takeScreenshot: 91_diary_card
+
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-import-button"
+    timeout: 60000
+- tapOn: "カレンダー"
+- extendedWaitUntil:
+    visible: "\\d+年\\d+月1日.*日記あり"
+    timeout: 10000
+- tapOn: "\\d+年\\d+月1日.*日記あり"
+- extendedWaitUntil:
+    visible: ".*晴れ.*Fresh snow.*"
+    timeout: 10000
+- takeScreenshot: 92_diary_after_relaunch
+
+- tapOn: ".*晴れ.*Fresh snow.*"
+- scrollUntilVisible:
+    element: "この日の日記を削除"
+    direction: DOWN
+- tapOn: "この日の日記を削除"
+- extendedWaitUntil:
+    visible: "日記を削除"
+    timeout: 10000
+- tapOn: "削除"
+- extendedWaitUntil:
+    visible: ".*日記を書く"
+    timeout: 10000
+- assertNotVisible: "\\d+年\\d+月1日.*日記あり"
+- takeScreenshot: 93_diary_deleted

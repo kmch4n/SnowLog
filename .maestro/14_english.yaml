@@ -1,0 +1,42 @@
+# The five tabs and the import screen in English. Only this launch is English: the
+# language comes from launch arguments, not from the simulator's settings.
+appId: com.kmch4n.snowlog
+name: Tabs in English
+---
+- launchApp:
+    arguments:
+      AppleLanguages: "(en)"
+      AppleLocale: "en_US"
+- extendedWaitUntil:
+    visible:
+      id: "home-import-button"
+    timeout: 60000
+- assertVisible: "Sort: Newest first.*"
+- takeScreenshot: 130_en_home
+- tapOn: "Dashboard"
+- waitForAnimationToEnd
+- takeScreenshot: 131_en_dashboard
+- tapOn: "Calendar"
+- extendedWaitUntil:
+    visible: "Tap for week view"
+    timeout: 10000
+- takeScreenshot: 132_en_calendar
+- tapOn:
+    text: "Search"
+    index: 0
+- extendedWaitUntil:
+    visible: "Search by filename, title, or memo"
+    timeout: 10000
+- takeScreenshot: 133_en_search
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Techniques,.*"
+    timeout: 10000
+- takeScreenshot: 134_en_settings
+- tapOn: "Home"
+- tapOn:
+    id: "home-import-button"
+- extendedWaitUntil:
+    visible: "Bulk import \\(up to 20\\)"
+    timeout: 20000
+- takeScreenshot: 135_en_import

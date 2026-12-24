@@ -1,0 +1,78 @@
+# Stopping a batch (#80): the movie being processed is finished, the rest are not
+# imported, and what was imported is still there after a relaunch. Starts from an
+# empty app and adds copies of the sample movies to Photos, so run it last.
+appId: com.kmch4n.snowlog
+name: Stop a bulk import
+---
+- addMedia:
+    - "media/hakuba_run.mov"
+    - "media/zao_run.mov"
+    - "media/no_gps.mov"
+- addMedia:
+    - "media/hakuba_run.mov"
+    - "media/zao_run.mov"
+    - "media/no_gps.mov"
+- addMedia:
+    - "media/hakuba_run.mov"
+    - "media/zao_run.mov"
+    - "media/no_gps.mov"
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "home-import-button"
+    timeout: 60000
+- tapOn:
+    id: "home-import-button"
+- extendedWaitUntil:
+    visible:
+      id: "import-pick-bulk"
+    timeout: 20000
+- tapOn:
+    id: "import-pick-bulk"
+- extendedWaitUntil:
+    visible: "20本まで選択できます。"
+    timeout: 20000
+- tapOn:
+    point: "16%,29%"
+- tapOn:
+    point: "50%,29%"
+- tapOn:
+    point: "84%,29%"
+- tapOn:
+    point: "16%,44%"
+- tapOn:
+    point: "50%,44%"
+- tapOn:
+    point: "84%,44%"
+- tapOn:
+    point: "16%,59%"
+- tapOn:
+    point: "50%,59%"
+- tapOn:
+    point: "84%,59%"
+- tapOn:
+    point: "16%,74%"
+- tapOn:
+    point: "50%,74%"
+- tapOn:
+    point: "84%,74%"
+- takeScreenshot: 120_stop_picker_selected
+- tapOn: "完了"
+- extendedWaitUntil:
+    visible: "インポートを停止"
+    timeout: 60000
+- tapOn: "インポートを停止"
+- extendedWaitUntil:
+    visible: "一括インポート完了"
+    timeout: 60000
+- takeScreenshot: 121_stop_summary
+- assertVisible: "(?s)[1-9]本インポートしました.*"
+- tapOn: "OK"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "video-card"
+    timeout: 60000
+- takeScreenshot: 122_after_stop_relaunch
