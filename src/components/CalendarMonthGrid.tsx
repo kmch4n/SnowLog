@@ -8,7 +8,6 @@ import {
     isSaturdayColumn,
     isSundayColumn,
 } from "@/utils/calendarUtils";
-import { toDateKey } from "@/utils/dateUtils";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { DayInfo, WeekStartDay } from "@/types";
 
@@ -18,6 +17,7 @@ interface CalendarMonthGridProps {
     month: number;
     selectedDay: number | null;
     dayInfoMap: Map<string, DayInfo>;
+    todayKey: string;
     weekStartDay: WeekStartDay;
     onSelectDay: (day: number) => void;
 }
@@ -33,12 +33,11 @@ export function CalendarMonthGrid({
     month,
     selectedDay,
     dayInfoMap,
+    todayKey,
     weekStartDay,
     onSelectDay,
 }: CalendarMonthGridProps) {
     const { locale } = useTranslation();
-    const today = new Date();
-    const todayKey = toDateKey(Math.floor(today.getTime() / 1000));
     const dayLabels = getDayLabels(weekStartDay, locale);
 
     // 月の日数
