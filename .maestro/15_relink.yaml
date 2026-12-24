@@ -54,17 +54,30 @@ name: Choose the original again
       - waitForAnimationToEnd
 - runFlow:
     when:
-      visible: "Not Now|今はしない"
+      visible: "Don.t Allow|許可しない"
     commands:
-      - tapOn: "Not Now|今はしない"
+      - tapOn: "Don.t Allow|許可しない"
       - waitForAnimationToEnd
-- tapOn: "(Video|ビデオ), (three seconds|三秒|3 seconds|3秒).*"
+- takeScreenshot: 141_photos_grid
+# The middle one of the three movies in the last row, oldest first: the Hakuba movie.
+- runFlow:
+    when:
+      visible: "(Video|ビデオ), .*"
+    commands:
+      - tapOn: "(Video|ビデオ), (three seconds|三秒|3 seconds|3秒).*"
+- runFlow:
+    when:
+      visible: "ライブラリ|Library"
+      notVisible: "Delete|削除|ゴミ箱"
+    commands:
+      - tapOn:
+          point: "50%,54%"
 - waitForAnimationToEnd
-- takeScreenshot: 141_photos_movie
+- takeScreenshot: 142_photos_movie
 - tapOn: "Delete|削除|ゴミ箱"
 - waitForAnimationToEnd
-- takeScreenshot: 142_photos_confirm
-- tapOn: "Delete Video|ビデオを削除"
+- takeScreenshot: 149_photos_confirm
+- tapOn: "Delete Video|ビデオを削除|Delete.*Video.*|.*ビデオ.*を削除"
 - waitForAnimationToEnd
 - takeScreenshot: 143_photos_deleted
 
