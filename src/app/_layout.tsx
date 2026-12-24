@@ -37,6 +37,7 @@ import {
     updateVideoCapturedAt,
 } from "@/database/repositories/videoRepository";
 import { useTranslation } from "@/i18n/useTranslation";
+import { clearImportCache } from "@/services/importStaging";
 import { getAssetInfo, isSyntheticAssetId } from "@/services/mediaService";
 import { cleanupOrphanedFiles } from "@/services/orphanedFileCleanupService";
 import {
@@ -209,6 +210,8 @@ export default function RootLayout() {
 
         let cancelled = false;
         (async () => {
+            // No screen is up yet, so no import can be using these files.
+            await clearImportCache();
             try {
                 const needed = await isThumbnailMigrationNeeded();
                 if (cancelled) return;

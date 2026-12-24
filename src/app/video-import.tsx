@@ -245,7 +245,7 @@ export default function VideoImportScreen() {
                 )}
 
                 {/* Metadata loading indicator */}
-                {selection.isLoadingMeta && (
+                {(selection.isLoadingMeta || selection.isAwaitingPick) && (
                     <View style={styles.metaLoading}>
                         <ActivityIndicator size="small" color={Colors.accent} />
                         <Text style={styles.metaLoadingText}>{t("import.metaLoading")}</Text>

@@ -189,7 +189,10 @@ export default function DashboardScreen() {
                             flush
                             accessory={
                                 <PressableScale
-                                    onPress={() => router.push("/(tabs)/search")}
+                                    // Search keeps its last filter, so name the one wanted here (#115)
+                                    onPress={() =>
+                                        openSearch({ dateFrom: season.dateFrom, dateTo: season.dateTo })
+                                    }
                                     hitSlop={12}
                                     accessibilityRole="button"
                                 >

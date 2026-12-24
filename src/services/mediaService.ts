@@ -1,4 +1,5 @@
 import * as MediaLibrary from "expo-media-library";
+import { Asset } from "expo-media-library/next";
 
 import type { PhotosAccess } from "../utils/playbackSource";
 import { isPhotosLibraryError } from "../utils/photosErrors";
@@ -103,6 +104,29 @@ export async function lookupAssetWithDownload(assetId: string): Promise<AssetLoo
         );
     } catch {
         return { status: "failed" };
+    }
+}
+
+/** Capture date and location of an asset, as Photos records them */
+export interface AssetCaptureInfo {
+    /** Unix milliseconds */
+    creationTime: number | null;
+    location: { latitude: number; longitude: number } | null;
+}
+
+/**
+ * Reads the capture date and location without opening the movie, so it works when
+ * `lookupAssetWithDownload` fails on the movie itself, as it can for slow motion (#102).
+ */
+export async function getAssetCaptureInfo(assetId: string): Promise<AssetCaptureInfo | null> {
+    try {
+        const asset = new Asset(`ph://${assetId}`);
+        return {
+            creationTime: await asset.getCreationTime(),
+            location: await asset.getLocation(),
+        };
+    } catch {
+        return null;
     }
 }
 

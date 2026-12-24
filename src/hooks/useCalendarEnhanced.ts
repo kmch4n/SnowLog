@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useAppPreference } from "./useAppPreference";
+import { useToday } from "./useToday";
 import { useVideos } from "./useVideos";
 import { getDiaryDateKeysInRange } from "@/database/repositories/diaryEntryRepository";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -8,7 +9,6 @@ import {
     getWeekDateRange,
     getWeekDates,
     getWeekNumber,
-    getWeekOffsetForDate,
 } from "@/utils/calendarUtils";
 import { endOfMonth, startOfMonth, toDateKey } from "@/utils/dateUtils";
 import type {
@@ -35,7 +35,9 @@ export function useCalendarEnhanced() {
     const [month, setMonth] = useState(today.getMonth() + 1); // 1-based
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
     const [viewMode, setViewMode] = useState<CalendarViewMode>("month");
-    const [weekOffset, setWeekOffset] = useState(0);
+    // A date in the displayed week. An offset from today would move when the day changes (#111)
+    const [weekAnchor, setWeekAnchor] = useState(today);
+    const todayKey = useToday();
 
     const [weekStartDay] = useAppPreference("weekStartDay", "monday");
     const typedWeekStartDay: WeekStartDay = isWeekStartDay(weekStartDay)
@@ -53,8 +55,8 @@ export function useCalendarEnhanced() {
     );
 
     const weekDates = useMemo(
-        () => getWeekDates(new Date(), weekOffset, typedWeekStartDay),
-        [weekOffset, typedWeekStartDay]
+        () => getWeekDates(weekAnchor, 0, typedWeekStartDay),
+        [weekAnchor, typedWeekStartDay]
     );
 
     const weekFilter = useMemo<FilterOptions>(
@@ -200,13 +202,13 @@ export function useCalendarEnhanced() {
 
     const prevWeek = useCallback(() => {
         setSelectedDay(null);
-        setWeekOffset((o) => o - 1);
-    }, []);
+        setWeekAnchor((anchor) => getWeekDates(anchor, -1, typedWeekStartDay)[0]);
+    }, [typedWeekStartDay]);
 
     const nextWeek = useCallback(() => {
         setSelectedDay(null);
-        setWeekOffset((o) => o + 1);
-    }, []);
+        setWeekAnchor((anchor) => getWeekDates(anchor, 1, typedWeekStartDay)[0]);
+    }, [typedWeekStartDay]);
 
     const toggleViewMode = useCallback(() => {
         if (viewMode === "month") {
@@ -219,7 +221,7 @@ export function useCalendarEnhanced() {
                 : isDisplayedMonth
                     ? now
                     : new Date(year, month - 1, 1);
-            setWeekOffset(getWeekOffsetForDate(now, target, typedWeekStartDay));
+            setWeekAnchor(target);
             setViewMode("week");
         } else {
             // 週→月: 選択日があればその日、なければ週の先頭日が属する月へ
@@ -233,10 +235,11 @@ export function useCalendarEnhanced() {
             setViewMode("month");
         }
         setSelectedDay(null);
-    }, [viewMode, selectedDay, year, month, weekDates, typedWeekStartDay]);
+    }, [viewMode, selectedDay, year, month, weekDates]);
 
     return {
         // 共通
+        todayKey,
         year,
         month,
         selectedDay,

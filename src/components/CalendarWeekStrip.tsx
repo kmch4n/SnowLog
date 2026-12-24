@@ -10,6 +10,7 @@ interface CalendarWeekStripProps {
     weekDates: Date[];
     selectedDay: number | null;
     dayInfoMap: Map<string, DayInfo>;
+    todayKey: string;
     weekStartDay: WeekStartDay;
     onSelectDay: (day: number) => void;
 }
@@ -21,12 +22,11 @@ export function CalendarWeekStrip({
     weekDates,
     selectedDay,
     dayInfoMap,
+    todayKey,
     weekStartDay,
     onSelectDay,
 }: CalendarWeekStripProps) {
     const { locale } = useTranslation();
-    const today = new Date();
-    const todayKey = toDateKey(Math.floor(today.getTime() / 1000));
     const dayLabels = getDayLabels(weekStartDay, locale);
 
     return (

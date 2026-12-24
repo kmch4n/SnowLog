@@ -21,6 +21,7 @@ import {
 import { IconNames } from "@/constants/icons";
 import { MIN_TOUCH, SCREEN_MARGIN, Type } from "@/constants/theme";
 import { useTranslation } from "@/i18n/useTranslation";
+import { hapticError } from "@/services/hapticsService";
 import { formatDate } from "@/utils/dateUtils";
 import { DiaryOptionChips } from "./DiaryOptionChips";
 import { SkiResortSearch } from "./SkiResortSearch";
@@ -146,21 +147,42 @@ export function DiaryEditModal({
         expenses !== "" ||
         numberOfRuns !== "";
 
+    const deleteAndClose = useCallback(async () => {
+        try {
+            await onDelete();
+        } catch {
+            hapticError();
+            Alert.alert(t("diary.deleteFailed.title"), t("diary.deleteFailed.body"));
+            return;
+        }
+        onClose();
+    }, [onDelete, onClose, t]);
+
     // Auto-save on close: save if any field has content, confirm delete if editing an empty entry
     const handleClose = useCallback(async () => {
         if (hasContent) {
-            await onSave({
-                dateKey,
-                skiResortName: skiResortName || null,
-                weather: weather || null,
-                snowCondition: snowConditions.length > 0 ? JSON.stringify(snowConditions) : null,
-                impressions: impressions.trim(),
-                temperature: parseIntOrNull(temperature),
-                companions: companions.trim() || null,
-                fatigueLevel,
-                expenses: parseIntOrNull(expenses),
-                numberOfRuns: parseIntOrNull(numberOfRuns),
-            });
+            try {
+                await onSave({
+                    dateKey,
+                    skiResortName: skiResortName || null,
+                    weather: weather || null,
+                    snowCondition: snowConditions.length > 0 ? JSON.stringify(snowConditions) : null,
+                    impressions: impressions.trim(),
+                    temperature: parseIntOrNull(temperature),
+                    companions: companions.trim() || null,
+                    fatigueLevel,
+                    expenses: parseIntOrNull(expenses),
+                    numberOfRuns: parseIntOrNull(numberOfRuns),
+                });
+            } catch {
+                // Stay open, so the text survives; × was the only way out (#113)
+                hapticError();
+                Alert.alert(t("diary.saveFailed.title"), t("diary.saveFailed.body"), [
+                    { text: t("diary.saveFailed.keepEditing"), style: "cancel" },
+                    { text: t("diary.saveFailed.discard"), style: "destructive", onPress: onClose },
+                ]);
+                return;
+            }
             onClose();
         } else if (isEditing) {
             // Existing entry was cleared — confirm deletion
@@ -169,10 +191,7 @@ export function DiaryEditModal({
                 {
                     text: t("common.delete"),
                     style: "destructive",
-                    onPress: async () => {
-                        await onDelete();
-                        onClose();
-                    },
+                    onPress: () => void deleteAndClose(),
                 },
             ]);
         } else {
@@ -192,7 +211,7 @@ export function DiaryEditModal({
         expenses,
         numberOfRuns,
         onSave,
-        onDelete,
+        deleteAndClose,
         onClose,
         t,
     ]);
@@ -203,13 +222,10 @@ export function DiaryEditModal({
             {
                 text: t("common.delete"),
                 style: "destructive",
-                onPress: async () => {
-                    await onDelete();
-                    onClose();
-                },
+                onPress: () => void deleteAndClose(),
             },
         ]);
-    }, [onDelete, onClose, t]);
+    }, [deleteAndClose, t]);
 
     // Convert dateKey "YYYY-MM-DD" to displayable date
     const displayDate = (() => {
