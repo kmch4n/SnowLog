@@ -27,6 +27,11 @@ tags: [needs-import]
     id: "detail-memo-input"
 - inputText: "memo check"
 - takeScreenshot: 20_detail_typed
+# The movie is on the device, so the player must not ask for a download or fail.
+- assertNotVisible:
+    id: "playback-needs-download"
+- assertNotVisible:
+    id: "playback-failed"
 - runFlow: subflows/back.yaml
 
 # Reopen: both edits were saved.

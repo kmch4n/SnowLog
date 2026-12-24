@@ -281,6 +281,7 @@ test("the scanner is not vacuous", () => {
     );
 
     assert.deepEqual([...scan.templatePrefixes].sort(), [
+        "diary.fatigue.",
         "diary.snow.",
         "diary.weather.",
         "import.bulk.steps.",

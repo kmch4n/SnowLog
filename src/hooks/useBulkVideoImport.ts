@@ -14,11 +14,17 @@ import { useTranslation } from "@/i18n/useTranslation";
 import { setPendingBulkImportSummary } from "@/services/bulkImportSummaryService";
 import { hapticError, hapticSuccess, hapticWarning } from "@/services/hapticsService";
 import { importVideo, type ImportableAsset } from "@/services/importService";
-import { deleteStagedFile, isSupportedImportUri, stageAssetFile } from "@/services/importStaging";
 import {
-    getAssetInfoWithDownload,
+    deleteStagedFile,
+    discardPickedFile,
+    pickImportSource,
+    stageAssetFile,
+} from "@/services/importStaging";
+import {
+    getAssetCaptureInfo,
     lookupAssetWithDownload,
     requestPhotosAccess,
+    type AssetCaptureInfo,
 } from "@/services/mediaService";
 import type { BulkImportGpsGroup, BulkImportItem } from "@/types";
 import { SYNTHETIC_ASSET_ID_PREFIX } from "@/utils/assetId";
@@ -151,6 +157,19 @@ export function useBulkVideoImport() {
         []
     );
 
+    /** Hands the result to Home, which shows it the next time it has focus. */
+    const storeSummary = useCallback(
+        (successCount: number, skippedCount: number, errorCount: number) => {
+            setPendingBulkImportSummary({
+                successCount,
+                skippedCount,
+                errorCount,
+                notAccessibleCount: bulkNotAccessibleCountRef.current,
+            });
+        },
+        []
+    );
+
     /** Store the summary, then return to Home where the alert is shown. */
     const showBulkSummary = useCallback(
         (successCount: number, skippedCount: number, errorCount: number) => {
@@ -161,17 +180,12 @@ export function useBulkVideoImport() {
                 hapticSuccess();
             }
 
-            setPendingBulkImportSummary({
-                successCount,
-                skippedCount,
-                errorCount,
-                notAccessibleCount,
-            });
+            storeSummary(successCount, skippedCount, errorCount);
             completionExitRef.current = true;
             resetBulkImportState();
             router.back();
         },
-        [resetBulkImportState, router]
+        [resetBulkImportState, router, storeSummary]
     );
 
     /** 一括インポートのコアロジック */
@@ -219,7 +233,8 @@ export function useBulkVideoImport() {
 
                 try {
                     // メタデータ取得（GPS + localUri）
-                    let assetInfo: Awaited<ReturnType<typeof getAssetInfoWithDownload>> | null = null;
+                    let captured: Partial<AssetCaptureInfo> | null = null;
+                    let libraryUri: string | null | undefined = null;
                     if (asset.assetId) {
                         setBulkStep("downloading");
                         const lookup = await lookupAssetWithDownload(asset.assetId);
@@ -232,13 +247,18 @@ export function useBulkVideoImport() {
                         ) {
                             throw new OutsideLimitedSelectionError();
                         }
-                        assetInfo = lookup.status === "found" ? lookup.info : null;
+                        if (lookup.status === "found") {
+                            captured = lookup.info;
+                            libraryUri = lookup.info.localUri;
+                        } else if (lookup.status === "failed") {
+                            captured = await getAssetCaptureInfo(asset.assetId);
+                        }
                     }
 
                     // ファイルをステージング
                     setBulkStep("staging");
-                    const sourceUri = assetInfo?.localUri ?? asset.uri ?? null;
-                    if (!sourceUri || !isSupportedImportUri(sourceUri)) {
+                    const sourceUri = pickImportSource([asset.uri, libraryUri]);
+                    if (!sourceUri) {
                         throw new Error(t("import.bulk.unsupported"));
                     }
                     const stagedUri = await stageAssetFile(sourceUri, asset.fileName);
@@ -250,7 +270,7 @@ export function useBulkVideoImport() {
                             (asset.exif?.DateTimeOriginal
                                 ? parseExifDateTime(asset.exif.DateTimeOriginal)
                                 : null) ??
-                            assetInfo?.creationTime ??
+                            captured?.creationTime ??
                             Date.now();
 
                         const mediaAsset: ImportableAsset = {
@@ -279,10 +299,10 @@ export function useBulkVideoImport() {
                         item.capturedAt = Math.floor(creationTime / 1000);
 
                         // GPS スキー場検出
-                        if (assetInfo?.location) {
+                        if (captured?.location) {
                             const nearby = findNearbySkiResorts(
-                                assetInfo.location.latitude,
-                                assetInfo.location.longitude
+                                captured.location.latitude,
+                                captured.location.longitude
                             );
                             if (nearby.length > 0) {
                                 item.detectedResort = nearby[0].name;
@@ -338,13 +358,15 @@ export function useBulkVideoImport() {
             if (!bulkStopRequestedRef.current && gpsGroups.length > 0) {
                 setBulkGpsGroups(gpsGroups);
                 setBulkNoGpsCount(noGpsCount);
+                // This screen can be swiped away; applying or skipping stores it again (#107).
+                storeSummary(successCount, skipped, errorCount);
                 setBulkPhase("gps-confirm");
             } else {
                 // GPS 検出なし → サマリーを表示して戻る
                 showBulkSummary(successCount, skipped, errorCount);
             }
         },
-        [buildGpsGroups, showBulkSummary, t]
+        [buildGpsGroups, showBulkSummary, storeSummary, t]
     );
 
     /** 複数動画を選択して一括インポートを開始する */
@@ -421,7 +443,11 @@ export function useBulkVideoImport() {
             return;
         }
 
+        const discardPickedFiles = () =>
+            Promise.all(pickerResult.assets?.map((asset) => discardPickedFile(asset.uri)) ?? []);
+
         if (bulkStopRequestedRef.current) {
+            await discardPickedFiles();
             resetBulkImportState();
             return;
         }
@@ -444,6 +470,9 @@ export function useBulkVideoImport() {
             const message =
                 error instanceof Error ? error.message : t("common.unknownError");
             Alert.alert(t("import.importFailed"), message);
+        } finally {
+            // Staging moved the files it used; skipped, refused and stopped items remain (#104)
+            await discardPickedFiles();
         }
     }, [processBulkImport, resetBulkImportState, t]);
 

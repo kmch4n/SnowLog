@@ -31,13 +31,21 @@ interface SkiResortSearchProps {
 
 const MAX_RESULTS = 20;
 
+/** 前後の空白を除いてマスターの名前と完全に一致するスキー場 */
+function findMasterResort(text: string): SkiResort | null {
+    const name = text.trim();
+    return (SKI_RESORTS as SkiResort[]).find((resort) => resort.name === name) ?? null;
+}
+
 /**
  * スキー場名のインクリメンタル検索コンポーネント
  * src/constants/skiResorts.json のマスターデータからフィルタリングする
  *
  * 値が決まるのは、候補・チップを選んだとき、×で消したとき、入力を空にしたとき、
- * マスターの名前と完全に一致する文字（✓ が付いている状態）のまま入力欄を離れたとき。
- * 一致しない途中の文字のまま離れたら、表示を保存済みの値に戻す。以前は入力欄の
+ * 入力した文字がマスターの名前と完全に一致した（✓ が付いた）とき。保存ボタンは入力欄の
+ * フォーカスを外さないので、離れるのを待つと ✓ の付いた名前が保存されない（#106）。
+ * 一致した後も入力を続けたら、打ち始める前の値に戻す。
+ * 一致しない途中の文字のまま離れたら、表示を今の値に戻す。以前は入力欄の
  * 文字と保存された値が食い違ったままになり、消したつもりの絞り込みや名前が残っていた。
  */
 export function SkiResortSearch({
@@ -52,19 +60,19 @@ export function SkiResortSearch({
     const [favorites, setFavorites] = useState<string[]>([]);
     const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const selectedMasterResort = useMemo<SkiResort | null>(() => {
-        const normalizedQuery = query.trim();
-        if (!normalizedQuery) return null;
-        return (SKI_RESORTS as SkiResort[]).find((r) => r.name === normalizedQuery) ?? null;
-    }, [query]);
+    const selectedMasterResort = useMemo(() => findMasterResort(query), [query]);
 
-    // 最新の value。blur 後の確定処理は 200ms 遅れて走るので、その間に親が値を
-    // 変えた（clearAll など）かをこれで見る
-    const valueRef = useRef(value);
+    // 今の値。親から受け取ったもの、またはこの入力欄が最後に報告したもの
+    const currentValueRef = useRef(value);
+    // 打ち始める前の値。一致した名前からさらに入力を続けたときに戻す先
+    const valueBeforeTypingRef = useRef(value);
 
-    // 親から value が変化したとき（clearAll など）に内部状態を同期する
+    // 親が value を変えたとき（clearAll など）に表示を同期する。自分が報告した値が
+    // 返ってきただけなら、入力中の文字に触れない
     useEffect(() => {
-        valueRef.current = value;
+        if (value === currentValueRef.current) return;
+        currentValueRef.current = value;
+        valueBeforeTypingRef.current = value;
         setQuery(value ?? "");
     }, [value]);
 
@@ -104,51 +112,31 @@ export function SkiResortSearch({
         }
     }
 
+    /** 候補・チップ・× で値を決める */
+    function choose(name: string | null) {
+        cancelPendingBlur();
+        setQuery(name ?? "");
+        currentValueRef.current = name;
+        valueBeforeTypingRef.current = name;
+        onSelect(name);
+    }
+
     function handleSelect(resort: SkiResort) {
-        cancelPendingBlur();
-        setQuery(resort.name);
         setIsFocused(false);
-        onSelect(resort.name);
-    }
-
-    function handleClear() {
-        cancelPendingBlur();
-        setQuery("");
-        onSelect(null);
-    }
-
-    function handleFavoriteSelect(name: string) {
-        cancelPendingBlur();
-        setQuery(name);
-        onSelect(name);
-    }
-
-    function handleSuggestionSelect(name: string) {
-        cancelPendingBlur();
-        setQuery(name);
-        onSelect(name);
+        choose(resort.name);
     }
 
     function handleChangeText(text: string) {
         setQuery(text);
-        // 入力を空にしたら × と同じく値を消す
-        if (!text.trim() && value) {
-            onSelect(null);
-        }
-    }
+        // 候補を選んだ後もキーボードは出たままで onFocus は来ないので、入力で候補を出し直す（#112）
+        setIsFocused(true);
 
-    // 入力欄を離れたときの確定。blur の時点の文字で判断する（離れた後に文字は変わらない）。
-    // その間に親が値を変えていたら、そちらが新しいので何もしない
-    function settleTypedText(typed: string, valueAtBlur: string | null) {
-        if (valueRef.current !== valueAtBlur) return;
-        const normalized = typed.trim();
-        if (!normalized || normalized === valueAtBlur) return;
-        const exact = (SKI_RESORTS as SkiResort[]).find((r) => r.name === normalized);
-        if (exact) {
-            setQuery(exact.name);
-            onSelect(exact.name);
-        } else {
-            setQuery(valueAtBlur ?? "");
+        // 入力を空にしたら × と同じく値を消す
+        if (!text.trim()) valueBeforeTypingRef.current = null;
+        const next = findMasterResort(text)?.name ?? valueBeforeTypingRef.current;
+        if (next !== currentValueRef.current) {
+            currentValueRef.current = next;
+            onSelect(next);
         }
     }
 
@@ -180,12 +168,11 @@ export function SkiResortSearch({
                     onChangeText={handleChangeText}
                     onFocus={() => setIsFocused(true)}
                     onBlur={() => {
-                        const typed = query;
-                        const valueAtBlur = value;
                         blurTimeoutRef.current = setTimeout(() => {
                             setIsFocused(false);
                             blurTimeoutRef.current = null;
-                            settleTypedText(typed, valueAtBlur);
+                            // 一致した名前は入力中に確定済み。途中の文字は今の値に戻す
+                            setQuery(currentValueRef.current ?? "");
                         }, 200);
                     }}
                     placeholder={t("components.skiResortSearch.placeholder")}
@@ -193,7 +180,7 @@ export function SkiResortSearch({
                 />
                 {query.length > 0 && (
                     <TouchableOpacity
-                        onPress={handleClear}
+                        onPress={() => choose(null)}
                         style={styles.clearButton}
                         accessibilityRole="button"
                         accessibilityLabel={t("a11y.clearResort")}
@@ -223,7 +210,7 @@ export function SkiResortSearch({
                             <TouchableOpacity
                                 key={name}
                                 style={styles.contextSuggestionChip}
-                                onPress={() => handleSuggestionSelect(name)}
+                                onPress={() => choose(name)}
                                 accessibilityRole="button"
                             >
                                 <Text style={styles.contextSuggestionChipText}>{name}</Text>
@@ -246,7 +233,7 @@ export function SkiResortSearch({
                         <TouchableOpacity
                             key={name}
                             style={styles.favoriteChip}
-                            onPress={() => handleFavoriteSelect(name)}
+                            onPress={() => choose(name)}
                             accessibilityRole="button"
                         >
                             <Icon
