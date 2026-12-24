@@ -1,0 +1,118 @@
+# A record whose original was deleted from Photos says so, and the user can choose a
+# movie again (#85). Another movie than the original has to
+# be confirmed. Starts from an empty app and deletes a movie from the simulator's
+# library, so it must stay the last flow.
+appId: com.kmch4n.snowlog
+name: Choose the original again
+---
+- launchApp:
+    clearState: true
+    permissions:
+      photos: all
+- extendedWaitUntil:
+    visible:
+      id: "home-import-button"
+    timeout: 60000
+- tapOn:
+    id: "home-import-button"
+- extendedWaitUntil:
+    visible:
+      id: "import-pick-video"
+    timeout: 20000
+- tapOn:
+    id: "import-pick-video"
+- extendedWaitUntil:
+    visible: "ビデオ, 三秒, .*"
+    timeout: 20000
+- tapOn: "ビデオ, 三秒, .*"
+- extendedWaitUntil:
+    visible: ".*撮影地の近くのスキー場.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "import-save"
+    direction: DOWN
+- tapOn:
+    id: "import-save"
+- extendedWaitUntil:
+    visible:
+      id: "video-card"
+    timeout: 30000
+- stopApp
+
+# Delete the movie in the Photos app. Its language may differ from the app's.
+- launchApp:
+    appId: com.apple.mobileslideshow
+    stopApp: true
+- waitForAnimationToEnd
+- takeScreenshot: 140_photos_app
+- runFlow:
+    when:
+      visible: "Continue|続ける"
+    commands:
+      - tapOn: "Continue|続ける"
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Not Now|今はしない"
+    commands:
+      - tapOn: "Not Now|今はしない"
+      - waitForAnimationToEnd
+- tapOn: "(Video|ビデオ), (three seconds|三秒|3 seconds|3秒).*"
+- waitForAnimationToEnd
+- takeScreenshot: 141_photos_movie
+- tapOn: "Delete|削除|ゴミ箱"
+- waitForAnimationToEnd
+- takeScreenshot: 142_photos_confirm
+- tapOn: "Delete Video|ビデオを削除"
+- waitForAnimationToEnd
+- takeScreenshot: 143_photos_deleted
+
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "video-card"
+    timeout: 60000
+- tapOn:
+    id: "video-card"
+- extendedWaitUntil:
+    visible: "元の動画ファイルが見つかりません"
+    timeout: 20000
+- takeScreenshot: 144_missing
+- tapOn: "写真から選び直す"
+- extendedWaitUntil:
+    visible: "ビデオ, .*"
+    timeout: 20000
+- takeScreenshot: 145_picker
+- tapOn:
+    text: "ビデオ, .*"
+    index: 0
+- extendedWaitUntil:
+    visible: "別の動画かもしれません"
+    timeout: 30000
+- takeScreenshot: 146_confirm
+- tapOn: "つなぐ"
+- extendedWaitUntil:
+    notVisible: "元の動画ファイルが見つかりません"
+    timeout: 20000
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "playback-failed"
+- takeScreenshot: 147_relinked
+
+# The new reference is stored.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "video-card"
+    timeout: 60000
+- tapOn:
+    id: "video-card"
+- extendedWaitUntil:
+    visible:
+      id: "detail-title-input"
+    timeout: 20000
+- waitForAnimationToEnd
+- assertNotVisible: "元の動画ファイルが見つかりません"
+- takeScreenshot: 148_after_relaunch
