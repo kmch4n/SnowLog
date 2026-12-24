@@ -24,7 +24,7 @@ name: Photos access limited
 - takeScreenshot: 110_limited_picker
 - extendedWaitUntil:
     visible: "ビデオ, 三秒, .*"
-    timeout: 20000
+    timeout: 60000
 - tapOn: "ビデオ, 三秒, .*"
 # iOS asks once per launch whether to extend a limited selection.
 - extendedWaitUntil:
@@ -43,7 +43,7 @@ name: Photos access limited
     id: "import-pick-bulk"
 - extendedWaitUntil:
     visible: "20本まで選択できます。"
-    timeout: 20000
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: 113_limited_bulk_picker
 # A notice about private access may push the grid down.

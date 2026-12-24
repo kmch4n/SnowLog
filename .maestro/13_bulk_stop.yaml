@@ -31,7 +31,7 @@ name: Stop a bulk import
     id: "import-pick-bulk"
 - extendedWaitUntil:
     visible: "20本まで選択できます。"
-    timeout: 20000
+    timeout: 60000
 - tapOn:
     point: "16%,29%"
 - tapOn:

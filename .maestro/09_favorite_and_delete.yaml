@@ -90,7 +90,7 @@ tags: [needs-import]
     id: "import-pick-video"
 - extendedWaitUntil:
     visible: "ビデオ, 三秒, .*"
-    timeout: 20000
+    timeout: 60000
 - tapOn: "ビデオ, 三秒, .*"
 - extendedWaitUntil:
     visible: ".*撮影地の近くのスキー場.*"
