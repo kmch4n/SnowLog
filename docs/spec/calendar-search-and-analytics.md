@@ -8,9 +8,11 @@ Date-filter endpoints use local `startOfMonth` and `endOfMonth`, expressed in Un
 
 ## Calendar: month and week presentations
 
-The `calendar` tab renders `CalendarMonthGrid` or `CalendarWeekStrip` and a selected-day details panel. `useCalendarEnhanced` owns year/month, selected day, `viewMode` (`month`/`week`), week offset, filters and aggregation. The screen supports navigation between months/weeks, tapping date cells and toggling presentation; its gesture path uses Reanimated/Gesture Handler and must not conflict with native scrolling.
+The `calendar` tab renders `CalendarMonthGrid` or `CalendarWeekStrip` and a selected-day details panel. `useCalendarEnhanced` owns year/month, selected day, `viewMode` (`month`/`week`), the displayed week, filters and aggregation. The screen supports navigation between months/weeks, tapping date cells and toggling presentation; its gesture path uses Reanimated/Gesture Handler and must not conflict with native scrolling.
 
 The week starts on **Monday or Sunday**, controlled by the persisted `app_preferences.weekStartDay` key (default Monday). `calendarUtils.ts` owns weekday labels, month offset, week-date generation and week-number calculations. Week math works in local time, including week boundaries that span months.
+
+iOS can keep the app suspended for days, so nothing on this screen may depend on the day it was opened. The displayed week is stored as a date in that week, not as an offset from today. `useToday` supplies the key for the today ring and refreshes it when the tab gains focus and when the app becomes active (Issue #111).
 
 Each calendar day aggregates matching videos into `DayInfo`:
 
@@ -42,7 +44,9 @@ The day cell can display a count/thumbnail, resort color indicators and a diary 
 | Expenses | Nullable integer | JPY |
 | Number of runs | Nullable integer | Count |
 
-The editor populates fields from an existing diary, exposes additional fields in an optional section, and supports automatic save on close **when content exists**. For an existing entry emptied of content, deletion follows a confirmation flow rather than silently overwriting. An explicit delete control also confirms removal. A diary persists independently of videos: deleting all videos for a date does not imply deleting that diary.
+The editor populates fields from an existing diary, exposes additional fields in an optional section, and supports automatic save on close **when content exists**. For an existing entry emptied of content, deletion follows a confirmation flow rather than silently overwriting. An explicit delete control also confirms removal. When the save fails, the editor stays open with its text and an alert offers to keep editing or to discard; a failed delete shows an alert (Issue #113).
+
+`DiaryCard` summarizes weather, snow, resort and impressions. An entry with none of these shows its optional values, so it is never an empty box (Issue #114). A diary persists independently of videos: deleting all videos for a date does not imply deleting that diary.
 
 The DB uses `date_key` as a unique conflict target for a full-field upsert and tracks created/updated Unix-second timestamps.
 
@@ -85,7 +89,7 @@ The older November–May season left June–October footage outside all seasons.
 | Activity heatmap | Video count per local day, ascending by date key |
 | Recent videos | Up to 5 latest captures, with full data normalized and tags added |
 
-The dashboard renders Summary Cards, resort ranking bars, technique distribution bars, monthly bars with switchable video/day metric, an activity heatmap and recent video cards. Interactive chart elements can navigate to Search with appropriate resort, month or day filters; navigate via `buildSearchHref`, not by inventing a parallel filter format.
+The dashboard renders Summary Cards, resort ranking bars, technique distribution bars, monthly bars with switchable video/day metric, an activity heatmap and recent video cards. Interactive chart elements can navigate to Search with appropriate resort, month or day filters; navigate via `buildSearchHref`, not by inventing a parallel filter format. "See more" under the recent videos opens Search with the dates of the displayed season; Search keeps its own filter, so a link without one would show whatever was filtered last (Issue #115).
 
 **Caveat:** Ski days are inferred from the **existence of video rows** on a day. A diary-only day is not automatically a ski day in the video-based dashboard aggregates. Technique counts can exceed the number of videos because multiple techniques may be assigned to one video.
 
