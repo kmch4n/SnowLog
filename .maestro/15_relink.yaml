@@ -8,7 +8,7 @@ name: Choose the original again
 - launchApp:
     clearState: true
     permissions:
-      photos: all
+      photos: allow
 - extendedWaitUntil:
     visible:
       id: "home-import-button"
