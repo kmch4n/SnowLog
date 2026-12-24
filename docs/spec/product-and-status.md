@@ -28,7 +28,7 @@ Check `package.json`, `app.json`, and `eas.json` for exact current versions and 
 - Import one video with editable metadata or import up to **20 videos** in a sequential batch. Duplicate Photos asset identifiers are detected. Progress, per-item outcomes and optional post-import GPS-resort confirmation are present.
 - Suggest resorts from metadata GPS coordinates against the bundled resort catalog, with manual selection and same-day/recent suggestions. The nearest result is not always silently applied.
 - List stored videos in Home, switch all/favorites, choose sorting or resort grouping, switch between a grid led by a full-bleed hero and a compact list, act on a video from its context menu (iOS) or by swiping a list row, and select several videos for favorite changes and deletion.
-- Edit title, memo, resort, technique list, tags, and favorite flag in video detail. Playback uses either a Photos URI or an app-managed local file, depending on the row's storage mode.
+- Edit title, capture date and time, memo, resort, technique list, tags, and favorite flag in video detail. Playback uses either a Photos URI or an app-managed local file, depending on the row's storage mode.
 - Search by filename/title/memo and combine resort, tags, date limits and favorite filters.
 - Browse calendar months and weeks, inspect the selected day's videos, and create/update/delete one diary entry per local date.
 - Inspect 12-month season metrics, including days, counts, durations, resorts, techniques, trends, heatmap and recent videos.
@@ -43,7 +43,6 @@ Check `package.json`, `app.json`, and `eas.json` for exact current versions and 
 | New native PhotoKit import adapter | Foundation classes and Expo constant-only module exist; picker/metadata/preparation API is **not implemented** | Issue #86 Task C |
 | Foreground durable transfer queue | Schema/state machine/runner/recovery primitives exist; no connected write/queue UI in shipping import flow | Issue #86 Tasks D–G |
 | Cross-device Photos re-link | Not implemented; iCloud device backup alone does not reconnect all Photos IDs | Issue #85 |
-| Capture-date editor | Existing date repair is automated, not a user editing control | Issue #93 |
 | Android product | Not supported | Product scope |
 | Server sync, login, analytics SDK | Not part of the app | Repo dependency and architecture review |
 | Independent JSON export/restore | Removed for 1.4.0; older documents may discuss it historically | Issue #90, `README.md` |

@@ -162,6 +162,20 @@ export default function VideoDetailScreen() {
         seedMemo(video.memo);
     }, [video, flushTitleSave, flushMemoSave, seedTitle, seedMemo]);
 
+    /** Saves an edited capture date; a default title moves with it (#93) */
+    const handleCapturedAtSave = useCallback(
+        async (capturedAt: number) => {
+            // A title typed less than a second ago is not in the row yet.
+            flushTitleSave();
+            const titleChange = await updateCapturedAt(capturedAt);
+            // Autosave stores the trimmed text, so a stray space is not in the row either.
+            if (titleChange && titleInput.trim() === titleChange.from) {
+                seedTitle(titleChange.to);
+            }
+        },
+        [flushTitleSave, updateCapturedAt, titleInput, seedTitle]
+    );
+
     /** 動画レコードを削除する（確認ダイアログ付き） */
     const handleDelete = useCallback(() => {
         Alert.alert(
@@ -351,7 +365,7 @@ export default function VideoDetailScreen() {
                     <Group flush>
                         <CapturedAtEditor
                             capturedAt={video.capturedAt}
-                            onSave={updateCapturedAt}
+                            onSave={handleCapturedAtSave}
                         />
                         {canOpenPhotosApp && (
                             <>

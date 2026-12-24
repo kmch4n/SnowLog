@@ -75,7 +75,6 @@ The following items are **not** live just because source infrastructure exists:
 | Durable background-safe acquisition | `videoTransferJob.ts`, job repo, runner and recovery planner | Live queue/execution, event wiring, reconcile on startup |
 | Reference-to-copy conversion | `commitConvertedVideo`, transfer payload types | User operation and verified acquisition adapter |
 | Cross-device Photos re-link | Existing Photos IDs and video metadata | Matching, confirmation and safe remapping after restore |
-| User capture-date editing | `updateVideoCapturedAt` | Explicit editor, validation, refresh and analytics invalidation |
 
 For these features consult [Media-priority infrastructure](media-priority-infrastructure.md) and their open GitHub Issues; implementation status is **not** inferred from types, tests or unreferenced functions.
 

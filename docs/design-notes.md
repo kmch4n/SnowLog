@@ -25,7 +25,7 @@ SnowLog のドキュメントは役割で分かれている。**本書は「な�
 
 | 技術 | 役割 | 採用理由 |
 | --- | --- | --- |
-| [Expo SDK 55](https://docs.expo.dev/) / [React Native 0.83.6](https://reactnative.dev/) / [React 19.2](https://react.dev/) | UI フレームワーク | React Compiler を有効化でき、iOS 26 の最新機能（Liquid Glass など）への追従が早いため |
+| [Expo SDK 55](https://docs.expo.dev/) / [React Native 0.83.10](https://reactnative.dev/) / [React 19.2](https://react.dev/) | UI フレームワーク | React Compiler を有効化でき、iOS 26 の最新機能（Liquid Glass など）への追従が早いため |
 | [Expo Router (NativeTabs)](https://docs.expo.dev/router/introduction/) | ルーティング | `typedRoutes: true` による型安全なルーティングと、iOS 26 の NativeTabs／Liquid Glass タブバーへの追従のため |
 | [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/) + [Drizzle ORM](https://orm.drizzle.team/) | ローカル DB | 完全オフライン動作を前提に、スキーマ定義・型推論・マイグレーション運用を単一のソースで管理するため |
 | [expo-media-library](https://docs.expo.dev/versions/latest/sdk/media-library/) / [expo-image-picker](https://docs.expo.dev/versions/latest/sdk/imagepicker/) / [expo-video](https://docs.expo.dev/versions/latest/sdk/video/) / [expo-video-thumbnails](https://docs.expo.dev/versions/latest/sdk/video-thumbnails/) | 動画 I/O | 動画の取り込み・サムネイル生成・再生を Expo エコシステム内で統一するため |
@@ -52,7 +52,7 @@ UI (src/app, src/components)
   ↓
 Hooks (useVideos / useVideoDetail / useDashboard / useCalendarEnhanced / useDiaryEntry / useSelectionMode)
   ↓
-Services (importService / thumbnailService / duplicateDetectionService / exportService / videoDeletionService)
+Services (importService / thumbnailService / duplicateDetectionService / videoDeletionService)
   ↓
 Repositories (videoRepo / tagRepo / diaryEntryRepo / dashboardRepo / favoriteResortRepo / techniqueOptionRepo / appPreferenceRepo)
   ↓

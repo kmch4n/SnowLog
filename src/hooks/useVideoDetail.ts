@@ -13,6 +13,7 @@ import { checkAssetExists } from "../services/mediaService";
 import { deleteVideoWithCleanup } from "../services/videoDeletionService";
 import { t } from "../i18n";
 import type { VideoWithTags } from "../types";
+import { followCaptureDate, type TitleChange } from "../utils/defaultTitle";
 import { parseTechniques } from "../utils/parseTechniques";
 import { normalizeVideoStorageMode } from "../utils/videoStorageMode";
 
@@ -118,11 +119,20 @@ export function useVideoDetail(videoId: string) {
         [videoId, fetchVideo]
     );
 
-    /** Sets the capture date and time the user chose (Unix seconds) and marks it as user-set */
+    /**
+     * Sets the capture date and time the user chose (Unix seconds) and marks it as
+     * user-set. A title that is still the default one moves to the new date; the
+     * change is returned so the screen can update its title input.
+     */
     const updateCapturedAt = useCallback(
-        async (capturedAt: number) => {
-            await setUserCapturedAt(videoId, capturedAt);
+        async (capturedAt: number): Promise<TitleChange | null> => {
+            const row = await getVideoById(videoId);
+            const titleChange = row
+                ? followCaptureDate(row.title, row.capturedAt, capturedAt)
+                : null;
+            await setUserCapturedAt(videoId, capturedAt, titleChange);
             await fetchVideo();
+            return titleChange;
         },
         [videoId, fetchVideo]
     );

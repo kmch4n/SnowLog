@@ -163,6 +163,7 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | `src/utils/bulkImportProgressUtils.ts` | Batch completion counts, phase labels and ETA/progress helpers. |
 | `src/utils/calendarUtils.ts` | Local calendar grid/week math and day aggregation. |
 | `src/utils/dashboardStats.ts` | Twelve-month season analytics aggregation. |
+| `src/utils/defaultTitle.ts` | Title of an unnamed import (capture date and time) and whether it moves with an edited capture date. |
 | `src/utils/capturedAtEdit.ts` | Capture-date edit range (local 2000-01-01 to the editor's opening) and the unchanged check. |
 | `src/utils/dateUtils.ts` | Local dates, display formats and October–September seasons. |
 | `src/utils/debouncedTask.ts` | Cancelable, flushable scheduled async work. |
@@ -289,14 +290,14 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 
 ## Node test suite
 
-The root test runner discovers **52** top-level `scripts/tests/*.test.cjs` files. The additional helper `scripts/tests/helpers/repositoryHarness.cjs` implements reusable SQLite harness infrastructure rather than an independent test entrypoint. The suite is organized by file, not by one universal mock model.
+The root test runner discovers every top-level `scripts/tests/*.test.cjs` file. The additional helper `scripts/tests/helpers/repositoryHarness.cjs` implements reusable SQLite harness infrastructure rather than an independent test entrypoint. The suite is organized by file, not by one universal mock model.
 
 | Test area | Files and representative assertions |
 | --- | --- |
 | Persistence and migrations | `appPreferenceRepository.test.cjs`, `deleteCustomTag.test.cjs`, `diaryEntryRepository.test.cjs` (also favorite resorts), `tagRepository.test.cjs`, `syncTransactions.test.cjs`, `migrationForeignKeys.test.cjs`, `repositoryHarnessDriver.test.cjs`, `repositoryHarnessMigrations.test.cjs` |
-| Video storage, import and deletion | `importService.test.cjs` (import row, files and failure cleanup on real SQLite), `assetId.test.cjs`, `assetLookup.test.cjs`, `bulkImportGpsGroups.test.cjs`, `bulkImportProgressUtils.test.cjs`, `managedVideoPath.test.cjs`, `thumbnailPath.test.cjs`, `videoDeletionOrder.test.cjs`, `orphanCleanupRun.test.cjs`, `videoStorageBackfill.test.cjs`, `videoStorageMigration.test.cjs`, `videoStorageMode.test.cjs` |
+| Video storage, import and deletion | `importService.test.cjs` (import row, files and failure cleanup on real SQLite), `importPickOrder.test.cjs`, `pickScratchFiles.test.cjs`, `assetId.test.cjs`, `assetLookup.test.cjs`, `bulkImportGpsGroups.test.cjs`, `bulkImportProgressUtils.test.cjs`, `managedVideoPath.test.cjs`, `thumbnailPath.test.cjs`, `videoDeletionOrder.test.cjs`, `orphanCleanupRun.test.cjs`, `videoStorageBackfill.test.cjs`, `videoStorageMigration.test.cjs`, `videoStorageMode.test.cjs` |
 | Transfer/network groundwork | `mediaMutationCoordinator.test.cjs`, `mediaPolicy.test.cjs`, `mediaPolicyService.test.cjs`, `snowlogMediaContract.test.cjs`, `videoTransferJob.test.cjs`, `videoTransferJobRepository.test.cjs`, `videoTransferRecovery.test.cjs`, `videoTransferRunner.test.cjs`, `photosErrors.test.cjs`, `playbackSource.test.cjs` |
-| User features and dates | `calendarUtils.test.cjs`, `dashboardStats.test.cjs`, `dateUtils.test.cjs`, `debouncedTask.test.cjs`, `duplicateDetectionService.test.cjs`, `geoUtils.test.cjs`, `homeSwipeDelete.test.cjs`, `capturedAtEdit.test.cjs`, `videoCapturedAt.test.cjs` (user-set date versus startup repair on real SQLite), `parseTechniques.test.cjs`, `searchRouteParams.test.cjs`, `techniqueSeeding.test.cjs`, `videoDetailKeyboardAccessory.test.cjs`, `videoListEquality.test.cjs`, `videoSearch.test.cjs`, `versionUtils.test.cjs` |
+| User features and dates | `calendarUtils.test.cjs`, `dashboardStats.test.cjs`, `dateUtils.test.cjs`, `debouncedTask.test.cjs`, `defaultTitle.test.cjs`, `duplicateDetectionService.test.cjs`, `geoUtils.test.cjs`, `homeSwipeDelete.test.cjs`, `capturedAtEdit.test.cjs`, `videoCapturedAt.test.cjs` (user-set date versus startup repair on real SQLite), `parseTechniques.test.cjs`, `searchRouteParams.test.cjs`, `techniqueSeeding.test.cjs`, `videoDetailKeyboardAccessory.test.cjs`, `videoListEquality.test.cjs`, `videoSearch.test.cjs`, `versionUtils.test.cjs` |
 | Web and localization | `i18nKeys.test.cjs`, `i18nPlural.test.cjs`, `webAlertQueue.test.cjs`, `webEmptyModules.test.cjs`, `webShimParity.test.cjs` |
 | Verification tooling | `maestroSuite.test.cjs` (simulator flow selection and run report) |
 
