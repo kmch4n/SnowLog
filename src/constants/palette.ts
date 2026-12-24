@@ -49,7 +49,7 @@ export const LIGHT_PALETTE: Palette = {
     fillStrong: "#CFDBE7",
     ink: "#0C1A2A",
     inkSecondary: "#45576B",
-    inkTertiary: "#5C6E83",
+    inkTertiary: "#56697E",
     hairline: "#D3DDE8",
     accent: "#0A5BD3",
     accentSoft: "#DCE8FB",

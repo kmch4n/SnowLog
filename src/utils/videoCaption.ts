@@ -18,7 +18,9 @@ export interface VideoCaption {
 const normalize = (text: string) => text.replace(/\s/gu, " ").trim();
 
 /** An import the user did not name is titled with its capture date and time. */
-function hasOwnTitle(video: CaptionSource): boolean {
+export function hasOwnTitle(
+    video: Pick<VideoWithTags, "title" | "capturedAt">
+): boolean {
     if (!video.title?.trim()) return false;
     const title = normalize(video.title);
     return !(["ja", "en"] as const).some(

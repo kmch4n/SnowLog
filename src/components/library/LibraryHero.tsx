@@ -15,7 +15,7 @@ import { IconNames } from "@/constants/icons";
 import { NUMERAL_FONT, SCREEN_MARGIN } from "@/constants/theme";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { VideoWithTags } from "@/types";
-import { formatMonthDayDigits } from "@/utils/videoCaption";
+import { formatMonthDayDigits, hasOwnTitle } from "@/utils/videoCaption";
 import { VideoCardFrame, type VideoCardActions } from "./VideoCardFrame";
 
 interface LibraryHeroProps {
@@ -110,7 +110,9 @@ export function LibraryHero({
                         )}
                         <Text style={styles.caption} numberOfLines={2} maxFontSizeMultiplier={1.5}>
                             {/* The figure on the right already gives the date */}
-                            {video.title?.trim() || t("home.sectionCount", { count })}
+                            {hasOwnTitle(video)
+                                ? video.title?.trim()
+                                : t("home.sectionCount", { count })}
                         </Text>
                     </View>
                     <Text style={styles.date} maxFontSizeMultiplier={1.2}>
