@@ -26,6 +26,10 @@ const movie = (id) => ({
 /** Lets every pending promise settle; nothing under test waits on real time */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
+/** Unmounted after each test: a batch left running by a failed one keeps its clock ticking */
+const mounted = [];
+test.afterEach(() => mounted.splice(0).forEach((hook) => hook.unmount()));
+
 /**
  * `lookup(id)` scripts getAssetInfoAsync. `imported` lists asset IDs that already have a
  * row. Each picker launch waits in `launches` until the test resolves it.
@@ -124,10 +128,15 @@ function createWorld({ lookup, access = "all", imported = [] } = {}) {
             },
         },
     });
+    const mount = (useHook) => {
+        const hook = harness.mount(useHook);
+        mounted.push(hook);
+        return hook;
+    };
     world.mountSingle = () =>
-        harness.mount(() => harness.load("hooks/useVideoSelection.ts").useVideoSelection());
+        mount(() => harness.load("hooks/useVideoSelection.ts").useVideoSelection());
     world.mountBulk = () =>
-        harness.mount(() => harness.load("hooks/useBulkVideoImport.ts").useBulkVideoImport());
+        mount(() => harness.load("hooks/useBulkVideoImport.ts").useBulkVideoImport());
     world.load = harness.load;
     world.cached = () => [...files].filter((file) => file.startsWith(CACHE));
     return world;
@@ -303,6 +312,29 @@ test("a batch stopped while the picker downloads imports and keeps nothing", asy
     assert.deepEqual(world.rows, []);
     assert.deepEqual(world.cached(), []);
     assert.equal(bulk.current.phase, "idle");
+});
+
+test("a batch stopped halfway finishes the current movie and imports no more", async () => {
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    const world = createWorld({
+        lookup: async (id) => {
+            if (id === "two") await gate;
+            return { id, creationTime: SHOT_AT, location: HAKUBA };
+        },
+    });
+    const bulk = world.mountBulk();
+    void bulk.current.pickBulk();
+    await settle();
+    world.launches[0].pick(movie("one"), movie("two"), movie("three"));
+    await settle();
+    bulk.current.requestStop();
+    release();
+    await settle();
+    assert.deepEqual(world.rows.map((row) => row.id), ["one", "two"]);
+    assert.deepEqual(world.cached(), [], "the movie that was not imported is deleted too");
+    const { consumePendingBulkImportSummary } = world.load("services/bulkImportSummaryService.ts");
+    assert.equal(consumePendingBulkImportSummary().successCount, 2);
 });
 
 test("closing the GPS confirmation keeps the result for Home", async () => {

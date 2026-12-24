@@ -49,7 +49,7 @@ name: Photos access limited
 # A notice about private access may push the grid down.
 - runFlow:
     when:
-      visible: "写真へのプライベートアクセス"
+      visible: "写真へのプライベートアクセス.*"
     commands:
       - tapOn:
           point: "16%,43%"
@@ -57,7 +57,7 @@ name: Photos access limited
           point: "50%,43%"
 - runFlow:
     when:
-      notVisible: "写真へのプライベートアクセス"
+      notVisible: "写真へのプライベートアクセス.*"
     commands:
       - tapOn:
           point: "16%,29%"

@@ -24,7 +24,7 @@ A fake counts for the logic around it, not for the service it replaces. "The imp
 | Single import, GPS suggestion | Sim `02_import`; Node `importService`, `importHooks`, `geoUtils` | iCloud-only movie: Device |
 | First-frame preview, thumbnails | Shot `12_selected.png` | Codec, HDR and slow-motion variants: Device |
 | Bulk import, skip, GPS confirmation | Sim `07_bulk_import`; Node `bulkImportGpsGroups`, `bulkImportProgressUtils` | |
-| Stopping a batch | Sim `13_bulk_stop` | Stopping during an iCloud download: Device |
+| Stopping a batch | Sim `13_bulk_stop`; Node `importHooks` | Stopping during an iCloud download: Device |
 | Failed import leaves nothing behind | Node `importService`, `importHooks`, `pickScratchFiles` | Full disk: Device |
 | Photos access denied | Sim `11_photos_denied` | |
 | Limited Photos access, movie outside the selection | Sim `12_photos_limited`; Node `playbackSource`, `assetLookup` | Changing the selection while the app runs: None |

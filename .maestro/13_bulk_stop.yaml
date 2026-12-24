@@ -57,11 +57,16 @@ name: Stop a bulk import
 - tapOn:
     point: "84%,74%"
 - takeScreenshot: 120_stop_picker_selected
-- tapOn: "完了"
+# Do not wait for the screen to settle: twelve short movies are imported within seconds.
+- tapOn:
+    text: "完了"
+    waitToSettleTimeoutMs: 50
 - extendedWaitUntil:
     visible: "インポートを停止"
     timeout: 60000
-- tapOn: "インポートを停止"
+- tapOn:
+    text: "インポートを停止"
+    waitToSettleTimeoutMs: 50
 - extendedWaitUntil:
     visible: "一括インポート完了"
     timeout: 60000
