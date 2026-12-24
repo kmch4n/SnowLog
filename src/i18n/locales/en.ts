@@ -270,6 +270,16 @@ export const en: Translations = {
             },
         },
         fileMissing: "Original video file not found",
+        needsDownload: {
+            title: "This video is not on your iPhone",
+            body: "Playing it downloads it from iCloud, which may use mobile data.",
+            action: "Download and play",
+        },
+        playbackFailed: {
+            title: "The video could not be loaded",
+            body: "Check your connection and try again. Also check that it plays in the Photos app.",
+            action: "Try again",
+        },
         saveStatus: {
             saving: "Saving...",
             saved: "Saved",

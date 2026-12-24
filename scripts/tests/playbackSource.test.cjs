@@ -36,7 +36,7 @@ const { decidePlaybackSource, isOutsideLimitedSelection } = require(
 test("unresolved under Limited access is not written off as missing", () => {
     for (const wasAvailable of [true, false]) {
         assert.deepEqual(
-            decidePlaybackSource({ resolved: false, access: "limited", wasAvailable }),
+            decidePlaybackSource({ resolution: "notFound", access: "limited", wasAvailable }),
             { kind: "notAccessible" }
         );
     }
@@ -44,33 +44,33 @@ test("unresolved under Limited access is not written off as missing", () => {
 
 test("unresolved with no Photos access is not written off as missing either", () => {
     assert.deepEqual(
-        decidePlaybackSource({ resolved: false, access: "none", wasAvailable: true }),
+        decidePlaybackSource({ resolution: "notFound", access: "none", wasAvailable: true }),
         { kind: "notAccessible" }
     );
 });
 
 test("a row marked missing flips back only when resolution succeeds", () => {
     assert.deepEqual(
-        decidePlaybackSource({ resolved: true, access: "all", wasAvailable: false }),
+        decidePlaybackSource({ resolution: "ready", access: "all", wasAvailable: false }),
         { kind: "play", markAvailable: true }
     );
     // Regaining full access is not enough on its own: no resolution, no flip.
     assert.deepEqual(
-        decidePlaybackSource({ resolved: false, access: "all", wasAvailable: false }),
+        decidePlaybackSource({ resolution: "notFound", access: "all", wasAvailable: false }),
         { kind: "missing", markMissing: false }
     );
 });
 
 test("a resolved row that was already available writes nothing", () => {
     assert.deepEqual(
-        decidePlaybackSource({ resolved: true, access: "limited", wasAvailable: true }),
+        decidePlaybackSource({ resolution: "ready", access: "limited", wasAvailable: true }),
         { kind: "play", markAvailable: false }
     );
 });
 
 test("unresolved with full access is a genuinely missing file", () => {
     assert.deepEqual(
-        decidePlaybackSource({ resolved: false, access: "all", wasAvailable: true }),
+        decidePlaybackSource({ resolution: "notFound", access: "all", wasAvailable: true }),
         { kind: "missing", markMissing: true }
     );
 });

@@ -53,7 +53,7 @@ Module._load = function (request, ...rest) {
     return originalLoad.call(this, request, ...rest);
 };
 // The emit is rooted at src/ because mediaService imports ../utils.
-const { lookupAssetWithDownload, getAssetInfoWithDownload } = require(
+const { lookupAssetOnDevice, lookupAssetWithDownload } = require(
     path.join(outDir, "services", "mediaService.js")
 );
 Module._load = originalLoad;
@@ -96,12 +96,11 @@ test("a Photos error retries with download; its null is notFound, its throw fail
     assert.deepEqual(await lookupAssetWithDownload("A"), { status: "failed" });
 });
 
-test("getAssetInfoWithDownload still returns the info or null", async () => {
+test("the lookup for playback never allows the network", async () => {
     const info = { id: "A" };
-    script = [info];
-    assert.equal(await getAssetInfoWithDownload("A"), info);
-    script = [null];
-    assert.equal(await getAssetInfoWithDownload("A"), null);
-    script = [new Error("x")];
-    assert.equal(await getAssetInfoWithDownload("A"), null);
+    script = [info, null, photosError()];
+    assert.deepEqual(await lookupAssetOnDevice("A"), { status: "found", info });
+    assert.deepEqual(await lookupAssetOnDevice("A"), { status: "notFound" });
+    assert.deepEqual(await lookupAssetOnDevice("A"), { status: "failed" });
+    assert.deepEqual(calls, Array(3).fill({ shouldDownloadFromNetwork: false }));
 });
