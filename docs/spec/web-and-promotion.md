@@ -28,6 +28,7 @@ A platform-specific module may need a `.web.ts` or `.web.tsx` implementation **e
 - `src/app/video/[id].web.tsx` is a simplified detail/preview surface and cannot verify native `expo-video` playback, permissions or filesystem paths.
 - `src/components/WebAlertHost.tsx` installs a custom alert queue to replace ineffective `Alert.alert` on React Native Web. `src/utils/webDragClickGuard.ts` suppresses accidental click-through after mouse dragging.
 - `src/components/ui/GlassSurface.web.tsx` renders opaque brand-colored surfaces rather than requiring native Liquid Glass.
+- Native bar items, context menus and `DynamicColorIOS` do not exist in the browser. `useHeaderOptions` and `HeaderActions` render ordinary buttons (menus become an alert list), and `colors.ts` resolves tokens to CSS custom properties that follow `prefers-color-scheme`.
 
 ### Web parity checks
 

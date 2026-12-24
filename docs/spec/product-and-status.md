@@ -27,7 +27,7 @@ Check `package.json`, `app.json`, and `eas.json` for exact current versions and 
 
 - Import one video with editable metadata or import up to **20 videos** in a sequential batch. Duplicate Photos asset identifiers are detected. Progress, per-item outcomes and optional post-import GPS-resort confirmation are present.
 - Suggest resorts from metadata GPS coordinates against the bundled resort catalog, with manual selection and same-day/recent suggestions. The nearest result is not always silently applied.
-- List stored videos in Home, switch all/favorites, choose sorting or resort grouping, swipe to delete, and long-press into multi-selection for favorite changes and deletion.
+- List stored videos in Home, switch all/favorites, choose sorting or resort grouping, switch between a grid led by a full-bleed hero and a compact list, act on a video from its context menu (iOS) or by swiping a list row, and select several videos for favorite changes and deletion.
 - Edit title, memo, resort, technique list, tags, and favorite flag in video detail. Playback uses either a Photos URI or an app-managed local file, depending on the row's storage mode.
 - Search by filename/title/memo and combine resort, tags, date limits and favorite filters.
 - Browse calendar months and weeks, inspect the selected day's videos, and create/update/delete one diary entry per local date.

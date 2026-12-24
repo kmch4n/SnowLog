@@ -62,9 +62,16 @@ Qualified pairs form an **undirected connected graph**. Connected components of 
 
 ## Visual conventions and feedback
 
-`src/constants/colors.ts` defines the Alpine Blue palette, neutral backgrounds, text levels, semantic tag colors, error/success and resort-dot colors. `src/constants/icons.ts` centralizes SF Symbol/Material icon mappings. Use these tokens rather than introducing separate per-screen palettes.
+The design rationale is in `docs/superpowers/specs/2026-12-24-ui-refresh-design.md`. The contracts are:
 
-`GlassSurface` renders Expo Liquid Glass when the platform API is available (notably iOS 26+); otherwise a branded opaque View remains legible. The Web companion always uses the opaque fallback. The iOS tab navigator uses Expo Router `NativeTabs` and platform icons. A screen should not assume the latest iOS-only glass behavior works on older supported iOS versions.
+- **Colour.** `src/constants/palette.ts` holds the raw light and dark values and imports nothing, so tests can check contrast. `src/constants/colors.ts` exposes them as semantic tokens: `DynamicColorIOS` on iOS, CSS custom properties on Web, light values elsewhere. Both appearances are supported on every screen. ESLint rejects colour literals outside these two files; tokens for content drawn over footage (`onMedia`, `stage`, `scrim*`) do not change with the appearance.
+- **Meaning.** `accent` is interactive, `alpenglow` marks only the season's peak and today, `gold` is a favourite, `danger` is destructive.
+- **Shape and type.** `src/constants/theme.ts` defines radii, spacing, text styles and `NUMERAL_FONT` (*SnowLog Bib*, embedded by the `expo-font` plugin; it contains digits and punctuation only).
+- **Icons.** `src/constants/icons.ts` centralizes SF Symbol/Material mappings. Interface icons are never emoji. Diary weather, snow and fatigue options keep theirs.
+
+Navigation bars have no colour of their own. `useHeaderOptions` returns the shared options: transparent on iOS with system glass buttons on iOS 26+, a system blur on older iOS, and an opaque canvas-coloured bar on Web and Android. Dashboard, Calendar, Search and Settings use large titles; Home and video detail place footage under or directly below the bar.
+
+`GlassSurface` renders Expo Liquid Glass when the platform API is available (notably iOS 26+); otherwise an opaque View remains legible. The Web companion always uses the opaque fallback. Glass is reserved for controls that float over content (bars, selection toolbar, segmented switch); cards, rows and forms are opaque, and glass is never stacked on glass. The iOS tab navigator uses Expo Router `NativeTabs`; the bar minimizes on scroll and Search has the system search role on iOS 26+. A screen should not assume the latest iOS-only glass behavior works on older supported iOS versions.
 
 `src/constants/motion.ts` supplies shared default and momentum spring configurations, layout transitions, and press feedback (`PressableScale`). Respect the system Reduced Motion expectations; inspect `.memory/apple-design-rn.md` for deeper design rationale.
 
@@ -72,7 +79,7 @@ Qualified pairs form an **undirected connected graph**. Connected components of 
 
 ## Accessibility and Web-specific interaction
 
-Some interactive elements already have accessible roles/labels (e.g., day cells and icons), but **the code does not establish universal VoiceOver coverage**. New touch targets need labels/roles and must be checked on device. Issue history includes accessibility follow-up work; do not describe this as fully audited.
+Interactive elements carry roles and labels, and controls have a touch target of at least 44 pt (including `hitSlop`). The simulator layout audit checks target size, clipping and overlap, but **universal VoiceOver coverage has not been established**. New touch targets need labels/roles and must be checked on device. Issue history includes accessibility follow-up work; do not describe this as fully audited.
 
 Web alerts are replaced with a custom host because React Native Web's `Alert.alert` implementation is ineffective; mouse drag clicks need an additional guard to prevent unintended video opening. Web list reordering can require a platform-specific gesture workaround. These are implementation compatibility measures, not parity with native iOS.
 

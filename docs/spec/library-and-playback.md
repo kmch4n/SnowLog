@@ -19,7 +19,12 @@ A synthetic identity (`synthetic:` prefix) is generated when the importer receiv
 - `oldest`: oldest dates first; resort sections and their video arrays are reordered.
 - `resort`: resort-name based grouping/ordering rather than recency ordering of sections.
 
-The route renders `VideoCardCompact` items, navigates to `/video/[id]` on tap and `/video-import` from its floating action. Long-press enters `useSelectionMode` and initializes the selected set; tapping selected videos toggles membership, and deselecting the last item exits. An explicit toolbar supports bulk favorite changes or bulk deletion. Swipe deletion requires user confirmation. Both deletion paths use the **same** cleanup service.
+Two layouts are available and persisted as `home_view_mode` (`grid`, the default, or `list`). `buildLibraryRows` turns sections into the rows of one virtualized list:
+
+- `grid`: the first video of the first section is a full-bleed hero that also introduces its section, so a video never appears twice. Remaining videos form two columns; when their number is odd the first one spans the full width. Later sections start with a header showing the resort and its count.
+- `list`: section headers and compact rows, no hero. Swipe to delete exists only here.
+
+A tap opens `/video/[id]`. The bar holds the all/favorites switch, the import button (`/video-import`) and a menu for selection, sort order and layout. On iOS a long press opens a native context menu with favorite, select and delete; on Web and Android a long press enters selection directly. `useSelectionMode` owns the selected set: tapping toggles membership, and deselecting the last item exits. The hero is selectable like any other card. A floating toolbar supports bulk favorite changes or bulk deletion. Every deletion entry point requires user confirmation and uses the **same** cleanup service.
 
 `useVideos` loads on focus, reads matching rows, fetches tags in one batch, decodes technique names, and normalizes storage mode. It uses `areVideoListsEqual` to avoid replacing an unchanged list. Async results from a no-longer-active filter are discarded.
 

@@ -22,7 +22,7 @@ Each calendar day aggregates matching videos into `DayInfo`:
 | `thumbnailUri` | Representative video poster if present |
 | `hasDiary` | Whether a diary record exists for that date |
 
-The day cell can display a count/thumbnail, resort color indicators and a diary marker. Selecting a day lists that day's videos and its diary card; tapping a video opens detail. Video data comes through `useVideos` using month/week bounds. Diary-presence keys are separately fetched from `diaryEntryRepository.getDiaryDateKeysInRange`, and stale results are discarded if the user changes the active range.
+A day with footage is filled with its thumbnail and shows its number in white above a scrim; a diary shows a marker. The month cell does not print the count or resorts, which remain in its accessibility label and in the selected-day panel; the week cell prints the count and the first resort. Selecting a day lists that day's videos and its diary card; tapping a video opens detail. Video data comes through `useVideos` using month/week bounds. Diary-presence keys are separately fetched from `diaryEntryRepository.getDiaryDateKeysInRange`, and stale results are discarded if the user changes the active range.
 
 ## Diary lifecycle
 
@@ -48,7 +48,7 @@ The DB uses `date_key` as a unique conflict target for a full-field upsert and t
 
 ## Search query contract
 
-`src/app/(tabs)/search/index.tsx` holds a `FilterOptions` object and displays `FilterBar` over a `FlatList` of results. `useVideos` makes the underlying repository call and batches tag loading. Available conditions:
+`src/app/(tabs)/search/index.tsx` holds a `FilterOptions` object and displays `FilterBar` as the header of a `FlatList` of results, so the filters scroll away with the content. `useVideos` makes the underlying repository call and batches tag loading. Available conditions:
 
 - Free text: `filename`, user `title` and `memo`; `containsText` escapes SQLite LIKE meta-characters to avoid interpreting user-entered `%` and `_` as patterns.
 - Ski resort: exact `skiResortName` match.
@@ -85,7 +85,7 @@ The older November–May season left June–October footage outside all seasons.
 | Activity heatmap | Video count per local day, ascending by date key |
 | Recent videos | Up to 5 latest captures, with full data normalized and tags added |
 
-The dashboard renders Summary Cards, resort ranking bars, technique distribution bars, monthly bars with switchable video/day metric, an activity heatmap and recent video cards. Interactive chart elements can navigate to Search with appropriate resort, month or day filters; navigate via `buildSearchHref`, not by inventing a parallel filter format.
+The dashboard opens with the **season ridgeline**. `buildSeasonRidge` splits each of the 12 season months into four parts (days 1–7, 8–14, 15–21, 22–end) and counts videos per part from the heatmap days. The chart draws those 48 bars over a smoothed silhouette of the same values and marks the single highest bar (the earliest one on a tie) in `alpenglow`. Below it, each month is a button that shows the month's ski days, announces both its video count and its ski days, and opens Search for that month. Summary figures, resort ranking, technique distribution, the activity heatmap and recent video cards follow. Interactive chart elements can navigate to Search with appropriate resort, month or day filters; navigate via `buildSearchHref`, not by inventing a parallel filter format.
 
 **Caveat:** Ski days are inferred from the **existence of video rows** on a day. A diary-only day is not automatically a ski day in the video-based dashboard aggregates. Technique counts can exceed the number of videos because multiple techniques may be assigned to one video.
 

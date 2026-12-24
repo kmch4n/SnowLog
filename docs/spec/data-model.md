@@ -56,6 +56,7 @@ The unique index `videos_managed_video_path_unique` applies `lower()` to `manage
 | Key | Typical value | Responsibility |
 | --- | --- | --- |
 | `home_sort_order` | `newest` / `oldest` / `resort` | Home sort picker; default `newest` |
+| `home_view_mode` | `grid` / `list` | Home layout; default `grid` |
 | `weekStartDay` | `monday` / `sunday` | Calendar; legacy camelCase key must not be silently renamed |
 | `technique_defaults_seeded` | JSON array of seed names | Protects user-deleted initial choices from reappearing |
 | `video_storage_migration_version` | `1` | Backfill gate from old identity-derived storage semantics |
