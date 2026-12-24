@@ -1,0 +1,18 @@
+# Answers the "Open in SnowLog?" prompt that iOS shows for the first snowlog:// link.
+# iOS remembers the answer. Run once by scripts/uiGallery.sh after it opened a link.
+appId: com.kmch4n.snowlog
+name: Approve app links
+---
+- tapOn:
+    text: "開く"
+    optional: true
+# The prompt belongs to the system, so Maestro may not see its button: tap where it is.
+- runFlow:
+    when:
+      notVisible: "滑走種別, .*"
+    commands:
+      - tapOn:
+          point: "66%,55%"
+- extendedWaitUntil:
+    visible: "滑走種別, .*"
+    timeout: 20000

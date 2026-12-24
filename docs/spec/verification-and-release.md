@@ -92,7 +92,7 @@ After the flows, a run that included `02_import` executes `scripts/uiGallery.sh`
 - has text but no size;
 - is a control (it has a `testID`) smaller than 36 pt, the least that `hitSlop` widens to 44 pt;
 
-or when a screen is nearly empty or shows the error boundary. It cannot see clipped text, wrong colours or an ugly result, so the screenshots in `ui/` are still inspected by eye. Two checks run without a simulator: `scripts/tests/palette.test.cjs` holds every text and background pair to WCAG AA in both appearances, and ESLint rejects colour literals in `src/app` and `src/components`.
+or when a screen is nearly empty, shows the error boundary, or lacks the element that identifies it (`SCREEN_MARKERS`): a system prompt over Home must not pass as twelve sound screens. It cannot see clipped text, wrong colours or an ugly result, so the screenshots in `ui/` are still inspected by eye. Two checks run without a simulator: `scripts/tests/palette.test.cjs` holds every text and background pair to WCAG AA in both appearances, and ESLint rejects colour literals in `src/app` and `src/components`.
 
 Every run rebuilds the app from a clean prebuild. React Native core comes prebuilt (`RCT_USE_PREBUILT_RNCORE`), so the build compiles mainly Swift modules, Expo pods and the JavaScript bundle; path filtering, not a compiler cache, keeps unrelated changes off the runner.
 

@@ -16,9 +16,14 @@ app=com.kmch4n.snowlog
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out" "$debug"
 
-# Allow snowlog:// links without the "Open in SnowLog?" prompt, as Expo CLI does.
-approvals="$HOME/Library/Developer/CoreSimulator/Devices/$udid/data/Library/Preferences/com.apple.launchservices.schemeapproval"
-defaults write "$approvals" "com.apple.CoreSimulator.CoreSimulatorBridge-->snowlog" -string "$app"
+# Allow snowlog:// links without the "Open in SnowLog?" prompt. Written through the
+# simulator's own `defaults`, because its preferences daemon ignores a file changed from
+# outside while it runs. The flow then answers the prompt if it appears all the same.
+xcrun simctl spawn "$udid" defaults write com.apple.launchservices.schemeapproval \
+    "com.apple.CoreSimulator.CoreSimulatorBridge-->snowlog" -string "$app"
+xcrun simctl openurl "$udid" "snowlog:///settings"
+maestro --device "$udid" test "$here/../.maestro/gallery/approve_links.yaml" \
+    --debug-output "$debug/gallery_approve_links" < /dev/null
 
 database="$(xcrun simctl get_app_container "$udid" "$app" data)/Documents/SQLite/snowlog.db"
 xcrun simctl terminate "$udid" "$app" 2>/dev/null || true

@@ -8,7 +8,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 
-const { auditHierarchy, auditDirectory } = require("../uiLayoutAudit.cjs");
+const { SCREEN_MARKERS, auditHierarchy, auditDirectory } = require("../uiLayoutAudit.cjs");
 
 const script = path.resolve(__dirname, "..", "uiLayoutAudit.cjs");
 
@@ -91,6 +91,29 @@ test("collapsed text, a small control and an error screen are reported", () => {
     assert.deepEqual(rules(screenWith(node("問題が発生しました", [20, 300, 380, 330]))), ["error-screen"]);
 });
 
+test("a prompt or another screen in place of the intended one is reported", () => {
+    const home = screenWith(node("2026年11月7日", [0, 0, 402, 474], { id: "video-card" }));
+    assert.deepEqual(auditHierarchy(home, SCREEN_MARKERS["01_home"]), []);
+    // Its name on the tab bar does not make it the Settings screen
+    for (const name of Object.keys(SCREEN_MARKERS).filter((key) => key !== "01_home")) {
+        assert.deepEqual(auditHierarchy(home, SCREEN_MARKERS[name]).map((p) => p.rule), ["wrong-screen"], name);
+    }
+});
+
+test("every gallery screen has a marker", () => {
+    const gallery = fs.readFileSync(path.resolve(__dirname, "..", "uiGallery.sh"), "utf8");
+    const names = [...gallery.matchAll(/^ {4}"(\d\d_\w+) \//gm)].map((match) => match[1]);
+    assert.equal(names.length, 12);
+    assert.deepEqual(names, Object.keys(SCREEN_MARKERS));
+});
+
+test("UIKit's dimming behind the bars is not an element of the screen", () => {
+    assert.deepEqual(rules(screenWith(
+        node("", [-120, -166, 522, 166], { id: "AdditionalDimmingOverlay" }),
+        node("動画数", [20, 300, 120, 330])
+    )), []);
+});
+
 test("a screen that rendered nothing is reported", () => {
     const root = node("", [0, 0, 0, 0], { children: [node("SnowLog", [0, 0, 402, 874])] });
     assert.deepEqual(rules(root), ["empty"]);
@@ -106,7 +129,7 @@ test("the command audits every variant and fails on problems, no screens and bad
 
     fs.mkdirSync(path.join(dir, "light"));
     const file = path.join(dir, "light", "01_home.json");
-    fs.writeFileSync(file, JSON.stringify(screenWith(node("動画", [20, 300, 380, 330]))));
+    fs.writeFileSync(file, JSON.stringify(screenWith(node("動画", [20, 300, 380, 530], { id: "video-card" }))));
     const passed = run();
     assert.equal(passed.status, 0, passed.stdout);
     assert.deepEqual(auditDirectory(dir).screens, ["light/01_home"]);

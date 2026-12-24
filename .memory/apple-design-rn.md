@@ -43,6 +43,9 @@ WWDC「Designing Fluid Interfaces」(2018) 等の設計原則を SnowLog（Reani
 - ガラスを使うのは操作層（ナビゲーションバー、タブバー、一括操作のカプセル）だけ。カードや一覧などのコンテンツには使わない。バーのボタンは自前で描かず `components/ui/headerActions.tsx` でネイティブの項目にする（ガラスは OS が付ける）。
 - 大タイトルは、画面のルートがスクロールビュー（`contentInsetAdjustmentBehavior="automatic"`）のときだけ畳まれる。View で包まない。
 
+- `Link.Menu` / `Link.Preview` の中身は VoiceOver からも Maestro からも見えない（expo/expo#46875、SDK 58 で修正）。
+  さらにメニュー項目が隣の要素として並び、親の `gap` に数えられる。`VideoCardFrame` のように `accessible` な `View` で包むこと。
+
 ## 色とダークモード
 
 - 色は `constants/colors.ts` のトークンだけを使う（リテラルは lint が落とす）。値は `constants/palette.ts` に light / dark の組で置き、コントラストは `scripts/tests/palette.test.cjs` が WCAG AA で見る。

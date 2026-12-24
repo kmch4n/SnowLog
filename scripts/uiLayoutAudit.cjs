@@ -29,6 +29,26 @@ const OVERLAP_SHARE = 0.15;
 const STATUS_BAR_HEIGHT = 60;
 const SCROLL_INDICATOR = /スクロールバー|scroll bar/i;
 const TAB_BAR = /^(タブバー|Tab Bar)$/;
+/** UIKit's dimming behind the bars; drawn past the edges by design. */
+const SYSTEM_DECORATION = /^AdditionalDimmingOverlay$/;
+/**
+ * Label or id that only the named gallery screen has. Without it a screenshot of
+ * something else, such as a system prompt over Home, would pass as a sound screen.
+ */
+const SCREEN_MARKERS = {
+    "01_home": /^video-card$/,
+    "02_dashboard": /^ダッシュボード$/,
+    "03_calendar": /^\d+年\s?\d+月, /,
+    "04_search": /^search-input$/,
+    "05_settings": /^滑走種別, /,
+    "06_detail": /^detail-title-input$/,
+    "07_import": /^import-pick-video$/,
+    "08_techniques": /^滑走種別の管理$/,
+    "09_tags": /^タグの管理$/,
+    "10_favorite_resorts": /^resort-search-input$/,
+    "11_calendar_settings": /^カレンダー設定$/,
+    "12_duplicates": /^重複の候補$/,
+};
 const ERROR_TEXT = /問題が発生しました|Something went wrong/;
 
 function parseBounds(text) {
@@ -54,7 +74,7 @@ function collectElements(root) {
         const id = attributes["resource-id"] || "";
         if (!screen && bounds && bounds.width > 0 && bounds.height > 0) screen = bounds;
 
-        if (SCROLL_INDICATOR.test(label)) return;
+        if (SCROLL_INDICATOR.test(label) || SYSTEM_DECORATION.test(id)) return;
         let nextZone = zone;
         if (TAB_BAR.test(label)) nextZone = "tabBar";
         // UINavigationBar: full width, directly below the status bar, named after the title.
@@ -98,14 +118,22 @@ function overlapArea(a, b) {
     return width * height;
 }
 
-/** @returns {{ rule: string, message: string }[]} */
-function auditHierarchy(root) {
+/**
+ * @param marker what the screen must contain to be the intended one
+ * @returns {{ rule: string, message: string }[]}
+ */
+function auditHierarchy(root, marker) {
     const { elements, screen } = collectElements(root);
     if (!screen) return [{ rule: "empty", message: "the hierarchy has no screen" }];
 
     const problems = [];
     const add = (rule, message) => problems.push({ rule, message });
     const content = elements.filter((element) => element.zone === "content");
+
+    if (marker && !elements.some((e) => e.zone !== "tabBar" && (marker.test(e.label) || marker.test(e.id)))) {
+        add("wrong-screen", `nothing matches ${marker}, so this is another screen or a prompt`);
+        return problems;
+    }
 
     if (elements.filter((element) => element.zone !== "tabBar").length < MIN_ELEMENTS) {
         add("empty", "the screen shows almost nothing");
@@ -166,7 +194,8 @@ function auditDirectory(dir) {
     files.forEach((file, index) => {
         let found;
         try {
-            found = auditHierarchy(JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")));
+            const marker = SCREEN_MARKERS[path.posix.basename(screens[index])];
+            found = auditHierarchy(JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")), marker);
         } catch (error) {
             found = [{ rule: "unreadable", message: error.message }];
         }
@@ -175,7 +204,7 @@ function auditDirectory(dir) {
     return { screens, problems };
 }
 
-module.exports = { auditHierarchy, auditDirectory, collectElements, parseBounds };
+module.exports = { SCREEN_MARKERS, auditHierarchy, auditDirectory, collectElements, parseBounds };
 
 if (require.main === module) {
     const [dir, flag, out] = process.argv.slice(2);
