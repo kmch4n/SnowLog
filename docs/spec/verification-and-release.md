@@ -101,6 +101,26 @@ Every run rebuilds the app from a clean prebuild. React Native core comes prebui
 
 Always **inspect the uploaded screenshots**, not just the green status: visual regressions can coexist with a passing tap script. Apart from `14_english`, the flows select by Japanese text in places, so the run is Japanese only. Which journeys have evidence, and which have none, is in the [verification matrix](verification-matrix.md). The sample movies are rebuilt by `scripts/make_maestro_media.sh`, which writes the capture date and location as iPhone-style `moov/meta` keys (`scripts/write_quicktime_metadata.py`); Photos ignores the keys that ffmpeg's `use_metadata_tags` writes into `moov/udta/meta` (Issue #98). Simulator success does not verify iCloud downloads, changing the limited selection while the app runs, actual mobile data or backup restore. These require a physical device.
 
+## Evidence required by change type
+
+A pull request may be merged when every check named for its kind of change has passed on its head commit. It needs no manual iPhone walkthrough. When a change touches a cell that the [verification matrix](verification-matrix.md) marks **Device** or **None**, the pull request names that cell as an unverified risk.
+
+| Change | Required evidence |
+| --- | --- |
+| Documentation or comments | CI |
+| Pure rule, repository or service | CI, with a Node test that fails when the bug is restored |
+| Schema or migration | The above, `videoStorageMigration` or an equivalent replay over an older database, and the smoke suite |
+| Screen, navigation or locale text | CI, the smoke suite, the flow of the changed journey, and a look at its screenshots |
+| Import, playback, deletion or Photos permission | CI, the smoke suite, the flow of the changed journey, and Node tests for the failure paths |
+| Swift core of `modules/snowlog-media` | CI and the `ios-test` XCTest build |
+| Expo SDK, native dependency or build settings | CI and the full suite |
+| Release candidate | The full suite on the released commit |
+
+- The smoke suite runs automatically on a pull request that touches native-relevant paths. Start the flow of a journey with `scripts/ios-sim.sh --ref <branch> --flows "<flow>"`.
+- A failed flow is diagnosed from its screenshots, hierarchy and step timings before it runs again. Rerunning until it is green is not a diagnosis.
+- A skipped or cancelled check is not a pass.
+- Only the owner accepts a device-only risk for a release. Merging does not accept it on the owner's behalf.
+
 ## Native Swift media core tests
 
 The `ios-test` EAS profile in `eas.json` points at `.eas/build/ios-test.yml`. It declares the `SnowLogMediaCore` test spec in the generated Podfile and executes Xcode XCTest without production signing credentials, attaching an `.xcresult` bundle. Issue #86 reports **26 XCTest cases passing on an EAS build as of 2026-11-16** for current core rules; this is historical execution evidence, not a fresh run in this documentation PR and not proof of the absent PhotoKit/JS integration.
@@ -109,7 +129,7 @@ The native module's TypeScript/Swift contract parity has additional Node tests; 
 
 ## Device-based acceptance matrix
 
-At least the following should be repeated before claiming a new release after affected changes:
+The owner uses this list for a release when an affected row has no automated evidence in the [verification matrix](verification-matrix.md). It is not a merge requirement:
 
 | Scenario | Verify |
 | --- | --- |

@@ -304,16 +304,17 @@ proxy のコールバックが全クエリを記録するので、**往復回数
 ### 原子性が未検証のトランザクション
 
 `setTagsForVideo`（`tagRepository`）と `reorderTechniqueOptions`（`techniqueOptionRepository`）は
-同期コールバックで正しく書かれているが、**途中で失敗したときの巻き戻しはまだテストしていない**。
-足すなら上の `driver: "expo-sqlite"` とトリガ注入の手順に従うこと。sqlite-proxy の上で書くと、
+途中で失敗したときの巻き戻しを `repositoryRollback.test.cjs`（2026-12-25）が確かめる。
+複数行を書く処理を足すときも、上の `driver: "expo-sqlite"` とトリガ注入で書くこと。sqlite-proxy の上で書くと、
 async に退行しても緑のままになる。
 
-## 主要な検証手段は依然として手動
+## 検証の主役は CI とシミュレーター（2026-12-25 に「手動が主」から変更）
 
-自動テストは補助的で、iOS 実機/シミュレータでの手動確認が主。
-スキーマ・インポート・ダッシュボードに触ったら、`migrate → import → search` の全フローを通す。
-`*.web.tsx` に触ったときだけ Web も確認する。
-PR 前には `npm run lint` も実行する。
+変更の種類ごとに必要な証拠は `docs/spec/verification-and-release.md` の「Evidence required by change type」、
+どの操作に証拠があるかは `docs/spec/verification-matrix.md` を見る。マージに実機での通し確認は要らない。
+実機でしか確かめられないこと（iCloud、回線、復元など）に触ったら、「未確認のリスク」として PR に名指しで書く。
+「実機で確認してください」とだけ書いて済ませない。
+`*.web.tsx` に触ったら Web のスモークも確認する。
 
 ## Mac なしでネイティブを確かめる: EAS の 2 つのプロファイル（2026-11-09 追加）
 
