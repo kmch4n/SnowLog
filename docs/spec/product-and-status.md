@@ -42,7 +42,7 @@ Check `package.json`, `app.json`, and `eas.json` for exact current versions and 
 | User-selectable storage/data priority | Persistence/policy primitives exist; selection UI and import/playback integration are **not connected** | [Media-priority infrastructure](media-priority-infrastructure.md), Issue #86 |
 | New native PhotoKit import adapter | Foundation classes and Expo constant-only module exist; picker/metadata/preparation API is **not implemented** | Issue #86 Task C |
 | Foreground durable transfer queue | Schema/state machine/runner/recovery primitives exist; no connected write/queue UI in shipping import flow | Issue #86 Tasks D–G |
-| Cross-device Photos re-link | Not implemented; iCloud device backup alone does not reconnect all Photos IDs | Issue #85 |
+| Cross-device Photos re-link | Manual, one video at a time, from the detail screen. Automatic matching is not implemented; iCloud device backup alone does not reconnect all Photos IDs | Issue #85 |
 | Android product | Not supported | Product scope |
 | Server sync, login, analytics SDK | Not part of the app | Repo dependency and architecture review |
 | Independent JSON export/restore | Removed for 1.4.0; older documents may discuss it historically | Issue #90, `README.md` |

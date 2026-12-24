@@ -49,6 +49,9 @@ const UNREFERENCED_ALLOWLIST = new Set([]);
 const KNOWN_INDIRECT_ARGUMENTS = new Set([
     // OPTIONS[].labelKey holds "settings.calendar.monday" / ".sunday".
     "src/app/settings/calendar.tsx: opt.labelKey",
+    // REFUSALS holds the "videoDetail.relink.*" title and body keys.
+    "src/hooks/useVideoRelink.ts: title",
+    "src/hooks/useVideoRelink.ts: body",
 ]);
 
 function loadJa() {

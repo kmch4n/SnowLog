@@ -268,6 +268,26 @@ export const ja = {
             },
         },
         fileMissing: "元の動画ファイルが見つかりません",
+        relink: {
+            action: "写真から選び直す",
+            differs: {
+                title: "別の動画かもしれません",
+                body: "選んだ動画は、長さか撮影日時がこの記録と違います。この動画につなぎますか？",
+                confirm: "つなぐ",
+            },
+            alreadyUsed: {
+                title: "この動画は使えません",
+                body: "別の記録がすでにこの動画を使っています。",
+            },
+            outsideSelection: {
+                title: "この動画は使えません",
+                body: "SnowLog にアクセスを許可した写真に含まれていない動画です。設定で写真へのアクセスを変更してから、もう一度選んでください。",
+            },
+            failed: {
+                title: "動画をつなげませんでした",
+                body: "もう一度お試しください。",
+            },
+        },
         saveStatus: {
             saving: "保存中...",
             saved: "保存済み",

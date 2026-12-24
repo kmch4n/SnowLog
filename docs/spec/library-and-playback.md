@@ -114,9 +114,22 @@ If the DB delete fails, no file deletion has begun, so the original record and b
 
 Cleanup runs non-blocking after startup and is also available as a guarded, confirmation-based Settings action. The generic media-mutation coordinator exists as infrastructure but is not yet universally used by these shipping operations; do not falsely claim all file modifications are globally serialized.
 
+## Choosing the original again
+
+A `reference` row whose original is missing (full Photos access, asset not found) offers "choose from Photos" on the detail screen. It repairs a reference broken by a device restore or by a movie that was deleted and added to Photos again (#85). Rows blocked by Photos permission show the permission message instead, and `copy` rows are never offered it: turning one into a reference would change who owns its bytes.
+
+1. The user picks one movie in the system picker. Nothing is matched automatically.
+2. A movie without a Photos identifier, one outside a limited selection, or one that cannot be read is refused.
+3. A movie that another record already references is refused; `videos.asset_id` is unique.
+4. `compareWithRecord` compares the length and, unless the user edited it, the capture date. If either differs, the user must confirm, because the record's memo and tags would describe a different movie.
+5. `relinkVideoAsset` writes the new `asset_id` and `is_file_available = 1` in one statement, and only while the row is still a reference to the asset it had when the user started. Title, dates, resort, memo, tags, techniques and favorite are untouched.
+6. A poster that is missing on disk is made again from the chosen movie. Failing to do so does not undo the relink.
+
+The picker's temporary copy is deleted in every outcome. The Web shim does not offer the action.
+
 ## Backup and device restore constraints
 
-The database, thumbnails and managed copies are in the app's Documents container and can be part of **iCloud device backup** if the user has it enabled and OS conditions allow it. This is not SnowLog-managed automatic iCloud sync and has no in-app restore button. Photos references can fail after device restore even if the metadata DB is restored: a different device's Photos identifiers may not match. Cross-device relinking is Issue #85.
+The database, thumbnails and managed copies are in the app's Documents container and can be part of **iCloud device backup** if the user has it enabled and OS conditions allow it. This is not SnowLog-managed automatic iCloud sync and has no in-app restore button. Photos references can fail after device restore even if the metadata DB is restored: a different device's Photos identifiers may not match. The user can choose the original again one video at a time (above). Finding the originals automatically is Issue #85.
 
 ## Sources
 

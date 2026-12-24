@@ -120,6 +120,17 @@ export async function updateFileAvailability(id: string, isAvailable: boolean): 
     update([id], { isFileAvailable: isAvailable ? 1 : 0 });
 }
 
+export async function relinkVideoAsset(
+    id: string,
+    fromAssetId: string,
+    toAssetId: string
+): Promise<boolean> {
+    const row = webMockStore.videos.find((video) => video.id === id);
+    if (row?.assetId !== fromAssetId || row.storageMode !== "reference") return false;
+    update([id], { assetId: toAssetId, isFileAvailable: 1 });
+    return true;
+}
+
 export async function deleteVideo(id: string): Promise<void> {
     await deleteVideos([id]);
 }

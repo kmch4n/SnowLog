@@ -31,6 +31,7 @@ import { TechniqueSelector } from "@/components/TechniqueSelector";
 import { useAutosavedText } from "@/hooks/useAutosavedText";
 import { usePlaybackSource } from "@/hooks/usePlaybackSource";
 import { useVideoDetail } from "@/hooks/useVideoDetail";
+import { useVideoRelink } from "@/hooks/useVideoRelink";
 import { useSkiResortSuggestions } from "@/hooks/useSkiResortSuggestions";
 import { useTranslation } from "@/i18n/useTranslation";
 import { formatDuration, formatDurationDecimal } from "@/utils/dateUtils";
@@ -82,6 +83,7 @@ export default function VideoDetailScreen() {
     } = useAutosavedText((text) => updateMemo(text));
     const [tagIds, setTagIds] = useState<number[]>([]);
     const { videoUri, assetInfoMeta, accessBlocked } = usePlaybackSource(video, refresh);
+    const { canRelink, isRelinking, relink } = useVideoRelink(video, refresh);
 
     // アスペクト比に基づく動的プレイヤー高さ
     const playerHeight = useMemo(() => {
@@ -294,6 +296,20 @@ export default function VideoDetailScreen() {
                             <Text style={styles.unavailableText}>
                                 {t("videoDetail.fileMissing")}
                             </Text>
+                            {canRelink && (
+                                <TouchableOpacity
+                                    testID="detail-relink-button"
+                                    onPress={relink}
+                                    disabled={isRelinking}
+                                    accessibilityRole="button"
+                                    accessibilityState={{ disabled: isRelinking, busy: isRelinking }}
+                                    style={styles.accessBlockedButton}
+                                >
+                                    <Text style={styles.accessBlockedButtonText}>
+                                        {t(isRelinking ? "common.loading" : "videoDetail.relink.action")}
+                                    </Text>
+                                </TouchableOpacity>
+                            )}
                         </View>
                     ) : (
                         <View style={{ width: "100%", height: playerHeight, backgroundColor: "#000000" }} />
@@ -502,7 +518,8 @@ const styles = StyleSheet.create({
         paddingBottom: 96,
     },
     unavailableBanner: {
-        height: 80,
+        minHeight: 80,
+        paddingVertical: 16,
         backgroundColor: Colors.alpineBlueDark,
         justifyContent: "center",
         alignItems: "center",

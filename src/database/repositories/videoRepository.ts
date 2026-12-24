@@ -145,6 +145,33 @@ export async function updateFileAvailability(id: string, isAvailable: boolean): 
         .where(eq(videos.id, id));
 }
 
+/**
+ * Points a reference row at the movie the user chose again (#85).
+ * Matches only while the row still references `fromAssetId`, so a result that
+ * arrives late cannot replace a newer one. Returns false when nothing matched.
+ * Throws when another row already owns `toAssetId` (unique index).
+ */
+export async function relinkVideoAsset(
+    id: string,
+    fromAssetId: string,
+    toAssetId: string
+): Promise<boolean> {
+    const updated = await db
+        .update(videos)
+        .set({
+            assetId: toAssetId,
+            isFileAvailable: 1,
+            updatedAt: Math.floor(Date.now() / 1000),
+        })
+        .where(and(
+            eq(videos.id, id),
+            eq(videos.assetId, fromAssetId),
+            eq(videos.storageMode, "reference")
+        ))
+        .returning({ id: videos.id });
+    return updated.length > 0;
+}
+
 /** 動画を削除する（関連する video_tags も cascade で削除される） */
 export async function deleteVideo(id: string): Promise<void> {
     await db.delete(videos).where(eq(videos.id, id));

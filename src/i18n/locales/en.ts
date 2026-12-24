@@ -270,6 +270,26 @@ export const en: Translations = {
             },
         },
         fileMissing: "Original video file not found",
+        relink: {
+            action: "Choose from Photos",
+            differs: {
+                title: "This may be a different video",
+                body: "The length or capture date of the chosen video doesn't match this record. Use it anyway?",
+                confirm: "Use it",
+            },
+            alreadyUsed: {
+                title: "This video can't be used",
+                body: "Another record already uses this video.",
+            },
+            outsideSelection: {
+                title: "This video can't be used",
+                body: "It isn't among the photos SnowLog is allowed to access. Change photo access in Settings, then choose it again.",
+            },
+            failed: {
+                title: "Couldn't reconnect the video",
+                body: "Please try again.",
+            },
+        },
         saveStatus: {
             saving: "Saving...",
             saved: "Saved",
