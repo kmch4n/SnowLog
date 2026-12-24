@@ -44,11 +44,11 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 
 | Source file | Contract and responsibility |
 | --- | --- |
-| `src/components/BulkActionToolbar.tsx` | Selected-video favorite, deletion and cancel actions. |
+| `src/components/BulkActionToolbar.tsx` | Floating glass capsule for the selection: cancel, count, favorite, delete. |
 | `src/components/BulkImportPreparing.tsx` | Batch preparing view, shown after a delay, with the stop request. |
 | `src/components/BulkImportProgress.tsx` | Batch import phase, progress and stop-request presentation. |
 | `src/components/CapturedAtEditor.tsx` | Detail-screen capture date button and the date-and-time picker modal; writes only on Save. |
-| `src/components/CalendarDayCell.tsx` | Single month/day visual cell and accessible selection. |
+| `src/components/CalendarDayCell.tsx` | Day cell filled with the day's first frame; rings for selection and today, a bar for a diary entry. |
 | `src/components/CalendarMonthGrid.tsx` | Month grid, weekday alignment and selected date. |
 | `src/components/CalendarWeekStrip.tsx` | Week strip of selectable local dates. |
 | `src/components/DiaryCard.tsx` | Persisted day's diary summary. |
@@ -57,22 +57,37 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | `src/components/ErrorBoundaryScreen.tsx` | Recoverable application failure UI. |
 | `src/components/FilterBar.tsx` | Text, resort, tag and date filters with input debounce. |
 | `src/components/GpsConfirmationDialog.tsx` | Confirm grouped resort assignments after batch import. |
+| `src/components/RootStack.tsx` | Root navigator: screen registry, presentation and shared header options. |
 | `src/components/SkiResortSearch.tsx` | Resort search, suggestions, favorites and free text. |
 | `src/components/TagChip.tsx` | Styled tag display and optional remove action. |
 | `src/components/TagSelector.tsx` | Tag selection and custom-tag creation for a video. |
 | `src/components/TechniqueSelector.tsx` | Technique choices plus selected historical names. |
 | `src/components/ThumbnailMigrationScreen.tsx` | Blocking progress UI while poster files are repaired. |
-| `src/components/VideoCardCompact.tsx` | Thumbnail-backed video row, favorite indicators, selection and swipe. |
+| `src/components/VideoCardCompact.tsx` | Video row with first frame, context menu, selection mark and trailing swipe delete. |
 | `src/components/WebAlertHost.tsx` | Browser-compatible alert queue and confirm dialog. |
 | `src/components/dashboard/ActivityHeatmap.tsx` | Daily density chart with date drill-down. |
-| `src/components/dashboard/DashboardSection.tsx` | Dashboard section wrapper and header action. |
-| `src/components/dashboard/HorizontalBarChart.tsx` | Ranked horizontal comparison bars. |
-| `src/components/dashboard/MonthlyBarChart.tsx` | Switchable monthly video/day bar chart. |
-| `src/components/dashboard/SummaryCards.tsx` | Seasonal headline metrics. |
+| `src/components/dashboard/RankedBars.tsx` | Ranked rows with a figure, its unit and a comparison bar. |
+| `src/components/dashboard/SeasonRidgeline.tsx` | Season silhouette: videos per quarter-month, the peak in alpenglow, ski days per month. |
+| `src/components/dashboard/SeasonSummary.tsx` | Ski days, videos, resorts and footage totals of the season. |
+| `src/components/library/LibraryHero.tsx` | Home's leading video, edge to edge under the bar; stands in for its section header. |
+| `src/components/library/VideoCardFrame.tsx` | Press, selection, context menu and VoiceOver label shared by the hero and the tiles. |
+| `src/components/library/VideoTile.tsx` | Grid tile, square in a pair or wide on its own. |
 | `src/components/ui/GlassSurface.tsx` | Native Liquid Glass with safe opaque fallback. |
 | `src/components/ui/GlassSurface.web.tsx` | Browser's opaque glass substitute. |
 | `src/components/ui/Icon.tsx` | SF/Material symbols with mandatory text fallback. |
 | `src/components/ui/PressableScale.tsx` | Animated press-in scale feedback. |
+| `src/components/ui/AddRow.tsx` | Input and Add button docked above the keyboard on the management screens. |
+| `src/components/ui/Button.tsx` | Capsule button: primary, soft, danger, dangerSoft, with a busy state. |
+| `src/components/ui/Chip.tsx` | Capsule that toggles or picks a value. |
+| `src/components/ui/EmptyState.tsx` | Symbol, message and action for a screen without content. |
+| `src/components/ui/Group.tsx` | Inset rounded group with its title outside, and its row divider. |
+| `src/components/ui/headerActions.tsx` | Navigation-bar buttons and menus: native bar items on iOS, plain buttons elsewhere. |
+| `src/components/ui/Scrim.tsx` | Gradient that keeps text on footage legible. |
+| `src/components/ui/SegmentedSwitch.tsx` | Two-way switch in Home's navigation bar. |
+| `src/components/ui/SelectionMark.tsx` | Check mark over a selectable first frame. |
+| `src/components/ui/SettingsRow.tsx` | Settings row with a coloured symbol tile. |
+| `src/components/ui/SheetHeader.tsx` | Title row of a page sheet with close and confirm. |
+| `src/components/ui/Thumbnail.tsx` | First frame with its missing-image placeholder. |
 
 ## Feature hooks
 
@@ -84,12 +99,15 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | `src/hooks/useCalendarEnhanced.ts` | Calendar month/week state, day info and data refresh. |
 | `src/hooks/useDashboard.ts` | Season selection, stats fetch and recent video enrichment. |
 | `src/hooks/useDiaryEntry.ts` | Read, upsert and delete one diary by local date key. |
+| `src/hooks/useFootageStatusBar.ts` | Light status bar while footage is behind it, automatic after scrolling past. |
+| `src/hooks/useHeaderOptions.ts` | Navigation-bar options per platform and appearance. |
 | `src/hooks/useKeyboardBottomInset.ts` | iOS keyboard overlap of a view, measured in window coordinates, as bottom padding. |
 | `src/hooks/usePlaybackSource.ts` | Resolve reference/copy movie URI and availability/permission state. |
 | `src/hooks/useSelectionMode.ts` | Selected-video set and transition into/out of bulk selection. |
 | `src/hooks/useSingleVideoSave.ts` | Single import Save, same-day resort prompt and return. |
 | `src/hooks/useSkiResortSuggestions.ts` | Suggestions from date context, recents and stored resorts. |
 | `src/hooks/useVideoDetail.ts` | One video row, tags and metadata mutation, including the user-set capture date. |
+| `src/hooks/useVideoLabel.ts` | VoiceOver label of a video card. |
 | `src/hooks/useVideoSelection.ts` | Single pick: permission, picker, duplicate check, metadata, GPS suggestions, staging and preview. |
 | `src/hooks/useVideos.ts` | Filtered library refresh, batched tags and stable list updates. |
 
@@ -163,11 +181,12 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | `src/utils/bulkImportProgressUtils.ts` | Batch completion counts, phase labels and ETA/progress helpers. |
 | `src/utils/calendarUtils.ts` | Local calendar grid/week math and day aggregation. |
 | `src/utils/dashboardStats.ts` | Twelve-month season analytics aggregation. |
-| `src/utils/defaultTitle.ts` | Title of an unnamed import (capture date and time) and whether it moves with an edited capture date. |
+| `src/utils/defaultTitle.ts` | Title of an unnamed import (capture date and time), its recognition, and whether it moves with an edited capture date. |
 | `src/utils/capturedAtEdit.ts` | Capture-date edit range (local 2000-01-01 to the editor's opening) and the unchanged check. |
 | `src/utils/dateUtils.ts` | Local dates, display formats and October–September seasons. |
 | `src/utils/debouncedTask.ts` | Cancelable, flushable scheduled async work. |
 | `src/utils/geoUtils.ts` | Haversine distance and nearby resort ranking. |
+| `src/utils/libraryRows.ts` | Home sections and their grid or list rows; every video exactly once. |
 | `src/utils/managedVideoPath.ts` | Safe copy filenames, relative path generation and ownership validation. |
 | `src/utils/mediaPolicy.ts` | Pure eligibility/intent/consent acquisition decisions. |
 | `src/utils/parseTechniques.ts` | Defensive parsing of serialized technique names. |
@@ -175,9 +194,11 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | `src/utils/pickScratchFiles.ts` | Temporary files of the current single pick (staged copy, preview JPEG), deleted together. |
 | `src/utils/playbackSource.ts` | Pure playback resolution and availability mutation decisions. |
 | `src/utils/searchRouteParams.ts` | Validate and encode dashboard-to-search filter routes. |
+| `src/utils/seasonRidge.ts` | Quarter-month counts, silhouette and peak for the dashboard ridgeline. |
 | `src/utils/techniqueSeeding.ts` | Reconcile new default choices with prior user deletions. |
 | `src/utils/thumbnailPath.ts` | Safe owned-JPEG path constraints. |
 | `src/utils/versionUtils.ts` | Comparable app version parsing and ordering. |
+| `src/utils/videoCaption.ts` | Card caption: the user's title or the date, never a filename or an automatic title. |
 | `src/utils/videoListEquality.ts` | Avoid unnecessary screen refreshes when normalized lists match. |
 | `src/utils/videoStorageMode.ts` | Strict reference/copy value validation and normalization. |
 | `src/utils/webAlertQueue.ts` | Browser alert queue transitions and resolution. |
@@ -187,11 +208,14 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 
 | Source file | Contract and responsibility |
 | --- | --- |
-| `src/constants/colors.ts` | Alpine Blue visual and semantic color tokens. |
+| `src/constants/colors.ts` | Semantic colour tokens: `DynamicColorIOS` on iOS, CSS variables on Web. The only colours screens may use (ESLint). |
 | `src/constants/diaryOptions.ts` | Weather/snow/fatigue option registry. |
 | `src/constants/icons.ts` | Central SF/Material symbol names. |
 | `src/constants/motion.ts` | Spring and pressed-scale design tokens. |
+| `src/constants/navigationTheme.ts` | React Navigation theme for each appearance. |
+| `src/constants/palette.ts` | Light and dark colour values behind the tokens; contrast is tested. |
 | `src/constants/techniques.ts` | Default technique labels for first boot. |
+| `src/constants/theme.ts` | Type scale, numeral face, corner radii, margins and touch size. |
 | `src/i18n/index.ts` | Initialize device-derived Japanese/English locale and translator. |
 | `src/i18n/locales/en.ts` | English user-visible string resource. |
 | `src/i18n/locales/ja.ts` | Japanese user-visible string resource and type reference. |
@@ -284,6 +308,9 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | `scripts/patchImageUtilsCache.js` | Expo image cache patch run after dependency installation. |
 | `scripts/release-testflight.sh` | Guarded EAS production build and TestFlight submission. |
 | `scripts/reset-project.js` | Expo starter cleanup tool; not part of normal runtime. |
+| `scripts/uiGallery.sh` | Opens every screen on a booted simulator in light, dark and large text; saves screenshots and hierarchies. |
+| `scripts/uiGalleryFixture.sql` | Copies of the imported videos that fill the simulator's library for the gallery. |
+| `scripts/uiLayoutAudit.cjs` | Reports overlapping, off-screen, collapsed, undersized or missing elements in the gallery's hierarchies. |
 | `scripts/update_ski_resorts.py` | Resort data maintenance/update script. |
 | `scripts/webSmoke.cjs` | Browser execution and route-marker smoke verification. |
 | `scripts/write_quicktime_metadata.py` | Writes iPhone-style QuickTime `moov/meta` keys (location, creation date) into a movie. |

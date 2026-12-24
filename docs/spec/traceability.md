@@ -6,7 +6,7 @@ This is the entry point for locating implementation owners and expected regressi
 
 | Feature / behavior | Screen | Hook / component | Durable or resource owner | Primary tests |
 | --- | --- | --- | --- | --- |
-| Home list, grouping, sort, favorites | `src/app/(tabs)/index/index.tsx` | `useVideos`, `useSelectionMode`, `VideoCardCompact` | `videoRepository`; `home_sort_order` | `videoListEquality`, `homeSwipeDelete`, app preference tests |
+| Home list, grouping, sort, favorites | `src/app/(tabs)/index/index.tsx` | `useVideos`, `useSelectionMode`, `libraryRows`, `LibraryHero`, `VideoTile`, `VideoCardCompact` | `videoRepository`; `home_sort_order`, `home_view_mode` | `videoListEquality`, `homeSwipeDelete`, `libraryLayout`, app preference tests |
 | Single video import | `src/app/video-import.tsx` | `useVideoSelection`, `useSingleVideoSave`, `SkiResortSearch`, `TagSelector`, `TechniqueSelector` | `importService`, `importStaging`, `mediaService`, thumbnails, DB | `importService`, `assetId`, `assetLookup`, `managedVideoPath`, `pickScratchFiles`, `thumbnailPath`; simulator `02_import` |
 | Batch import and status | `src/app/video-import.tsx` | `useBulkVideoImport`, `BulkImportPreparing`, `BulkImportProgress`, `GpsConfirmationDialog` | `importService`, `importStaging`, `bulkImportSummaryService` | `bulkImportGpsGroups`, `bulkImportProgressUtils`, `photosErrors`; simulator `07_bulk_import` |
 | GPS resort detection | Import screen | `SkiResortSearch`, `geoUtils` | `skiResorts.json`, `videoRepository` | `geoUtils` |
@@ -36,7 +36,8 @@ All referenced test shorthand above corresponds to `scripts/tests/<name>.test.cj
 | Technique choices | `technique_options` | Import/detail/settings | `techniqueOptionRepository`; seed migration respects deletion |
 | Favorite resort names | `favorite_resorts` | Resort search/settings | `favoriteResortRepository` |
 | Diary per day | `diary_entries` | Calendar/edit modal | `diaryEntryRepository` upsert/delete by date key |
-| Home sort | `app_preferences.home_sort_order` | Home | `useAppPreference` on focus/change |
+| Home sort and view | `app_preferences.home_sort_order`, `home_view_mode` | Home | `useAppPreference` on focus/change |
+| Colours, both appearances | `src/constants/palette.ts` through `colors.ts` | Every screen | The system appearance; checked by `palette`, ESLint and the simulator gallery |
 | Week start | `app_preferences.weekStartDay` | Calendar/settings | `useAppPreference` |
 | Media priority (not wired) | `app_preferences.media_priority` | `mediaPolicyService` only | Primitive service only; no shipping selector |
 | Incomplete video transfer (not wired) | `video_transfer_jobs` | `videoTransferJobRepository` | Transfer runner/repo primitives; not shipping queue |

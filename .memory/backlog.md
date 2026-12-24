@@ -30,9 +30,9 @@ status: active
 | iCloud ダウンロードの制御（#86 のサブ Issue） | [#70](https://github.com/kmch4n/SnowLog/issues/70) |
 | カスタムタグ UI の見直し | [#69](https://github.com/kmch4n/SnowLog/issues/69) |
 | 動画の撮影日を手で直せるようにする（#54 から分離。他アプリから保存した動画は撮影日が保存日になる）。2026-12-10 に詳細画面の日時ピッカーを実装（`captured_at_manual` で起動時修復から守る）。一括編集は対象外。取り込み時に自動で付いた日付タイトルも、手を加えていなければ新しい日付に付け替わる | [#93](https://github.com/kmch4n/SnowLog/issues/93) |
-| Large Title ヘッダー（ブランドの青いヘッダーが消える点を含めて要判断） | [#47](https://github.com/kmch4n/SnowLog/issues/47) |
-| Liquid Glass の拡張（FilterBar はレイアウト変更が前提） | [#46](https://github.com/kmch4n/SnowLog/issues/46) |
-| ホームの長押し選択をコンテキストメニューに（expo-router の `Link.Menu` で依存追加なしに可能） | [#45](https://github.com/kmch4n/SnowLog/issues/45) |
+| Large Title ヘッダー。2026-12-25 に `feat/ui-refresh` で実装（青いヘッダーは廃止）。マージ待ち | [#47](https://github.com/kmch4n/SnowLog/issues/47) |
+| Liquid Glass の拡張。2026-12-25 に `feat/ui-refresh` で操作層だけに整理。マージ待ち | [#46](https://github.com/kmch4n/SnowLog/issues/46) |
+| ホームの長押し選択をコンテキストメニューに。2026-12-25 に `feat/ui-refresh` で実装。マージ待ち | [#45](https://github.com/kmch4n/SnowLog/issues/45) |
 
 2026-10-31 に close: #84（Web が起動しない）、#82（CI 不在）、#81（`.gitattributes`）。
 2026-11-02 に close: #83（`common.*` は削除）、#88（復元の設定上書きとタグ取りこぼし）。

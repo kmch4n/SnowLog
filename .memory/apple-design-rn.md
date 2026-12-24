@@ -1,6 +1,6 @@
 ---
 title: Apple フルードインターフェース原則の RN 適用規約
-updated: 2026-07-19
+updated: 2026-12-25
 status: active
 ---
 
@@ -39,7 +39,16 @@ WWDC「Designing Fluid Interfaces」(2018) 等の設計原則を SnowLog（Reani
 ## 素材（Liquid Glass）
 
 - 半透明面は `components/ui/GlassSurface.tsx` 経由（既存規約）。半透明面の上に半透明面を重ねない。
-- `isInteractive` な GlassView はネイティブの押下フィードバックを持つ。**`PressableScale` 等の追加押下アニメーションを重ねない**（FAB が該当）。
+- `isInteractive` な GlassView はネイティブの押下フィードバックを持つ。**`PressableScale` 等の追加押下アニメーションを重ねない**。
+- ガラスを使うのは操作層（ナビゲーションバー、タブバー、一括操作のカプセル）だけ。カードや一覧などのコンテンツには使わない。バーのボタンは自前で描かず `components/ui/headerActions.tsx` でネイティブの項目にする（ガラスは OS が付ける）。
+- 大タイトルは、画面のルートがスクロールビュー（`contentInsetAdjustmentBehavior="automatic"`）のときだけ畳まれる。View で包まない。
+
+## 色とダークモード
+
+- 色は `constants/colors.ts` のトークンだけを使う（リテラルは lint が落とす）。値は `constants/palette.ts` に light / dark の組で置き、コントラストは `scripts/tests/palette.test.cjs` が WCAG AA で見る。
+- 映像の上の文字は `onMedia` 系と `Scrim` を使う。映像は外観設定で変わらないため、`ink` を置くとダークで読めなくなる。
+- `alpenglow` はシーズンの最高点と「今日」だけ。飾りに使わない。
+- 数字用の書体 `NUMERAL_FONT` には文字が入っていない。単位や「月」を付けるときは別の `Text` に分けて `System` を当てる。
 
 ## 押下フィードバック
 

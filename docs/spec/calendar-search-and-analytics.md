@@ -8,7 +8,7 @@ Date-filter endpoints use local `startOfMonth` and `endOfMonth`, expressed in Un
 
 ## Calendar: month and week presentations
 
-The `calendar` tab renders `CalendarMonthGrid` or `CalendarWeekStrip` and a selected-day details panel. `useCalendarEnhanced` owns year/month, selected day, `viewMode` (`month`/`week`), week offset, filters and aggregation. The screen supports navigation between months/weeks, tapping date cells and toggling presentation; its gesture path uses Reanimated/Gesture Handler and must not conflict with native scrolling.
+The `calendar` tab renders `CalendarMonthGrid` or `CalendarWeekStrip` and, below it, the videos of the selected day with its diary card. With no day selected, the same list holds every video of the displayed month or week. `useCalendarEnhanced` owns year/month, selected day, `viewMode` (`month`/`week`), week offset, filters and aggregation. The screen supports navigation between months/weeks, tapping date cells and toggling presentation; its gesture path uses Reanimated/Gesture Handler and must not conflict with native scrolling.
 
 The week starts on **Monday or Sunday**, controlled by the persisted `app_preferences.weekStartDay` key (default Monday). `calendarUtils.ts` owns weekday labels, month offset, week-date generation and week-number calculations. Week math works in local time, including week boundaries that span months.
 
@@ -99,4 +99,4 @@ The dashboard opens with the **season ridgeline**. `buildSeasonRidge` splits eac
 
 ## Sources
 
-`src/app/(tabs)/calendar/index.tsx`; `src/app/(tabs)/search/index.tsx`; `src/app/(tabs)/dashboard/index.tsx`; `src/components/{CalendarMonthGrid,CalendarWeekStrip,CalendarDayCell,DiaryEditModal,DiaryCard,FilterBar}.tsx`; `src/hooks/{useCalendarEnhanced,useDiaryEntry,useDashboard,useVideos}.ts`; `src/utils/{calendarUtils,dateUtils,dashboardStats,searchRouteParams}.ts`; `src/database/repositories/{diaryEntryRepository,dashboardRepository,videoRepository}.ts`.
+`src/app/(tabs)/calendar/index.tsx`; `src/app/(tabs)/search/index.tsx`; `src/app/(tabs)/dashboard/index.tsx`; `src/components/{CalendarMonthGrid,CalendarWeekStrip,CalendarDayCell,DiaryEditModal,DiaryCard,FilterBar}.tsx`; `src/components/dashboard/*.tsx`; `src/hooks/{useCalendarEnhanced,useDiaryEntry,useDashboard,useVideos}.ts`; `src/utils/{calendarUtils,dateUtils,dashboardStats,seasonRidge,searchRouteParams}.ts`; `src/database/repositories/{diaryEntryRepository,dashboardRepository,videoRepository}.ts`.

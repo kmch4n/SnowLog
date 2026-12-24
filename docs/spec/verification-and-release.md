@@ -68,7 +68,7 @@ A flow belongs to the `smoke` suite when its Maestro header has the `smoke` tag;
 | `timeout` | The flow ran longer than its per-flow limit and was killed |
 | `not-run` | A selected flow has no result, for example after a build failure or a cancelled step |
 
-The run fails when the build fails, when no flow result exists, or when any selected flow is not `passed`. Flows are not retried automatically; a flaky failure stays red and is recorded in `.memory/testing.md`. The job and the flow step also have time limits.
+The run fails when the build fails, when no flow result exists, when any selected flow is not `passed`, or when the [layout audit](#layout-audit) finds a problem. Flows are not retried automatically; a flaky failure stays red and is recorded in `.memory/testing.md`. The job and the flow step also have time limits.
 
 The artifact `ios-simulator` is uploaded on success and failure and holds:
 
@@ -77,8 +77,22 @@ The artifact `ios-simulator` is uploaded on success and failure and holds:
 | `report.json`, `report.md` | Result per flow (status, seconds, missing screenshots), overall result, problems, commit, ref, event, suite, run ID/attempt/URL, macOS, Xcode, simulator device and runtime, locale and time zone. `report.md` is also the job summary |
 | `screens/*.png` | Every `takeScreenshot`, the launch screen and the screen at each flow's end |
 | `hierarchy_*.json` | The UI hierarchy Maestro sees at launch and at each flow's end |
+| `ui/<light, dark, large>/`, `ui-audit.json` | Screenshots of every screen, their hierarchies, and the layout problems found |
 | `junit/*.xml`, `maestro/` | Maestro's JUnit result and debug output per flow |
 | `app.log`, `xcodebuild.log`, `photos_assets.txt` | App log, build log, and the capture date and location Photos recorded for the sample movies |
+
+### Layout audit
+
+After the flows, a run that included `02_import` executes `scripts/uiGallery.sh`. It adds copies of the imported videos to the simulator's database (`scripts/uiGalleryFixture.sql`), cold-starts the app for each of the 12 routes and opens it through its `snowlog://` link, in light, dark and the largest non-accessibility text size. `.maestro/gallery/states.yaml` then drives the states a link cannot open: menus, selection, scrolled content, the diary sheet and the week view.
+
+`scripts/uiLayoutAudit.cjs` reads the light and large-text hierarchies and **fails the run** when an element
+
+- overlaps another by more than 15% of the smaller one;
+- runs past the left or right screen edge outside a horizontal scroller;
+- has text but no size;
+- is a control (it has a `testID`) smaller than 36 pt, the least that `hitSlop` widens to 44 pt;
+
+or when a screen is nearly empty or shows the error boundary. It cannot see clipped text, wrong colours or an ugly result, so the screenshots in `ui/` are still inspected by eye. Two checks run without a simulator: `scripts/tests/palette.test.cjs` holds every text and background pair to WCAG AA in both appearances, and ESLint rejects colour literals in `src/app` and `src/components`.
 
 Every run rebuilds the app from a clean prebuild. React Native core comes prebuilt (`RCT_USE_PREBUILT_RNCORE`), so the build compiles mainly Swift modules, Expo pods and the JavaScript bundle; path filtering, not a compiler cache, keeps unrelated changes off the runner.
 
