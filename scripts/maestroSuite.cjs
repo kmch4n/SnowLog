@@ -3,9 +3,10 @@
 //
 //   node scripts/maestroSuite.cjs select --suite smoke|full [--flows "03_detail_and_search 05_techniques"]
 //       Prints the selected flow files, one per line, in file-name order.
-//   node scripts/maestroSuite.cjs report --flows-file F --results R --screens DIR --out DIR
+//   node scripts/maestroSuite.cjs report --flows-file F --results R --screens DIR --out DIR [--audit F]
 //       Writes report.json and report.md (and the job summary on Actions) and exits 1
-//       unless every selected flow passed with all of its screenshots.
+//       unless every selected flow passed with all of its screenshots and the layout
+//       audit (scripts/uiLayoutAudit.cjs), when it was asked for, found nothing.
 //
 // A flow joins the smoke suite through `tags: [smoke]` in its Maestro header. A flow
 // tagged needs-import works on the video 02_import leaves behind, so asking for it by
@@ -114,7 +115,7 @@ function parseResults(text) {
 }
 
 /** Combines the selection, the per-flow results and the screenshots on disk. */
-function buildReport({ flows, results, screenshots, meta = {} }) {
+function buildReport({ flows, results, screenshots, audit, meta = {} }) {
     const problems = [];
     if (meta.buildOutcome && meta.buildOutcome !== "success") {
         problems.push(`The simulator build did not succeed (${meta.buildOutcome}).`);
@@ -145,10 +146,17 @@ function buildReport({ flows, results, screenshots, meta = {} }) {
         };
     });
 
+    if (audit) {
+        problems.push(
+            ...audit.problems.map(({ screen, rule, message }) => `UI ${screen}: ${rule}: ${message}`)
+        );
+    }
+
     return {
         result: problems.length === 0 ? "passed" : "failed",
         problems,
         ...meta,
+        ...(audit ? { auditedScreens: audit.screens.length } : {}),
         flows: flowReports,
     };
 }
@@ -178,6 +186,9 @@ function renderMarkdown(report) {
             `| ${flow.name}${flow.title ? ` (${flow.title})` : ""} | ${icon[flow.status] ?? ""} ${flow.status} | ${flow.seconds ?? ""} | ${shots} |`,
         );
     }
+    if (report.auditedScreens !== undefined) {
+        lines.push("", `Layout audit: ${report.auditedScreens} screens in \`ui/\` (light, dark and large text).`);
+    }
     if (report.problems.length > 0) {
         lines.push("", "## Problems", "", ...report.problems.map((problem) => `- ${problem}`));
     }
@@ -186,6 +197,14 @@ function renderMarkdown(report) {
         "Screenshots are in `screens/`; a green run still needs them looked at (docs/spec/verification-and-release.md).",
     );
     return `${lines.join("\n")}\n`;
+}
+
+/** The audit result; a requested audit that left no file is a problem of its own. */
+function readAudit(file) {
+    if (!file) return undefined;
+    const text = readIfExists(file);
+    if (text) return JSON.parse(text);
+    return { screens: [], problems: [{ screen: "-", rule: "missing", message: "the layout audit did not run" }] };
 }
 
 function metaFromEnv(env = process.env) {
@@ -248,6 +267,7 @@ function main(argv) {
             flows,
             results: parseResults(readIfExists(args.results)),
             screenshots,
+            audit: readAudit(args.audit),
             meta: metaFromEnv(),
         });
         const markdown = renderMarkdown(report);
@@ -262,7 +282,7 @@ function main(argv) {
     throw new Error(`Unknown command "${command ?? ""}". Use select or report.`);
 }
 
-module.exports = { parseFlow, loadFlows, selectFlows, parseResults, buildReport, renderMarkdown };
+module.exports = { parseFlow, loadFlows, selectFlows, parseResults, buildReport, readAudit, renderMarkdown };
 
 if (require.main === module) {
     try {

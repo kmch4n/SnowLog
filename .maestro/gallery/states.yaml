@@ -1,0 +1,89 @@
+# States of the UI that a link cannot open. Run by scripts/uiGallery.sh in light and
+# dark on its filled library; not part of a suite, because it only takes screenshots.
+appId: com.kmch4n.snowlog
+name: UI states
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "video-card"
+    timeout: 60000
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: state_01_home_scrolled
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "video-card"
+    timeout: 60000
+- tapOn: "表示と選択"
+- waitForAnimationToEnd
+- takeScreenshot: state_02_home_menu
+- tapOn: "リスト"
+- waitForAnimationToEnd
+- takeScreenshot: state_03_home_list
+- tapOn: "表示と選択"
+- tapOn: "選択"
+- waitForAnimationToEnd
+- tapOn:
+    id: "video-card"
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: state_04_home_selection
+- tapOn: "キャンセル"
+- tapOn: "表示と選択"
+- tapOn: "グリッド"
+- tapOn: "お気に入り"
+- waitForAnimationToEnd
+- takeScreenshot: state_05_home_favorites
+- tapOn: "すべて"
+- waitForAnimationToEnd
+- longPressOn:
+    id: "video-card"
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: state_06_card_menu
+- tapOn:
+    point: "50%,95%"
+- waitForAnimationToEnd
+
+- tapOn: "ダッシュボード"
+- waitForAnimationToEnd
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: state_07_dashboard_scrolled
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: state_08_dashboard_bottom
+
+- tapOn: "カレンダー"
+- waitForAnimationToEnd
+- tapOn:
+    text: ".*日記あり.*"
+- waitForAnimationToEnd
+- takeScreenshot: state_09_calendar_day
+- tapOn: ".*外足に乗り続ける感覚.*"
+- waitForAnimationToEnd
+- takeScreenshot: state_10_diary_sheet
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: state_11_diary_sheet_bottom
+- tapOn: "閉じる"
+- waitForAnimationToEnd
+- tapOn: ".*タップで週表示"
+- waitForAnimationToEnd
+- takeScreenshot: state_12_calendar_week
+
+- tapOn: "ホーム"
+- waitForAnimationToEnd
+- tapOn:
+    id: "video-card"
+    index: 0
+- waitForAnimationToEnd
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: state_13_detail_scrolled
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: state_14_detail_bottom

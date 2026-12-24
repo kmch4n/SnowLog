@@ -51,5 +51,7 @@ tags: [needs-import]
 - takeScreenshot: 62_bulk_summary
 - tapOn: "OK"
 - waitForAnimationToEnd
-- assertVisible: ".*山形蔵王温泉スキー場.*"
+- scrollUntilVisible:
+    element: ".*山形蔵王温泉スキー場.*"
+    direction: DOWN
 - takeScreenshot: 63_home_after_bulk

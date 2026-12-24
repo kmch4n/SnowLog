@@ -11,6 +11,7 @@ const {
     selectFlows,
     parseResults,
     buildReport,
+    readAudit,
     renderMarkdown,
 } = require("../maestroSuite.cjs");
 
@@ -167,4 +168,26 @@ test("the CLI rejects an unknown flow with a non-zero exit", () => {
     const run = spawnSync(process.execPath, [script, "select", "--flows", "nope"], { encoding: "utf8" });
     assert.equal(run.status, 2);
     assert.match(run.stderr, /Unknown flow/);
+});
+
+test("layout problems fail a run whose flows all passed", () => {
+    const flow = parseFlow("appId: a\nname: A\n---\n- launchApp\n", "01_a.yaml");
+    const passed = { flows: [flow], results: parseResults("01_a\tpassed\t1"), screenshots: new Set() };
+
+    const clean = buildReport({ ...passed, audit: { screens: ["light/01_home"], problems: [] } });
+    assert.equal(clean.result, "passed");
+    assert.match(renderMarkdown(clean), /Layout audit: 1 screens/);
+
+    const broken = buildReport({
+        ...passed,
+        audit: {
+            screens: ["light/01_home"],
+            problems: [{ screen: "light/01_home", rule: "overlap", message: '"a" and "b" overlap' }],
+        },
+    });
+    assert.equal(broken.result, "failed");
+    assert.match(renderMarkdown(broken), /UI light\/01_home: overlap: "a" and "b" overlap/);
+
+    assert.equal(buildReport({ ...passed, audit: readAudit("/nonexistent/ui-audit.json") }).result, "failed");
+    assert.equal(readAudit(""), undefined);
 });

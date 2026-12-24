@@ -52,7 +52,10 @@ tags: [needs-import]
     text: ".*2026年11月3日.*"
 - takeScreenshot: 72_detail_saved
 - runFlow: subflows/back.yaml
-- assertVisible: ".*2026年11月3日.*"
+# The hero fills most of the screen, and the older date moves the video below it.
+- scrollUntilVisible:
+    element: ".*2026年11月3日.*"
+    direction: DOWN
 - takeScreenshot: 73_home_moved
 
 # Relaunch: the startup repair runs and leaves the user's date alone.
@@ -63,5 +66,7 @@ tags: [needs-import]
     visible:
       id: "video-card"
     timeout: 60000
-- assertVisible: ".*2026年11月3日.*"
+- scrollUntilVisible:
+    element: ".*2026年11月3日.*"
+    direction: DOWN
 - takeScreenshot: 74_after_relaunch
