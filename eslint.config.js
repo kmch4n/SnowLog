@@ -4,6 +4,7 @@ const expoConfig = require("eslint-config-expo/flat");
 
 const ICON_MESSAGE = 'Import Icon from @/components/ui/Icon instead.';
 const HAPTICS_MESSAGE = 'Use the wrappers in @/services/hapticsService instead.';
+const COLOR_MESSAGE = 'Use a token from @/constants/colors; a literal does not follow dark mode.';
 
 module.exports = defineConfig([
   expoConfig,
@@ -21,6 +22,17 @@ module.exports = defineConfig([
           { name: "expo-haptics", message: HAPTICS_MESSAGE },
         ],
       }],
+    },
+  },
+  // A colour literal looks right in one appearance and breaks in the other.
+  {
+    files: ["src/app/**/*.{ts,tsx}", "src/components/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": ["error",
+        { selector: "Literal[value=/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i]", message: COLOR_MESSAGE },
+        { selector: "Literal[value=/^(rgb|hsl)a?\\(/i]", message: COLOR_MESSAGE },
+        { selector: "Property[key.name=/[cC]olor$/] > Literal[value=/^(white|black|red|blue|green|gr[ae]y)$/i]", message: COLOR_MESSAGE },
+      ],
     },
   },
   {
