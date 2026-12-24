@@ -9,7 +9,9 @@ import { useTranslation } from "@/i18n/useTranslation";
 export interface RankedItem {
     label: string;
     value: number;
-    /** The value in words, such as "3日" */
+    /** Unit set small after the figure, such as "日" */
+    unit: string;
+    /** The value in words for VoiceOver, such as "滑走3日" */
     valueText: string;
     detail?: string;
 }
@@ -41,6 +43,7 @@ export function RankedBars({ items, maxItems, onItemPress }: RankedBarsProps) {
                     {item.detail && <Text style={styles.detail}>{item.detail}</Text>}
                     <Text style={styles.value} maxFontSizeMultiplier={1.5}>
                         {item.value}
+                        <Text style={styles.unit}> {item.unit}</Text>
                     </Text>
                 </View>
                 <View style={styles.track}>
@@ -93,11 +96,18 @@ const styles = StyleSheet.create({
         color: Colors.inkSecondary,
     },
     value: {
-        minWidth: 26,
+        minWidth: 44,
         textAlign: "right",
         fontFamily: NUMERAL_FONT,
         fontSize: 22,
         color: Colors.ink,
+    },
+    unit: {
+        // The numeral face has no letters
+        fontFamily: "System",
+        fontSize: 13,
+        fontWeight: "500",
+        color: Colors.inkSecondary,
     },
     track: {
         height: 6,

@@ -41,10 +41,24 @@ const ZAO_AT = daysAgo(9, 10, 15);
 const NISEKO_AT = daysAgo(2, 13, 40);
 const SEED_CREATED_AT = HAKUBA_AT + 3600;
 
+/**
+ * A drawn slope standing in for a first frame. Every screen is built around
+ * footage, so a preview without images would hide most layout mistakes.
+ */
+function poster(sky: string, snow: string, shade: string, peakX: number): string {
+    const svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice">`
+        + `<rect width="160" height="90" fill="${sky}"/>`
+        + `<path d="M0 62 L${peakX} 18 L160 58 V90 H0Z" fill="${shade}"/>`
+        + `<path d="M0 74 Q${peakX} 44 160 70 V90 H0Z" fill="${snow}"/>`
+        + `<path d="M${peakX} 52 q-22 14 6 22 t-10 16" stroke="${shade}" fill="none" stroke-width="1.6"/>`
+        + `</svg>`;
+    return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 function video(
     row: Omit<
         VideoSelect,
-        | "thumbnailUri"
         | "capturedAtManual"
         | "isFileAvailable"
         | "storageMode"
@@ -54,7 +68,6 @@ function video(
 ): VideoSelect {
     return {
         ...row,
-        thumbnailUri: "",
         capturedAtManual: 0,
         isFileAvailable: 1,
         storageMode: "reference",
@@ -63,10 +76,42 @@ function video(
     };
 }
 
+/** Enough extra runs to fill a grid, several days and a missing first frame. */
+function seedMoreRuns(): VideoSelect[] {
+    const resorts = [
+        "白馬八方尾根スキー場",
+        "山形蔵王温泉スキー場",
+        "ニセコマウンテンリゾート グラン・ヒラフ",
+        null,
+    ];
+    const skies = ["#1E4E86", "#C9D6E2", "#E58E6B", "#3F7F9E", "#5E6C8F"];
+    return Array.from({ length: 13 }, (_, index) => {
+        const capturedAt = daysAgo(2 + Math.floor(index / 2) * 4, 9 + (index % 6), 12);
+        return video({
+            id: `mock-${index + 4}`,
+            assetId: `asset-${index + 4}`,
+            filename: `run_${index + 4}.mov`,
+            thumbnailUri:
+                index === 5
+                    ? ""
+                    : poster(skies[index % skies.length], "#EEF3F8", "#7C93AD", 30 + index * 8),
+            duration: 14 + index * 7,
+            capturedAt,
+            skiResortName: resorts[index % resorts.length],
+            memo: "",
+            title: index % 4 === 0 ? "中斜面の小回り、板の返りを待つ練習" : null,
+            techniques: JSON.stringify(index % 2 === 0 ? ["小回り"] : ["大回り"]),
+            isFavorite: index % 5 === 0 ? 1 : 0,
+            createdAt: capturedAt + 3600,
+        });
+    });
+}
+
 function seedVideos(): VideoSelect[] {
     return [
         video({
             id: "mock-1",
+            thumbnailUri: poster("#2F6FB5", "#EAF1F8", "#9DB8D6", 104),
             assetId: "asset-1",
             filename: "hakuba_carving_run.mov",
             duration: 45,
@@ -80,6 +125,7 @@ function seedVideos(): VideoSelect[] {
         }),
         video({
             id: "mock-2",
+            thumbnailUri: poster("#8FA3B8", "#DDE5EC", "#6F8499", 52),
             assetId: "asset-2",
             filename: "zao_mogul_practice.mp4",
             duration: 28,
@@ -93,6 +139,7 @@ function seedVideos(): VideoSelect[] {
         }),
         video({
             id: "mock-3",
+            thumbnailUri: poster("#F0B48A", "#F7E6DA", "#8A6C86", 80),
             assetId: "asset-3",
             filename: "niseko_powder_run.mov",
             duration: 62,
@@ -104,6 +151,22 @@ function seedVideos(): VideoSelect[] {
             isFavorite: 0,
             createdAt: NISEKO_AT + 3600,
         }),
+        // The same clip imported twice, for the duplicate candidates screen.
+        video({
+            id: "mock-copy",
+            assetId: "asset-copy",
+            filename: "zao_mogul_practice_1.mp4",
+            thumbnailUri: poster("#8FA3B8", "#DDE5EC", "#6F8499", 52),
+            duration: 28,
+            capturedAt: ZAO_AT,
+            skiResortName: "山形蔵王温泉スキー場",
+            memo: "",
+            title: null,
+            techniques: JSON.stringify(["コブ"]),
+            isFavorite: 0,
+            createdAt: ZAO_AT + 7200,
+        }),
+        ...seedMoreRuns(),
     ];
 }
 

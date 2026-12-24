@@ -93,6 +93,14 @@ export const en: Translations = {
         emptySeason: "Import videos for the {{season}} season to see stats.",
         loadFailed: "Failed to load",
         seeMore: "See all",
+        unitDays: {
+            one: "day",
+            other: "days",
+        },
+        unitVideos: {
+            one: "video",
+            other: "videos",
+        },
         videoCountShort: {
             one: "{{count}} video",
             other: "{{count}} videos",
@@ -111,6 +119,8 @@ export const en: Translations = {
         empty: "No videos for this day",
         switchToWeek: "Tap for week view",
         switchToMonth: "Tap for month view",
+        monthVideos: "Videos this month",
+        weekVideos: "Videos this week",
         previousPeriod: "Previous",
         nextPeriod: "Next",
         videoCount: {
@@ -200,7 +210,7 @@ export const en: Translations = {
             emptyBody: "No video pairs need review under the current detection rules.",
             summary: "Shows videos with similar capture times, durations, filenames, or resort names.",
             groupTitle: "Candidate group",
-            groupMeta: "{{videoCount}} videos · score {{score}} · {{deleteCount}} marked",
+            groupMeta: "{{videoCount}} videos, {{deleteCount}} marked for deletion",
             markedForDelete: "Marked for deletion",
             keepThis: "Keep this",
             groupHint: "All videos except the first one are selected by default. Tap to change the selection.",
@@ -211,15 +221,15 @@ export const en: Translations = {
                 one: "Scanning {{count}} video...",
                 other: "Scanning {{count}} videos...",
             },
-            summaryCount: "Videos: {{videoCount}} · Groups: {{groupCount}}",
+            summaryCount: "Groups found: {{groupCount}}, videos checked: {{videoCount}}",
             loadingVideos: "Loading videos",
             loadingVideosBody: "Fetching library contents.",
             computing: "Computing duplicate candidates",
             computingBody: "Large libraries may take a few seconds.",
             rescan: "Rescan",
             confidence: {
-                high: "High",
-                medium: "Medium",
+                high: "High match",
+                medium: "Medium match",
             },
             keepLabel: "Keep",
             removeConfirm: {

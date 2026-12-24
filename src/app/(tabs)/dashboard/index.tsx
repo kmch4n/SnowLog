@@ -151,6 +151,7 @@ export default function DashboardScreen() {
                             items={stats.resortRanking.map((r) => ({
                                 label: r.skiResortName,
                                 value: r.visitDays,
+                                unit: t("dashboard.unitDays", { count: r.visitDays }),
                                 valueText: t("a11y.skiDays", { count: r.visitDays }),
                                 detail: t("dashboard.videoCountShort", { count: r.videoCount }),
                             }))}
@@ -165,6 +166,7 @@ export default function DashboardScreen() {
                             items={stats.techniqueDistribution.map((item) => ({
                                 label: item.name,
                                 value: item.count,
+                                unit: t("dashboard.unitVideos", { count: item.count }),
                                 valueText: t("a11y.videoCount", { count: item.count }),
                             }))}
                             maxItems={7}

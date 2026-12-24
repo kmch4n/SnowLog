@@ -4,7 +4,7 @@ import {
     type SFSymbol,
     type SymbolWeight,
 } from "expo-symbols";
-import { Text, type StyleProp, type ViewStyle } from "react-native";
+import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 export interface IconName {
     ios: SFSymbol;
@@ -29,6 +29,9 @@ interface IconProps {
  * via the @expo-google-fonts/material-symbols font that ships with
  * expo-symbols. The required `fallback` Unicode string is shown when the
  * symbol cannot be resolved on the current platform.
+ *
+ * `style` goes on a wrapping View: outside iOS the glyph is a font character
+ * that does not honour positioning or margins.
  */
 export function Icon({
     name,
@@ -39,7 +42,7 @@ export function Icon({
     accessibilityLabel,
     style,
 }: IconProps) {
-    return (
+    const symbol = (
         <SymbolView
             name={name}
             size={size}
@@ -57,7 +60,7 @@ export function Icon({
                 </Text>
             }
             accessibilityLabel={accessibilityLabel}
-            style={style}
         />
     );
+    return style ? <View style={style}>{symbol}</View> : symbol;
 }

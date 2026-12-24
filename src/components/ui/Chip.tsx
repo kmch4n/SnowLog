@@ -8,6 +8,7 @@ interface ChipProps {
     label: string;
     isSelected?: boolean;
     onPress: () => void;
+    disabled?: boolean;
     accessibilityLabel?: string;
     testID?: string;
     style?: StyleProp<ViewStyle>;
@@ -18,6 +19,7 @@ export function Chip({
     label,
     isSelected = false,
     onPress,
+    disabled = false,
     accessibilityLabel,
     testID,
     style,
@@ -26,9 +28,10 @@ export function Chip({
         <PressableScale
             testID={testID}
             onPress={onPress}
+            disabled={disabled}
             hitSlop={{ top: 4, bottom: 4 }}
             accessibilityRole="button"
-            accessibilityState={{ selected: isSelected }}
+            accessibilityState={{ selected: isSelected, disabled }}
             accessibilityLabel={accessibilityLabel}
             style={[styles.chip, isSelected && styles.chipSelected, style]}
         >

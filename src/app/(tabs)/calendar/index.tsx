@@ -82,6 +82,7 @@ export default function CalendarScreen() {
         prevWeek,
         nextWeek,
         selectedDateVideos,
+        periodVideos,
         selectedDateKey,
         refreshDiaryKeys,
     } = useCalendarEnhanced();
@@ -262,10 +263,22 @@ export default function CalendarScreen() {
                     />
                 </>
             )}
+
+            {/* 日付を選んでいないときは、表示中の期間の動画を並べる */}
+            {selectedDay === null && periodVideos.length > 0 && (
+                <View style={styles.panelHeader}>
+                    <Text style={styles.panelTitle}>
+                        {isMonthView ? t("calendar.monthVideos") : t("calendar.weekVideos")}
+                    </Text>
+                    <Text style={styles.panelCount}>
+                        {t("calendar.videoCount", { count: periodVideos.length })}
+                    </Text>
+                </View>
+            )}
         </>
     ), [
         isMonthView, year, month, selectedDay, dayInfoMap, weekStartDay,
-        weekDates, weekTitle, panelTitle, selectedDateVideos.length, diary,
+        weekDates, weekTitle, panelTitle, selectedDateVideos.length, periodVideos.length, diary,
         prevMonth, nextMonth, prevWeek, nextWeek, toggleViewMode, setSelectedDay,
         viewTogglePan, calendarDragStyle,
         t, locale,
@@ -277,7 +290,7 @@ export default function CalendarScreen() {
             <FlatList
                 style={styles.container}
                 contentInsetAdjustmentBehavior="automatic"
-                data={selectedDay !== null ? selectedDateVideos : []}
+                data={selectedDay !== null ? selectedDateVideos : periodVideos}
                 keyExtractor={(item) => item.id}
                 ListHeaderComponent={listHeader}
                 renderItem={({ item }) => (

@@ -8,12 +8,17 @@ import {
     ScrollView,
     StyleSheet,
     Text,
-    TouchableOpacity,
     View,
 } from "react-native";
 
 import { VideoCardCompact } from "@/components/VideoCardCompact";
+import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Group, GroupDivider } from "@/components/ui/Group";
 import { Colors } from "@/constants/colors";
+import { IconNames } from "@/constants/icons";
+import { SCREEN_MARGIN, Type } from "@/constants/theme";
 import { useVideos } from "@/hooks/useVideos";
 import { useTranslation } from "@/i18n/useTranslation";
 import {
@@ -82,125 +87,80 @@ function DuplicateGroupCard({
         );
     }, [group.id, isDeleting, onDeleteSelected, selectedIds, t]);
 
-    return (
-        <View style={styles.groupCard}>
-            <View style={styles.groupHeader}>
-                <View>
-                    <Text style={styles.groupTitle}>{t("settings.duplicateCandidates.groupTitle")}</Text>
-                    <Text style={styles.groupMeta}>
-                        {t("settings.duplicateCandidates.groupMeta", {
-                            videoCount: group.videos.length,
-                            score: group.similarityScore,
-                            deleteCount: selectedIds.size,
-                        })}
-                    </Text>
-                </View>
-                <View
-                    style={[
-                        styles.confidenceBadge,
-                        group.confidence === "high"
-                            ? styles.confidenceBadgeHigh
-                            : styles.confidenceBadgeMedium,
-                    ]}
-                >
-                    <Text style={styles.confidenceText}>
-                        {group.confidence === "high"
-                            ? t("settings.duplicateCandidates.confidence.high")
-                            : t("settings.duplicateCandidates.confidence.medium")}
-                    </Text>
-                </View>
-            </View>
+    const isHighMatch = group.confidence === "high";
 
-            {group.reasons.length > 0 && (
-                <View style={styles.reasonWrap}>
-                    {group.reasons.map((reason) => (
-                        <View key={reason} style={styles.reasonChip}>
-                            <Text style={styles.reasonText}>
+    return (
+        <Group
+            title={t("settings.duplicateCandidates.groupTitle")}
+            accessory={
+                <Text style={[styles.confidence, isHighMatch && styles.confidenceHigh]}>
+                    {isHighMatch
+                        ? t("settings.duplicateCandidates.confidence.high")
+                        : t("settings.duplicateCandidates.confidence.medium")}
+                </Text>
+            }
+            footer={t("settings.duplicateCandidates.groupHint")}
+            flush
+        >
+            <View style={styles.groupHeader}>
+                <Text style={styles.groupMeta}>
+                    {t("settings.duplicateCandidates.groupMeta", {
+                        videoCount: group.videos.length,
+                        deleteCount: selectedIds.size,
+                    })}
+                </Text>
+                {group.reasons.length > 0 && (
+                    <View style={styles.reasons}>
+                        {group.reasons.map((reason) => (
+                            <Text key={reason} style={styles.reason}>
                                 {t(`settings.duplicateCandidates.reasons.${reason}`)}
                             </Text>
-                        </View>
-                    ))}
-                </View>
-            )}
+                        ))}
+                    </View>
+                )}
+            </View>
 
-            <View style={styles.videosWrap}>
-                {group.videos.map((video, index) => (
-                    <View key={video.id}>
+            {group.videos.map((video) => {
+                const isMarked = selectedIds.has(video.id);
+                return (
+                    <View key={video.id} style={isMarked && styles.markedVideo}>
+                        <GroupDivider />
                         <VideoCardCompact
                             video={video}
                             onPress={() => toggleSelection(video.id)}
-                            isSelected={selectedIds.has(video.id)}
+                            isSelected={isMarked}
                             showResort
                         />
-                        <View style={styles.videoActionsRow}>
-                            <View
-                                style={[
-                                    styles.selectionBadge,
-                                    selectedIds.has(video.id)
-                                        ? styles.selectionBadgeDelete
-                                        : styles.selectionBadgeKeep,
-                                ]}
-                            >
-                                <Text
-                                    style={[
-                                        styles.selectionBadgeText,
-                                        selectedIds.has(video.id)
-                                            ? styles.selectionBadgeTextDelete
-                                            : styles.selectionBadgeTextKeep,
-                                    ]}
-                                >
-                                    {selectedIds.has(video.id)
-                                        ? t("settings.duplicateCandidates.markedForDelete")
-                                        : t("settings.duplicateCandidates.keepLabel")}
-                                </Text>
-                            </View>
-                            <View style={styles.videoActionsButtons}>
-                                <TouchableOpacity
-                                    style={styles.inlineActionButton}
-                                    onPress={() => keepOnly(video.id)}
-                                    disabled={isDeleting}
-                                    accessibilityRole="button"
-                                >
-                                    <Text style={styles.inlineActionText}>{t("settings.duplicateCandidates.keepThis")}</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                    style={styles.inlineActionButton}
-                                    onPress={() => onOpenVideo(video.id)}
-                                    disabled={isDeleting}
-                                    accessibilityRole="button"
-                                >
-                                    <Text style={styles.inlineActionText}>{t("common.detail")}</Text>
-                                </TouchableOpacity>
-                            </View>
+                        <View style={styles.videoActions}>
+                            <Text style={[styles.verdict, isMarked && styles.verdictDelete]}>
+                                {isMarked
+                                    ? t("settings.duplicateCandidates.markedForDelete")
+                                    : t("settings.duplicateCandidates.keepLabel")}
+                            </Text>
+                            <Chip
+                                label={t("settings.duplicateCandidates.keepThis")}
+                                onPress={() => keepOnly(video.id)}
+                                disabled={isDeleting}
+                            />
+                            <Chip
+                                label={t("common.detail")}
+                                onPress={() => onOpenVideo(video.id)}
+                                disabled={isDeleting}
+                            />
                         </View>
-                        {index < group.videos.length - 1 && <View style={styles.separator} />}
                     </View>
-                ))}
-            </View>
+                );
+            })}
 
-            <View style={styles.groupFooter}>
-                <Text style={styles.groupHint}>
-                    {t("settings.duplicateCandidates.groupHint")}
-                </Text>
-                <TouchableOpacity
-                    style={[
-                        styles.deleteButton,
-                        (selectedIds.size === 0 || isDeleting) && styles.deleteButtonDisabled,
-                    ]}
-                    onPress={handleDeletePress}
-                    disabled={selectedIds.size === 0 || isDeleting}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("settings.duplicateCandidates.deleteSelected")}
-                    accessibilityState={{ busy: isDeleting }}
-                >
-                    {isDeleting ? (
-                        <ActivityIndicator size="small" color={Colors.onAccent} />
-                    ) : (
-                        <Text style={styles.deleteButtonText}>{t("settings.duplicateCandidates.deleteSelected")}</Text>
-                    )}
-                </TouchableOpacity>
-            </View>
-        </View>
+            <Button
+                variant="danger"
+                label={t("settings.duplicateCandidates.deleteSelected")}
+                onPress={handleDeletePress}
+                disabled={selectedIds.size === 0}
+                isBusy={isDeleting}
+                style={styles.deleteButton}
+            />
+        </Group>
     );
 }
 
@@ -259,24 +219,26 @@ export default function DuplicateCandidatesScreen() {
     return (
         <ScrollView
             style={styles.container}
+            contentInsetAdjustmentBehavior="automatic"
             contentContainerStyle={styles.content}
             refreshControl={(
                 <RefreshControl refreshing={isLoading} onRefresh={refresh} />
             )}
         >
-            <View style={styles.summaryCard}>
-                <Text style={styles.summaryTitle}>{t("settings.duplicateCandidates.title")}</Text>
+            <View style={styles.summary}>
                 <Text style={styles.summaryText}>
                     {t("settings.duplicateCandidates.summary")}
                 </Text>
-                <Text style={styles.summaryCount}>
-                    {isComputing
-                        ? t("settings.duplicateCandidates.scanningCount", { count: videos.length })
-                        : t("settings.duplicateCandidates.summaryCount", {
-                            videoCount: videos.length,
-                            groupCount: groups.length,
-                        })}
-                </Text>
+                {!isLoading && (
+                    <Text style={styles.summaryCount}>
+                        {isComputing
+                            ? t("settings.duplicateCandidates.scanningCount", { count: videos.length })
+                            : t("settings.duplicateCandidates.summaryCount", {
+                                videoCount: videos.length,
+                                groupCount: groups.length,
+                            })}
+                    </Text>
+                )}
             </View>
 
             {isLoading || isComputing ? (
@@ -294,31 +256,25 @@ export default function DuplicateCandidatesScreen() {
                     </Text>
                 </View>
             ) : groups.length === 0 ? (
-                <View style={styles.emptyState}>
-                    <Text style={styles.emptyTitle}>{t("settings.duplicateCandidates.empty")}</Text>
-                    <Text style={styles.emptyText}>
-                        {t("settings.duplicateCandidates.emptyBody")}
-                    </Text>
-                    <TouchableOpacity
-                        style={styles.refreshButton}
-                        onPress={refresh}
-                        accessibilityRole="button"
-                    >
-                        <Text style={styles.refreshButtonText}>{t("settings.duplicateCandidates.rescan")}</Text>
-                    </TouchableOpacity>
-                </View>
+                <EmptyState
+                    icon={IconNames.select}
+                    title={t("settings.duplicateCandidates.empty")}
+                    body={t("settings.duplicateCandidates.emptyBody")}
+                    action={{
+                        label: t("settings.duplicateCandidates.rescan"),
+                        onPress: refresh,
+                    }}
+                />
             ) : (
-                <View style={styles.groupsWrap}>
-                    {groups.map((group) => (
-                        <DuplicateGroupCard
-                            key={group.id}
-                            group={group}
-                            isDeleting={deletingGroupId === group.id}
-                            onDeleteSelected={handleDeleteSelected}
-                            onOpenVideo={(id) => router.push(`/video/${id}`)}
-                        />
-                    ))}
-                </View>
+                groups.map((group) => (
+                    <DuplicateGroupCard
+                        key={group.id}
+                        group={group}
+                        isDeleting={deletingGroupId === group.id}
+                        onDeleteSelected={handleDeleteSelected}
+                        onOpenVideo={(id) => router.push(`/video/${id}`)}
+                    />
+                ))
             )}
         </ScrollView>
     );
@@ -330,223 +286,88 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.canvas,
     },
     content: {
-        padding: 16,
+        flexGrow: 1,
+        paddingTop: 8,
         paddingBottom: 32,
-        gap: 16,
     },
-    summaryCard: {
-        backgroundColor: Colors.surface,
-        borderRadius: 16,
-        padding: 16,
-        borderWidth: 1,
-        borderColor: Colors.hairline,
+    summary: {
+        paddingHorizontal: SCREEN_MARGIN + 4,
+        marginBottom: 24,
         gap: 6,
     },
-    summaryTitle: {
-        fontSize: 18,
-        fontWeight: "700",
-        color: Colors.ink,
-    },
     summaryText: {
-        fontSize: 13,
-        lineHeight: 20,
+        fontSize: 15,
+        lineHeight: 22,
         color: Colors.inkSecondary,
     },
     summaryCount: {
-        fontSize: 12,
-        fontWeight: "600",
-        color: Colors.accent,
+        ...Type.callout,
+        color: Colors.ink,
     },
     centerState: {
         paddingVertical: 48,
+        paddingHorizontal: 32,
         alignItems: "center",
         gap: 10,
     },
     computingTitle: {
-        fontSize: 16,
-        fontWeight: "700",
+        ...Type.headline,
         color: Colors.ink,
     },
     computingText: {
-        fontSize: 13,
-        lineHeight: 20,
+        fontSize: 15,
+        lineHeight: 22,
         textAlign: "center",
         color: Colors.inkSecondary,
     },
-    emptyState: {
-        backgroundColor: Colors.surface,
-        borderRadius: 16,
-        padding: 24,
-        borderWidth: 1,
-        borderColor: Colors.hairline,
-        alignItems: "center",
-        gap: 8,
-    },
-    emptyTitle: {
-        fontSize: 16,
-        fontWeight: "700",
-        color: Colors.ink,
-    },
-    emptyText: {
-        fontSize: 13,
-        lineHeight: 20,
-        textAlign: "center",
-        color: Colors.inkSecondary,
-    },
-    refreshButton: {
-        marginTop: 8,
-        backgroundColor: Colors.accent,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: 12,
-    },
-    refreshButtonText: {
-        color: Colors.onAccent,
-        fontSize: 14,
+    confidence: {
+        ...Type.footnote,
         fontWeight: "600",
-    },
-    groupsWrap: {
-        gap: 16,
-    },
-    groupCard: {
-        backgroundColor: Colors.surface,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: Colors.hairline,
-        overflow: "hidden",
-    },
-    groupHeader: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "flex-start",
-        padding: 16,
-        gap: 12,
-    },
-    groupTitle: {
-        fontSize: 16,
-        fontWeight: "700",
-        color: Colors.ink,
-    },
-    groupMeta: {
-        marginTop: 4,
-        fontSize: 12,
         color: Colors.inkSecondary,
     },
-    confidenceBadge: {
-        borderRadius: 999,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-    },
-    confidenceBadgeHigh: {
-        backgroundColor: Colors.accentSoft,
-    },
-    confidenceBadgeMedium: {
-        backgroundColor: Colors.fill,
-    },
-    confidenceText: {
-        fontSize: 11,
-        fontWeight: "700",
-        color: Colors.ink,
-        textTransform: "uppercase",
-    },
-    reasonWrap: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 8,
-        paddingHorizontal: 16,
-        paddingBottom: 12,
-    },
-    reasonChip: {
-        backgroundColor: Colors.canvas,
-        borderRadius: 999,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-    },
-    reasonText: {
-        fontSize: 11,
-        color: Colors.inkSecondary,
-    },
-    videosWrap: {
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: Colors.hairline,
-    },
-    videoActionsRow: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        paddingHorizontal: 16,
-        paddingBottom: 12,
-        gap: 12,
-    },
-    selectionBadge: {
-        borderRadius: 999,
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-    },
-    selectionBadgeKeep: {
-        backgroundColor: Colors.accentSoft,
-    },
-    selectionBadgeDelete: {
-        backgroundColor: "#FDECEC",
-    },
-    selectionBadgeText: {
-        fontSize: 11,
-        fontWeight: "600",
-    },
-    selectionBadgeTextKeep: {
+    confidenceHigh: {
         color: Colors.accent,
     },
-    selectionBadgeTextDelete: {
-        color: Colors.danger,
-    },
-    videoActionsButtons: {
-        flexDirection: "row",
+    groupHeader: {
+        padding: SCREEN_MARGIN,
         gap: 8,
     },
-    inlineActionButton: {
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: 10,
-        borderWidth: 1,
-        borderColor: Colors.hairline,
-        backgroundColor: Colors.canvas,
+    groupMeta: {
+        ...Type.callout,
+        color: Colors.ink,
     },
-    inlineActionText: {
-        fontSize: 12,
+    reasons: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        columnGap: 12,
+        rowGap: 2,
+    },
+    reason: {
+        ...Type.footnote,
+        color: Colors.inkSecondary,
+    },
+    markedVideo: {
+        backgroundColor: Colors.accentSoft,
+    },
+    videoActions: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: 8,
+        paddingHorizontal: SCREEN_MARGIN,
+        paddingTop: 2,
+        paddingBottom: 14,
+    },
+    verdict: {
+        ...Type.callout,
         fontWeight: "600",
-        color: Colors.inkSecondary,
+        flexGrow: 1,
+        color: Colors.accent,
     },
-    groupFooter: {
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: Colors.hairline,
-        padding: 16,
-        gap: 12,
-    },
-    groupHint: {
-        fontSize: 12,
-        lineHeight: 18,
-        color: Colors.inkSecondary,
+    verdictDelete: {
+        color: Colors.danger,
     },
     deleteButton: {
-        alignItems: "center",
-        justifyContent: "center",
-        borderRadius: 12,
-        backgroundColor: Colors.danger,
-        minHeight: 44,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-    },
-    deleteButtonDisabled: {
-        opacity: 0.45,
-    },
-    deleteButtonText: {
-        fontSize: 14,
-        fontWeight: "700",
-        color: Colors.onAccent,
-    },
-    separator: {
-        height: StyleSheet.hairlineWidth,
-        backgroundColor: Colors.hairline,
-        marginLeft: 16 + 72 + 12,
+        margin: SCREEN_MARGIN,
     },
 });

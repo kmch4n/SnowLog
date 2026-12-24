@@ -91,6 +91,14 @@ export const ja = {
         emptySeason: "{{season}} シーズンの動画をインポートすると\n統計が表示されます",
         loadFailed: "読み込みに失敗しました",
         seeMore: "すべて見る",
+        unitDays: {
+            one: "日",
+            other: "日",
+        },
+        unitVideos: {
+            one: "本",
+            other: "本",
+        },
         videoCountShort: {
             one: "{{count}}本",
             other: "{{count}}本",
@@ -109,6 +117,8 @@ export const ja = {
         empty: "この日の動画はありません",
         switchToWeek: "タップで週表示",
         switchToMonth: "タップで月表示",
+        monthVideos: "この月の動画",
+        weekVideos: "この週の動画",
         previousPeriod: "前へ",
         nextPeriod: "次へ",
         videoCount: {
@@ -198,7 +208,7 @@ export const ja = {
             emptyBody: "現在の判定条件では確認が必要な組み合わせはありません。",
             summary: "撮影時刻、長さ、ファイル名、スキー場名が近い動画を候補として表示します。",
             groupTitle: "候補グループ",
-            groupMeta: "{{videoCount}}件 ・ スコア {{score}} ・ 削除予定 {{deleteCount}}件",
+            groupMeta: "{{videoCount}}本、うち削除予定{{deleteCount}}本",
             markedForDelete: "削除予定",
             keepThis: "これを残す",
             groupHint: "先頭以外を削除候補として選択しています。タップで切り替えできます。",
@@ -216,8 +226,8 @@ export const ja = {
             computingBody: "ライブラリが大きい場合は数秒かかることがあります。",
             rescan: "再スキャン",
             confidence: {
-                high: "高",
-                medium: "中",
+                high: "一致度 高",
+                medium: "一致度 中",
             },
             keepLabel: "残す",
             removeConfirm: {

@@ -247,6 +247,8 @@ export function useCalendarEnhanced() {
         dayInfoMap,
         selectedDateKey,
         selectedDateVideos,
+        /** Every video in the displayed month or week */
+        periodVideos: videos,
         isLoading,
         // 月表示
         prevMonth,

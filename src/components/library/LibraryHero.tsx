@@ -15,7 +15,7 @@ import { IconNames } from "@/constants/icons";
 import { NUMERAL_FONT, SCREEN_MARGIN } from "@/constants/theme";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { VideoWithTags } from "@/types";
-import { buildVideoCaption, formatMonthDayDigits } from "@/utils/videoCaption";
+import { formatMonthDayDigits } from "@/utils/videoCaption";
 import { VideoCardFrame, type VideoCardActions } from "./VideoCardFrame";
 
 interface LibraryHeroProps {
@@ -42,8 +42,7 @@ export function LibraryHero({
     isRefreshing,
     actions,
 }: LibraryHeroProps) {
-    const { t, locale } = useTranslation();
-    const caption = buildVideoCaption(video, locale);
+    const { t } = useTranslation();
 
     // Pulling down enlarges the footage instead of tearing it off the screen edge.
     const stretchStyle = useAnimatedStyle(() => {
@@ -90,10 +89,16 @@ export function LibraryHero({
             )}
 
             <View style={styles.text}>
-                <View style={styles.names}>
-                    <Text style={styles.resort} numberOfLines={2} maxFontSizeMultiplier={1.5}>
-                        {title}
-                    </Text>
+                <Text
+                    style={styles.resort}
+                    numberOfLines={2}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.7}
+                    maxFontSizeMultiplier={1.5}
+                >
+                    {title}
+                </Text>
+                <View style={styles.meta}>
                     <View style={styles.captionRow}>
                         {video.isFavorite === 1 && (
                             <Icon
@@ -103,17 +108,15 @@ export function LibraryHero({
                                 fallback="★"
                             />
                         )}
-                        <Text style={styles.caption} numberOfLines={1} maxFontSizeMultiplier={1.5}>
-                            {caption.primary}
+                        <Text style={styles.caption} numberOfLines={2} maxFontSizeMultiplier={1.5}>
+                            {/* The figure on the right already gives the date */}
+                            {video.title?.trim() || t("home.sectionCount", { count })}
                         </Text>
                     </View>
-                    <Text style={styles.count} maxFontSizeMultiplier={1.5}>
-                        {t("home.sectionCount", { count })}
+                    <Text style={styles.date} maxFontSizeMultiplier={1.2}>
+                        {formatMonthDayDigits(video.capturedAt)}
                     </Text>
                 </View>
-                <Text style={styles.date} maxFontSizeMultiplier={1.2}>
-                    {formatMonthDayDigits(video.capturedAt)}
-                </Text>
             </View>
         </VideoCardFrame>
     );
@@ -139,12 +142,11 @@ const styles = StyleSheet.create({
         left: SCREEN_MARGIN + 4,
         right: SCREEN_MARGIN + 4,
         bottom: 20,
+    },
+    meta: {
         flexDirection: "row",
         alignItems: "flex-end",
         gap: 12,
-    },
-    names: {
-        flex: 1,
     },
     resort: {
         fontSize: 30,
@@ -154,20 +156,16 @@ const styles = StyleSheet.create({
     },
     captionRow: {
         flexDirection: "row",
+        flex: 1,
         alignItems: "center",
         gap: 5,
-        marginTop: 4,
+        paddingBottom: 6,
     },
     caption: {
         flexShrink: 1,
         fontSize: 15,
         fontWeight: "500",
         color: Colors.onMedia,
-    },
-    count: {
-        marginTop: 1,
-        fontSize: 13,
-        color: Colors.onMediaSecondary,
     },
     date: {
         fontFamily: NUMERAL_FONT,

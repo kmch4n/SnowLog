@@ -26,7 +26,7 @@ const distDir = path.resolve(repoRoot, process.argv[2] ?? "dist");
 
 /** Route → locale key whose text only that screen's body renders. */
 const ROUTES = [
-    ["/", "home.importFab"],
+    ["/", "home.tabs.favorites"],
     ["/dashboard", "dashboard.resortRanking"],
     ["/calendar", "calendar.switchToWeek"],
     ["/search", "search.datePresets.thisMonth"],
