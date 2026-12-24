@@ -1,4 +1,5 @@
 import * as MediaLibrary from "expo-media-library";
+import { Asset } from "expo-media-library/next";
 
 import type { PhotosAccess } from "../utils/playbackSource";
 import { isPhotosLibraryError } from "../utils/photosErrors";
@@ -79,9 +80,23 @@ function toLookup(info: MediaLibrary.AssetInfo | null): AssetLookup {
 }
 
 /**
+ * Looks an asset up without the network. For a movie that is only in iCloud, Photos
+ * finds the asset but gives no `localUri`.
+ */
+export async function lookupAssetOnDevice(assetId: string): Promise<AssetLookup> {
+    try {
+        return toLookup(
+            await MediaLibrary.getAssetInfoAsync(assetId, { shouldDownloadFromNetwork: false })
+        );
+    } catch {
+        return { status: "failed" };
+    }
+}
+
+/**
  * iCloud 動画にも対応するアセット検索（自動ダウンロードリトライ付き）
  * まず shouldDownloadFromNetwork: false で試み、Photos 由来のエラーなら
- * true でリトライする。ユーザー操作起点の箇所（インポート・詳細画面）で使用する。
+ * true でリトライする。インポートで使用する。
  */
 export async function lookupAssetWithDownload(assetId: string): Promise<AssetLookup> {
     try {
@@ -106,12 +121,27 @@ export async function lookupAssetWithDownload(assetId: string): Promise<AssetLoo
     }
 }
 
-/** `lookupAssetWithDownload` の情報だけを返す版。見つからない・失敗はどちらも null */
-export async function getAssetInfoWithDownload(
-    assetId: string
-): Promise<MediaLibrary.AssetInfo | null> {
-    const lookup = await lookupAssetWithDownload(assetId);
-    return lookup.status === "found" ? lookup.info : null;
+/** Capture date and location of an asset, as Photos records them */
+export interface AssetCaptureInfo {
+    /** Unix milliseconds */
+    creationTime: number | null;
+    location: { latitude: number; longitude: number } | null;
+}
+
+/**
+ * Reads the capture date and location without opening the movie, so it works when
+ * `lookupAssetWithDownload` fails on the movie itself, as it can for slow motion (#102).
+ */
+export async function getAssetCaptureInfo(assetId: string): Promise<AssetCaptureInfo | null> {
+    try {
+        const asset = new Asset(`ph://${assetId}`);
+        return {
+            creationTime: await asset.getCreationTime(),
+            location: await asset.getLocation(),
+        };
+    } catch {
+        return null;
+    }
 }
 
 /**

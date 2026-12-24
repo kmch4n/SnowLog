@@ -288,6 +288,16 @@ export const ja = {
                 body: "もう一度お試しください。",
             },
         },
+        needsDownload: {
+            title: "この動画は iPhone に保存されていません",
+            body: "再生するには iCloud からダウンロードします。モバイルデータ通信を使うことがあります。",
+            action: "ダウンロードして再生",
+        },
+        playbackFailed: {
+            title: "動画を読み込めませんでした",
+            body: "通信状態を確認して、もう一度お試しください。写真アプリで再生できるかも確かめてください。",
+            action: "もう一度試す",
+        },
         saveStatus: {
             saving: "保存中...",
             saved: "保存済み",
@@ -457,6 +467,16 @@ export const ja = {
         deleteConfirm: {
             title: "日記を削除",
             body: "この日の日記を削除しますか？",
+        },
+        saveFailed: {
+            title: "保存できませんでした",
+            body: "日記を保存できませんでした。このまま編集を続けるか、変更を破棄して閉じるかを選んでください。",
+            keepEditing: "編集を続ける",
+            discard: "変更を破棄",
+        },
+        deleteFailed: {
+            title: "削除できませんでした",
+            body: "日記を削除できませんでした。時間をおいてもう一度試してください。",
         },
         weather: {
             sunny: "晴れ",

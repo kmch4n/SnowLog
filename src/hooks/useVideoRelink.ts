@@ -8,8 +8,9 @@ import {
     updateVideoThumbnailUri,
 } from "@/database/repositories/videoRepository";
 import { useTranslation } from "@/i18n/useTranslation";
-import { deleteStagedFile } from "@/services/importStaging";
+import { discardPickedFile } from "@/services/importStaging";
 import {
+    getAssetCaptureInfo,
     isSyntheticAssetId,
     lookupAssetWithDownload,
     requestPhotosAccess,
@@ -115,14 +116,27 @@ export function useVideoRelink(video: Video | null | undefined, refresh: () => v
             if (isOutsideLimitedSelection({ assetId, access, lookup: lookup.status })) {
                 return refuse("outsideSelection");
             }
-            if (lookup.status !== "found") return refuse("failed");
+            // A movie whose lookup fails, such as slow motion, can still be described (#102)
+            const candidate =
+                lookup.status === "found"
+                    ? lookup.info
+                    : {
+                        duration: (picked.duration ?? 0) / 1000,
+                        creationTime: (await getAssetCaptureInfo(assetId))?.creationTime,
+                    };
+            if (lookup.status === "notFound" || candidate.creationTime == null) {
+                return refuse("failed");
+            }
 
             const owner = await getVideoByAssetId(assetId);
             if (owner && owner.id !== video.id) return refuse("alreadyUsed");
 
             if (!isMountedRef.current) return;
             if (
-                compareWithRecord(video, lookup.info) === "differs" &&
+                compareWithRecord(video, {
+                    duration: candidate.duration,
+                    creationTime: candidate.creationTime,
+                }) === "differs" &&
                 !(await confirmDifferentMovie())
             ) {
                 return;
@@ -147,7 +161,7 @@ export function useVideoRelink(video: Video | null | undefined, refresh: () => v
         } catch {
             refuse("failed");
         } finally {
-            if (pickedUri) await deleteStagedFile(pickedUri).catch(() => {});
+            await discardPickedFile(pickedUri);
             isRunningRef.current = false;
             if (isMountedRef.current) setIsRelinking(false);
         }

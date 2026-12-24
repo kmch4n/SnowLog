@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { updateFileAvailability } from "@/database/repositories/videoRepository";
 import { resolveManagedPath } from "@/services/managedVideoFileService";
-import { getAssetInfoWithDownload, requestPhotosAccess } from "@/services/mediaService";
+import { lookupAssetOnDevice, requestPhotosAccess } from "@/services/mediaService";
 import type { Video } from "@/types";
-import { decidePlaybackSource, type PhotosAccess } from "@/utils/playbackSource";
+import {
+    decidePlaybackSource,
+    type PhotosAccess,
+    type PlaybackResolution,
+} from "@/utils/playbackSource";
 
 /** 写真ライブラリから読めた動画の寸法と長さ。プレイヤーの高さとメタ行に使う */
 export interface PlaybackAssetMeta {
@@ -13,12 +17,26 @@ export interface PlaybackAssetMeta {
     duration: number;
 }
 
+export type PlaybackStatus =
+    | "resolving"
+    | "ready"
+    /** iCloud だけにある。`load` でダウンロードを始める（#86） */
+    | "needsDownload"
+    /** 検索かプレイヤーが失敗した。`load` で再試行する（#103） */
+    | "failed"
+    | "missing"
+    /** 写真へのアクセスが足りず解決できなかった（#87）。ファイル欠損とは別の表示にする */
+    | "notAccessible";
+
 export interface PlaybackSourceState {
-    /** 再生する URI。解決中・解決できなかったときは null */
+    status: PlaybackStatus;
+    /** 再生する URI。`status` が `ready` のときだけ入る */
     videoUri: string | null;
     assetInfoMeta: PlaybackAssetMeta | null;
-    /** 写真へのアクセスが足りず解決できなかった（#87）。ファイル欠損とは別の表示にする */
-    accessBlocked: boolean;
+    /** ユーザーの操作で再生を始める。端末に無い動画はここで初めてダウンロードされる */
+    load: () => void;
+    /** プレイヤーが再生できなかった */
+    reportPlayerError: () => void;
 }
 
 type PlaybackFields = Pick<
@@ -36,9 +54,10 @@ export function usePlaybackSource(
     video: PlaybackFields | null | undefined,
     refresh: () => void
 ): PlaybackSourceState {
+    const [status, setStatus] = useState<PlaybackStatus>("resolving");
     const [videoUri, setVideoUri] = useState<string | null>(null);
     const [assetInfoMeta, setAssetInfoMeta] = useState<PlaybackAssetMeta | null>(null);
-    const [accessBlocked, setAccessBlocked] = useState(false);
+    const [attempt, setAttempt] = useState(0);
 
     // Stable ref so the media-resolution effect can refresh without depending on it
     const refreshRef = useRef(refresh);
@@ -63,17 +82,17 @@ export function usePlaybackSource(
         if (playbackVideoId === undefined || playbackAssetId === undefined) return;
         // 解決が長引く間に再生元が変わったら、古い結果を新しい再生元の上に書かない
         let cancelled = false;
+        setStatus("resolving");
         setVideoUri(null);
         setAssetInfoMeta(null);
-        setAccessBlocked(false);
 
         // 「ファイル無し」（isFileAvailable = 0）の行でも解決を試みる。以前は 1 の行しか
         // 試さなかったので、写真へのアクセスが限定されていた間に 0 になった動画は、
         // フルアクセスに戻しても二度と再生できなかった（#87）。
         (async () => {
             try {
+                let resolution: PlaybackResolution = "notFound";
                 let uri: string | null = null;
-                let meta: PlaybackAssetMeta | null = null;
                 // アプリが持つコピーは写真ライブラリを一切見ない。権限が
                 // 拒否されていても、元の写真が消えていても再生できる。
                 let access: PhotosAccess = "all";
@@ -84,56 +103,71 @@ export function usePlaybackSource(
                     uri = playbackManagedVideoPath
                         ? await resolveManagedPath(playbackManagedVideoPath)
                         : null;
+                    if (uri) resolution = "ready";
                 } else {
                     access = await requestPhotosAccess();
                     if (cancelled) return;
                     if (access !== "none") {
-                        const info = await getAssetInfoWithDownload(playbackAssetId);
-                        if (info?.uri || info?.localUri) {
-                            // 再生には Photos フレームワークの uri (ph://) を優先利用する
+                        const lookup = await lookupAssetOnDevice(playbackAssetId);
+                        if (cancelled) return;
+                        if (lookup.status === "found") {
+                            const { info } = lookup;
+                            // expo-video は写真ライブラリの動画を必ず通信ありで開く。
+                            // 端末に無い動画は、確認するまでプレイヤーに渡さない
+                            resolution = info.localUri ? "ready" : "needsDownload";
                             uri = info.uri ?? info.localUri ?? null;
-                            meta = { width: info.width, height: info.height, duration: info.duration };
+                            setAssetInfoMeta({
+                                width: info.width,
+                                height: info.height,
+                                duration: info.duration,
+                            });
+                        } else {
+                            resolution = lookup.status;
                         }
                     }
                 }
                 if (cancelled) return;
 
                 const decision = decidePlaybackSource({
-                    resolved: uri !== null,
+                    resolution,
                     access,
                     wasAvailable: wasAvailableRef.current,
                 });
-                switch (decision.kind) {
-                    case "play":
-                        // 高さ変更は LAYOUT_SPRING の layout transition が滑らかに遷移させる
-                        setVideoUri(uri);
-                        if (meta) setAssetInfoMeta(meta);
-                        if (decision.markAvailable) {
-                            await updateFileAvailability(playbackVideoId, true);
-                            refreshRef.current();
-                        }
-                        return;
-                    case "missing":
-                        if (decision.markMissing) {
-                            await updateFileAvailability(playbackVideoId, false);
-                            refreshRef.current();
-                        }
-                        return;
-                    case "notAccessible":
-                        // 権限が足りないのは一時的な状態であり、ファイル欠損ではない。
-                        // 開くたびにモーダルを出さず、プレイヤーの位置に案内を出す
-                        setAccessBlocked(true);
-                        return;
+                // 高さ変更は LAYOUT_SPRING の layout transition が滑らかに遷移させる
+                if (decision.kind === "play") setVideoUri(uri);
+                setStatus(decision.kind === "play" ? "ready" : decision.kind);
+
+                if ("markAvailable" in decision && decision.markAvailable) {
+                    await updateFileAvailability(playbackVideoId, true);
+                    refreshRef.current();
+                } else if (decision.kind === "missing" && decision.markMissing) {
+                    await updateFileAvailability(playbackVideoId, false);
+                    refreshRef.current();
                 }
             } catch {
-                // 一時的エラー（iCloud・ネットワーク等）の可能性があるため
-                // DB の isFileAvailable は更新しない
+                // コピーの確認か DB の書き込みの失敗。再生できる状態になっていればそのまま続ける
+                if (!cancelled) setStatus((current) => (current === "resolving" ? "failed" : current));
             }
         })();
         return () => {
             cancelled = true;
         };
-    }, [playbackVideoId, playbackStorageMode, playbackManagedVideoPath, playbackAssetId]);
+    }, [playbackVideoId, playbackStorageMode, playbackManagedVideoPath, playbackAssetId, attempt]);
 
-    return { videoUri, assetInfoMeta, accessBlocked };
+    const load = useCallback(() => {
+        if (playbackStorageMode === "copy" || playbackAssetId === undefined) {
+            setAttempt((current) => current + 1);
+            return;
+        }
+        // 検索が失敗する動画（スローモーションなど）もプレイヤーは開けることがある
+        setVideoUri(`ph://${playbackAssetId}`);
+        setStatus("ready");
+    }, [playbackStorageMode, playbackAssetId]);
+
+    const reportPlayerError = useCallback(() => {
+        setVideoUri(null);
+        setStatus("failed");
+    }, []);
+
+    return { status, videoUri, assetInfoMeta, load, reportPlayerError };
 }

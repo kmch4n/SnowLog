@@ -290,6 +290,16 @@ export const en: Translations = {
                 body: "Please try again.",
             },
         },
+        needsDownload: {
+            title: "This video is not on your iPhone",
+            body: "Playing it downloads it from iCloud, which may use mobile data.",
+            action: "Download and play",
+        },
+        playbackFailed: {
+            title: "The video could not be loaded",
+            body: "Check your connection and try again. Also check that it plays in the Photos app.",
+            action: "Try again",
+        },
         saveStatus: {
             saving: "Saving...",
             saved: "Saved",
@@ -459,6 +469,16 @@ export const en: Translations = {
         deleteConfirm: {
             title: "Delete diary entry",
             body: "Delete the diary entry for this day?",
+        },
+        saveFailed: {
+            title: "Could not save",
+            body: "The diary entry could not be saved. Keep editing, or discard your changes and close.",
+            keepEditing: "Keep editing",
+            discard: "Discard changes",
+        },
+        deleteFailed: {
+            title: "Could not delete",
+            body: "The diary entry could not be deleted. Please try again later.",
         },
         weather: {
             sunny: "Sunny",

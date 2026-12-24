@@ -21,44 +21,41 @@ import {
     type DuplicateCandidateGroup,
 } from "@/services/duplicateDetectionService";
 import { deleteVideosWithCleanup } from "@/services/videoDeletionService";
-
-function buildInitialSelectedIds(group: DuplicateCandidateGroup): Set<string> {
-    return new Set(group.videos.slice(1).map((video) => video.id));
-}
+import {
+    chooseMarkedVideoIds,
+    getMarkedVideoIds,
+    type DuplicateChoices,
+} from "@/utils/duplicateSelection";
 
 function DuplicateGroupCard({
     group,
+    selectedIds,
+    onChangeSelected,
     isDeleting,
     onDeleteSelected,
     onOpenVideo,
 }: {
     group: DuplicateCandidateGroup;
+    selectedIds: Set<string>;
+    onChangeSelected: (group: DuplicateCandidateGroup, selectedIds: Set<string>) => void;
     isDeleting: boolean;
     onDeleteSelected: (groupId: string, videoIds: string[]) => Promise<void>;
     onOpenVideo: (id: string) => void;
 }) {
     const { t } = useTranslation();
-    const [selectedIds, setSelectedIds] = useState<Set<string>>(() => buildInitialSelectedIds(group));
 
-    useEffect(() => {
-        setSelectedIds(buildInitialSelectedIds(group));
-    }, [group]);
+    const toggleSelection = (videoId: string) => {
+        const next = new Set(selectedIds);
+        if (!next.delete(videoId)) next.add(videoId);
+        onChangeSelected(group, next);
+    };
 
-    const toggleSelection = useCallback((videoId: string) => {
-        setSelectedIds((current) => {
-            const next = new Set(current);
-            if (next.has(videoId)) {
-                next.delete(videoId);
-            } else {
-                next.add(videoId);
-            }
-            return next;
-        });
-    }, []);
-
-    const keepOnly = useCallback((videoId: string) => {
-        setSelectedIds(new Set(group.videos.filter((video) => video.id !== videoId).map((video) => video.id)));
-    }, [group.videos]);
+    const keepOnly = (videoId: string) => {
+        onChangeSelected(
+            group,
+            new Set(group.videos.filter((video) => video.id !== videoId).map((video) => video.id))
+        );
+    };
 
     const handleDeletePress = useCallback(() => {
         const deleteIds = Array.from(selectedIds);
@@ -212,6 +209,16 @@ export default function DuplicateCandidatesScreen() {
     const [deletingGroupId, setDeletingGroupId] = useState<string | null>(null);
     const [groups, setGroups] = useState<DuplicateCandidateGroup[]>([]);
     const [isComputing, setIsComputing] = useState(false);
+    // Kept here, because the cards unmount while the list reloads
+    const [choices, setChoices] = useState<DuplicateChoices>(() => new Map());
+
+    const handleChangeSelected = useCallback(
+        (group: DuplicateCandidateGroup, selectedIds: Set<string>) => {
+            const groupIds = group.videos.map((video) => video.id);
+            setChoices((current) => chooseMarkedVideoIds(groupIds, selectedIds, current));
+        },
+        []
+    );
 
     useEffect(() => {
         if (isLoading) {
@@ -314,6 +321,8 @@ export default function DuplicateCandidatesScreen() {
                         <DuplicateGroupCard
                             key={group.id}
                             group={group}
+                            selectedIds={getMarkedVideoIds(group.videos.map((video) => video.id), choices)}
+                            onChangeSelected={handleChangeSelected}
                             isDeleting={deletingGroupId === group.id}
                             onDeleteSelected={handleDeleteSelected}
                             onOpenVideo={(id) => router.push(`/video/${id}`)}

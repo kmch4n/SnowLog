@@ -80,3 +80,101 @@ test("a result for an asset the row no longer references is dropped", async () =
     assert.equal(await relinkVideoAsset("lost", "old", "newer"), false);
     assert.equal(row("lost").asset_id, "new");
 });
+
+// The hook around them, with a fake picker and Photos library.
+const { createHookHarness } = require("./helpers/hookHarness.cjs");
+
+const CACHED = "file:///cache/ImagePicker/picked.mov";
+
+async function relink({ lookup, access = "all", owner = null, answer, picked = {} }) {
+    const world = { alerts: [], writes: [], deleted: [], refreshes: 0 };
+    const hooks = createHookHarness({
+        stubs: {
+            "react-native": {
+                Alert: {
+                    alert: (title, _body, buttons) => {
+                        world.alerts.push(title);
+                        buttons?.[answer === "confirm" ? 1 : 0].onPress?.();
+                    },
+                },
+            },
+            "expo-image-picker": {
+                VideoExportPreset: { Passthrough: 0 },
+                launchImageLibraryAsync: async () => ({
+                    canceled: false,
+                    assets: [{ assetId: "new", uri: CACHED, duration: 12000, ...picked }],
+                }),
+            },
+            "expo-media-library": {
+                requestPermissionsAsync: async () => ({ status: "granted", accessPrivileges: access }),
+                getAssetInfoAsync: async () => lookup(),
+            },
+            "expo-media-library/next": {
+                Asset: class {
+                    getCreationTime = async () => AT * 1000;
+                    getLocation = async () => null;
+                },
+            },
+            "expo-crypto": { randomUUID: () => "uuid" },
+            "expo-file-system/legacy": {
+                cacheDirectory: "file:///cache/",
+                deleteAsync: async (uri) => world.deleted.push(uri),
+            },
+            "@/i18n": { t: String },
+            "@/i18n/useTranslation": { useTranslation: () => ({ t: String }) },
+            "@/services/thumbnailService": { thumbnailFileExists: async () => true },
+            "@/database/repositories/videoRepository": {
+                getVideoByAssetId: async () => owner,
+                relinkVideoAsset: async (...args) => world.writes.push(args) > 0,
+            },
+        },
+    });
+    const video = {
+        id: "lost", assetId: "old", isFileAvailable: 0, storageMode: "reference", thumbnailUri: "", ...record,
+    };
+    const hook = hooks.mount(() =>
+        hooks.load("hooks/useVideoRelink.ts").useVideoRelink(video, () => world.refreshes++)
+    );
+    assert.equal(hook.current.canRelink, true);
+    await hook.current.relink();
+    assert.deepEqual(world.deleted, [CACHED], "the picker's copy is deleted in every outcome");
+    return world;
+}
+const same = () => ({ duration: 12, creationTime: AT * 1000 });
+
+test("the same movie is linked without a question", async () => {
+    const world = await relink({ lookup: same });
+    assert.deepEqual(world.writes, [["lost", "old", "new"]]);
+    assert.deepEqual([world.alerts, world.refreshes], [[], 1]);
+});
+
+test("a different movie is linked only after the user confirms", async () => {
+    const lookup = () => ({ duration: 40, creationTime: AT * 1000 });
+    const refused = await relink({ lookup, answer: "cancel" });
+    assert.deepEqual(refused.writes, []);
+    const confirmed = await relink({ lookup, answer: "confirm" });
+    assert.deepEqual(confirmed.alerts, ["videoDetail.relink.differs.title"]);
+    assert.equal(confirmed.writes.length, 1);
+});
+
+test("a movie that cannot be linked is refused with its reason", async () => {
+    const cases = [
+        [{ lookup: same, owner: { id: "other" } }, "alreadyUsed"],
+        [{ lookup: () => null, access: "limited" }, "outsideSelection"],
+        [{ lookup: () => null }, "failed"],
+        [{ lookup: same, picked: { assetId: null } }, "failed"],
+    ];
+    for (const [options, reason] of cases) {
+        const world = await relink(options);
+        assert.deepEqual(world.alerts, [`videoDetail.relink.${reason}.title`]);
+        assert.deepEqual(world.writes, []);
+    }
+});
+
+test("a movie whose lookup fails is compared by what the picker and Photos report", async () => {
+    const lookup = () => {
+        throw new Error("Export session failed");
+    };
+    const world = await relink({ lookup });
+    assert.deepEqual([world.alerts, world.writes.length], [[], 1]);
+});

@@ -1,3 +1,4 @@
+import { useEventListener } from "expo";
 import { VideoView, useVideoPlayer } from "expo-video";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -24,6 +25,7 @@ import { Colors } from "@/constants/colors";
 import { LAYOUT_SPRING } from "@/constants/motion";
 import { IconNames } from "@/constants/icons";
 import { CapturedAtEditor } from "@/components/CapturedAtEditor";
+import { PlaybackNotice } from "@/components/PlaybackNotice";
 import { Icon } from "@/components/ui/Icon";
 import { SkiResortSearch } from "@/components/SkiResortSearch";
 import { TagSelector } from "@/components/TagSelector";
@@ -82,7 +84,8 @@ export default function VideoDetailScreen() {
         cancel: cancelMemoSave,
     } = useAutosavedText((text) => updateMemo(text));
     const [tagIds, setTagIds] = useState<number[]>([]);
-    const { videoUri, assetInfoMeta, accessBlocked } = usePlaybackSource(video, refresh);
+    const playback = usePlaybackSource(video, refresh);
+    const { assetInfoMeta } = playback;
     const { canRelink, isRelinking, relink } = useVideoRelink(video, refresh);
 
     // アスペクト比に基づく動的プレイヤー高さ
@@ -268,49 +271,43 @@ export default function VideoDetailScreen() {
             >
                 {/* 動画プレイヤーエリア（ラッパーを永続させ、高さ変化を layout transition で遷移させる） */}
                 <Animated.View layout={LAYOUT_SPRING}>
-                    {accessBlocked ? (
-                        <View style={styles.accessBlockedPanel}>
-                            <Text style={styles.unavailableText}>
-                                {t("permissions.photoLibraryPlaybackRequired.title")}
-                            </Text>
-                            <Text style={styles.accessBlockedBody}>
-                                {t("permissions.photoLibraryPlaybackRequired.body")}
-                            </Text>
-                            <TouchableOpacity
-                                onPress={() => Linking.openSettings()}
-                                accessibilityRole="button"
-                                style={styles.accessBlockedButton}
-                            >
-                                <Text style={styles.accessBlockedButtonText}>
-                                    {t("common.openSettings")}
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
-                    ) : video.isFileAvailable === 1 && videoUri ? (
+                    {playback.status === "notAccessible" ? (
+                        <PlaybackNotice
+                            title={t("permissions.photoLibraryPlaybackRequired.title")}
+                            body={t("permissions.photoLibraryPlaybackRequired.body")}
+                            actionLabel={t("common.openSettings")}
+                            onAction={() => Linking.openSettings()}
+                        />
+                    ) : playback.status === "needsDownload" ? (
+                        <PlaybackNotice
+                            testID="playback-needs-download"
+                            title={t("videoDetail.needsDownload.title")}
+                            body={t("videoDetail.needsDownload.body")}
+                            actionLabel={t("videoDetail.needsDownload.action")}
+                            onAction={playback.load}
+                        />
+                    ) : playback.status === "failed" ? (
+                        <PlaybackNotice
+                            testID="playback-failed"
+                            title={t("videoDetail.playbackFailed.title")}
+                            body={t("videoDetail.playbackFailed.body")}
+                            actionLabel={t("videoDetail.playbackFailed.action")}
+                            onAction={playback.load}
+                        />
+                    ) : playback.videoUri ? (
                         <VideoPlayerView
-                            uri={videoUri}
+                            uri={playback.videoUri}
+                            onError={playback.reportPlayerError}
                             style={{ width: "100%", height: playerHeight, backgroundColor: "#000000" }}
                         />
-                    ) : video.isFileAvailable !== 1 ? (
-                        <View style={styles.unavailableBanner}>
-                            <Text style={styles.unavailableText}>
-                                {t("videoDetail.fileMissing")}
-                            </Text>
-                            {canRelink && (
-                                <TouchableOpacity
-                                    testID="detail-relink-button"
-                                    onPress={relink}
-                                    disabled={isRelinking}
-                                    accessibilityRole="button"
-                                    accessibilityState={{ disabled: isRelinking, busy: isRelinking }}
-                                    style={styles.accessBlockedButton}
-                                >
-                                    <Text style={styles.accessBlockedButtonText}>
-                                        {t(isRelinking ? "common.loading" : "videoDetail.relink.action")}
-                                    </Text>
-                                </TouchableOpacity>
-                            )}
-                        </View>
+                    ) : playback.status === "missing" || video.isFileAvailable !== 1 ? (
+                        <PlaybackNotice
+                            testID="playback-missing"
+                            title={t("videoDetail.fileMissing")}
+                            actionLabel={canRelink ? t("videoDetail.relink.action") : undefined}
+                            onAction={relink}
+                            isBusy={isRelinking}
+                        />
                     ) : (
                         <View style={{ width: "100%", height: playerHeight, backgroundColor: "#000000" }} />
                     )}
@@ -478,10 +475,21 @@ export default function VideoDetailScreen() {
 }
 
 /** videoUri が確定してから useVideoPlayer を呼ぶためのラッパーコンポーネント */
-function VideoPlayerView({ uri, style }: { uri: string; style: object }) {
+function VideoPlayerView({
+    uri,
+    style,
+    onError,
+}: {
+    uri: string;
+    style: object;
+    onError: () => void;
+}) {
     const ref = useRef<VideoView>(null);
     const player = useVideoPlayer(uri, (p) => {
         p.loop = false;
+    });
+    useEventListener(player, "statusChange", ({ status }) => {
+        if (status === "error") onError();
     });
     return (
         <VideoView
@@ -516,42 +524,6 @@ const styles = StyleSheet.create({
     },
     scroll: {
         paddingBottom: 96,
-    },
-    unavailableBanner: {
-        minHeight: 80,
-        paddingVertical: 16,
-        backgroundColor: Colors.alpineBlueDark,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    unavailableText: {
-        color: Colors.headerText,
-        fontSize: 14,
-    },
-    accessBlockedPanel: {
-        paddingVertical: 20,
-        paddingHorizontal: 24,
-        gap: 8,
-        backgroundColor: Colors.alpineBlueDark,
-        alignItems: "center",
-    },
-    accessBlockedBody: {
-        color: Colors.headerText,
-        fontSize: 13,
-        opacity: 0.8,
-        textAlign: "center",
-    },
-    accessBlockedButton: {
-        marginTop: 4,
-        paddingVertical: 6,
-        paddingHorizontal: 14,
-        borderRadius: 14,
-        backgroundColor: Colors.alpineBlue,
-    },
-    accessBlockedButtonText: {
-        color: Colors.headerText,
-        fontSize: 13,
-        fontWeight: "600",
     },
     divider: {
         height: 1,

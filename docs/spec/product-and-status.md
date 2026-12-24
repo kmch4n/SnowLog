@@ -52,7 +52,7 @@ Open issues are **proposals or defects**, not current behavior. An open Issue ma
 ## Privacy, offline behavior, and retention
 
 - Video metadata, tags, diaries, and preferences live in local SQLite. Reference-mode movies reside in the user's Photos library rather than in a SnowLog server.
-- Imported synthetic-ID videos must have a managed copy to remain playable. Reference-mode playback and picker resolution **may trigger iCloud network activity**, so "offline-first" does **not** mean every cloud-only Photos movie is offline playable.
+- Imported synthetic-ID videos must have a managed copy to remain playable. Picking a movie downloads it from iCloud when needed. Playback of a reference that is not on the device asks before it downloads. So "offline-first" does **not** mean every cloud-only Photos movie is offline playable.
 - The app's optional update lookup contacts Apple's lookup API. Other network behavior can be initiated indirectly by Photos or by explicit external-link interactions.
 - No app-specific JSON backup/export is available. Apple iCloud **device backup** may include the app's Documents; availability and restoration are OS-controlled. Uninstalling the app loses its container and cannot be reversed by simply reinstalling.
 - Deleting an app record does not delete the original photo/video in Photos. It does remove SnowLog-managed poster and owned-copy files when present.

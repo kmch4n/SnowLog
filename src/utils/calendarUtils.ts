@@ -39,7 +39,7 @@ export function getMonthOffset(
 
 /**
  * 基準日 + オフセットから、1週間分の Date 配列を返す
- * @param referenceDate 基準日（通常は今日）
+ * @param referenceDate 基準日
  * @param weekOffset 0 = 基準日を含む週、-1 = 前の週、+1 = 次の週
  */
 export function getWeekDates(
@@ -68,33 +68,6 @@ export function getWeekDates(
         dates.push(d);
     }
     return dates;
-}
-
-/**
- * 対象日を含む週の weekOffset（基準日を含む週 = 0）を返す
- * getWeekDates(referenceDate, offset, weekStartDay) が targetDate を含むような offset
- */
-export function getWeekOffsetForDate(
-    referenceDate: Date,
-    targetDate: Date,
-    weekStartDay: WeekStartDay
-): number {
-    const startOfWeek = (date: Date): Date => {
-        const copy = new Date(date);
-        copy.setHours(0, 0, 0, 0);
-        const jsDay = copy.getDay();
-        const dayIndex = weekStartDay === "monday"
-            ? (jsDay === 0 ? 6 : jsDay - 1)
-            : jsDay;
-        copy.setDate(copy.getDate() - dayIndex);
-        return copy;
-    };
-
-    const msPerWeek = 7 * 24 * 60 * 60 * 1000;
-    // DST による ±1 時間のずれは round で吸収する
-    return Math.round(
-        (startOfWeek(targetDate).getTime() - startOfWeek(referenceDate).getTime()) / msPerWeek
-    );
 }
 
 /**

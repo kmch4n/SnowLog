@@ -184,7 +184,9 @@ export default function DashboardScreen() {
                             title={t("dashboard.recentVideos")}
                             rightAction={{
                                 label: t("dashboard.seeMore"),
-                                onPress: () => router.push("/(tabs)/search"),
+                                // Search keeps its last filter, so name the one wanted here (#115)
+                                onPress: () =>
+                                    openSearch({ dateFrom: season.dateFrom, dateTo: season.dateTo }),
                             }}
                         >
                             {stats.recentVideos.map((video) => (

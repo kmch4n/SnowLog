@@ -7,6 +7,7 @@ import {
 } from "@/constants/diaryOptions";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { DiaryEntry } from "@/types";
+import { getDiaryDetails, type DiaryDetail } from "@/utils/diarySummary";
 
 /** Parse snow_condition JSON string into string array (safe fallback) */
 function parseSnowConditions(raw: string | null): string[] {
@@ -51,6 +52,22 @@ export function DiaryCard({ diary, onPress }: DiaryCardProps) {
         .filter((o): o is (typeof SNOW_CONDITION_OPTIONS)[number] => o != null);
 
     const hasTopBadges = weatherOption != null || snowOptions.length > 0;
+    const hasSummary = hasTopBadges || diary.skiResortName != null || diary.impressions !== "";
+
+    const formatDetail = (detail: DiaryDetail): string => {
+        switch (detail.field) {
+            case "temperature":
+                return `${t("diary.temperatureLabel")} ${detail.value}${t("diary.temperatureUnit")}`;
+            case "companions":
+                return `${t("diary.companionsLabel")} ${detail.value}`;
+            case "fatigueLevel":
+                return `${t("diary.fatigueLabel")} ${t(`diary.fatigue.${detail.value}`)}`;
+            case "expenses":
+                return `${t("diary.expensesLabel")} ${detail.value} ${t("diary.expensesUnit")}`;
+            case "numberOfRuns":
+                return `${t("diary.runsLabel")} ${detail.value}`;
+        }
+    };
 
     return (
         <TouchableOpacity
@@ -89,6 +106,13 @@ export function DiaryCard({ diary, onPress }: DiaryCardProps) {
             {diary.impressions !== "" && (
                 <Text style={styles.impressions} numberOfLines={2}>
                     {diary.impressions}
+                </Text>
+            )}
+
+            {/* 任意項目だけの日記が空の箱に見えないように（#114） */}
+            {!hasSummary && (
+                <Text style={styles.impressions} numberOfLines={2}>
+                    {getDiaryDetails(diary).map(formatDetail).join(" · ")}
                 </Text>
             )}
         </TouchableOpacity>

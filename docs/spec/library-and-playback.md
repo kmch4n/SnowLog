@@ -59,21 +59,24 @@ The capture date and time (`capturedAt`) is editable on the detail screen (Issue
 ### Photos reference
 
 1. Request/check Photos privilege via `requestPhotosAccess`, obtaining `all`, `limited` or `none`.
-2. If access is not `none`, use `getAssetInfoWithDownload(assetId)`. This existing Expo path may retrieve cloud media; it is **not** the future controlled network-policy adapter.
-3. Prefer `info.uri` (often a Photos-backed `ph://` URI) over `localUri` where supplied; capture width, height and duration for playback layout.
-4. Feed resolution outcome and access privilege into `decidePlaybackSource`.
+2. If access is not `none`, look the asset up with `lookupAssetOnDevice(assetId)`, which never uses the network.
+3. If Photos returns a file for the movie, play `info.uri` (a Photos-backed `ph://` URI). Width, height and duration size the player.
+4. If Photos knows the asset but returns no file, the movie is not on the device. Say so and mount no player: `expo-video` asks Photos with network access allowed, so a mounted player downloads on its own. The download starts when the user taps the button (Issue #86). The notice says that mobile data may be used. The app does not check the connection, so it must not promise otherwise.
+5. If the lookup throws, the state is unknown. Offer to try again and write nothing (Issue #103). Trying again hands the `ph://` URI to the player, because a movie can play although its lookup fails, as with slow motion.
+6. A player that reports an error returns to the state of step 5.
 
 ### Availability decision
 
 | Result | UI | Database update |
 | --- | --- | --- |
-| Source resolved; previously available | Play | No availability change |
-| Source resolved; previously flagged unavailable | Play | Set `is_file_available = 1` and refresh |
-| No source; full Photos access (or missing managed copy) | Missing movie | Set `is_file_available = 0` if it was 1 |
-| No source; Photos access is limited or denied | Access/permission guidance | **Do not** mark missing |
-| Temporary exception during resolution | No active URI until a future attempt | Do not overwrite persisted availability |
+| Movie on the device; previously available | Play | No availability change |
+| Movie on the device; previously flagged unavailable | Play | Set `is_file_available = 1` and refresh |
+| Asset known, movie not on the device | Notice with a download button | Set `is_file_available = 1` and refresh if it was 0 |
+| Asset not found; full Photos access (or missing managed copy) | Missing movie | Set `is_file_available = 0` if it was 1 |
+| Asset not found; Photos access is limited or denied | Access/permission guidance | **Do not** mark missing |
+| Lookup or player failed | Notice with a retry button | Do not overwrite persisted availability |
 
-`decidePlaybackSource` implements the pure outcome rules in `src/utils/playbackSource.ts`. A limited-selection restriction is **not** equivalent to deleting the underlying asset. The player component uses `expo-video`; any subsequent playback network request is subject to the underlying Expo/Photos behavior in this baseline.
+`decidePlaybackSource` implements the pure outcome rules in `src/utils/playbackSource.ts`, and `PlaybackNotice` shows the three notices. `scripts/tests/playbackHook.test.cjs` runs the hook for each row. The result for a movie that is only in iCloud follows from the Expo and Photos sources and has not been observed on a device yet. A limited-selection restriction is **not** equivalent to deleting the underlying asset. Once the player is mounted, its network requests are subject to the underlying Expo/Photos behavior.
 
 ## Thumbnail ownership and representation
 

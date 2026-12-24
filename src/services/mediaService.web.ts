@@ -26,8 +26,12 @@ export async function lookupAssetWithDownload(_assetId: string): Promise<{ statu
     return { status: "failed" };
 }
 
-export async function getAssetInfoWithDownload(_assetId: string): Promise<null> {
+export async function getAssetCaptureInfo(_assetId: string): Promise<null> {
     return null;
+}
+
+export async function lookupAssetOnDevice(_assetId: string): Promise<{ status: "failed" }> {
+    return { status: "failed" };
 }
 
 export async function checkAssetExists(_assetId: string): Promise<boolean> {
