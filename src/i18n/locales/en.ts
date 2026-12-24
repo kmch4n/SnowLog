@@ -440,6 +440,16 @@ export const en: Translations = {
             title: "Delete diary entry",
             body: "Delete the diary entry for this day?",
         },
+        saveFailed: {
+            title: "Could not save",
+            body: "The diary entry could not be saved. Keep editing, or discard your changes and close.",
+            keepEditing: "Keep editing",
+            discard: "Discard changes",
+        },
+        deleteFailed: {
+            title: "Could not delete",
+            body: "The diary entry could not be deleted. Please try again later.",
+        },
         weather: {
             sunny: "Sunny",
             cloudy: "Cloudy",

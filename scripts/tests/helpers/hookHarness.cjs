@@ -1,11 +1,13 @@
-// Runs the app's own hooks under node:test, without React Native or a renderer.
+// Runs the app's own hooks and components under node:test, without React Native.
 //
 // createHookHarness({ stubs }) transpiles modules under src/ on demand. A request for a
 // stubbed module gets the stub; every other "@/" or relative import loads the real
 // source; anything else throws, so a new native dependency has to be stubbed on purpose.
 //
 // mount(() => useSomething(args)) returns { current, unmount }. `current` re-renders
-// first when state changed, so it always shows the latest result. The React stand-in
+// first when state changed, so it always shows the latest result. A component is mounted
+// the same way: mount(() => Component(props)) returns its elements as { type, props },
+// one level deep, and findElements() searches them. The React stand-in
 // implements the hooks the app's hooks use, with dependency comparison and cleanups.
 // It does not batch, schedule or run StrictMode; do not test timing against it.
 
@@ -104,7 +106,12 @@ function createReact() {
 
 function createHookHarness({ stubs }) {
     const { react, mount } = createReact();
-    const allStubs = { react, ...stubs };
+    const element = (type, props) => ({ type, props: props ?? {} });
+    const allStubs = {
+        react,
+        "react/jsx-runtime": { jsx: element, jsxs: element, Fragment: "Fragment" },
+        ...stubs,
+    };
     const modules = new Map();
 
     function resolveSource(request, fromFile) {
@@ -157,7 +164,25 @@ function createHookHarness({ stubs }) {
         return module.exports;
     }
 
-    return { mount, load: (relativePath) => loadFile(path.join(srcRoot, relativePath)) };
+    return { react, mount, load: (relativePath) => loadFile(path.join(srcRoot, relativePath)) };
 }
 
-module.exports = { createHookHarness };
+/** Every element in a tree that matches, searching children and element-valued props */
+function findElements(node, matches, found = []) {
+    if (Array.isArray(node)) {
+        node.forEach((child) => findElements(child, matches, found));
+    } else if (node && typeof node === "object" && "type" in node && "props" in node) {
+        if (matches(node)) found.push(node);
+        Object.values(node.props).forEach((value) => findElements(value, matches, found));
+    }
+    return found;
+}
+
+/** The text of every string or number child in a tree */
+function textOf(node) {
+    if (Array.isArray(node)) return node.map(textOf).join("");
+    if (typeof node === "string" || typeof node === "number") return String(node);
+    return node && typeof node === "object" && node.props ? textOf(node.props.children) : "";
+}
+
+module.exports = { createHookHarness, findElements, textOf };

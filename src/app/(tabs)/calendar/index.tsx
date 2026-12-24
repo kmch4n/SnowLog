@@ -77,6 +77,7 @@ export default function CalendarScreen() {
         toggleViewMode,
         weekStartDay,
         dayInfoMap,
+        todayKey,
         prevMonth,
         nextMonth,
         weekDates,
@@ -227,6 +228,7 @@ export default function CalendarScreen() {
                                     month={month}
                                     selectedDay={selectedDay}
                                     dayInfoMap={dayInfoMap}
+                                    todayKey={todayKey}
                                     weekStartDay={weekStartDay}
                                     onSelectDay={setSelectedDay}
                                 />
@@ -241,6 +243,7 @@ export default function CalendarScreen() {
                                     weekDates={weekDates}
                                     selectedDay={selectedDay}
                                     dayInfoMap={dayInfoMap}
+                                    todayKey={todayKey}
                                     weekStartDay={weekStartDay}
                                     onSelectDay={setSelectedDay}
                                 />
@@ -267,7 +270,7 @@ export default function CalendarScreen() {
             )}
         </>
     ), [
-        isMonthView, year, month, selectedDay, dayInfoMap, weekStartDay,
+        isMonthView, year, month, selectedDay, dayInfoMap, todayKey, weekStartDay,
         weekDates, weekTitle, panelTitle, selectedDateVideos.length, diary,
         prevMonth, nextMonth, prevWeek, nextWeek, toggleViewMode, setSelectedDay,
         viewTogglePan, calendarDragStyle,

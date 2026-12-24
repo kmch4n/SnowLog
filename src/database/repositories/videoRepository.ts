@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, max, notInArray, or, sql, type SQL } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import { db, videoTags, videos } from "../index";
@@ -287,21 +287,17 @@ export async function getSkiResortNamesForCapturedDay(
 
 /** 最近使われたスキー場名を新しい順で取得する */
 export async function getRecentSkiResortNames(limit = 3): Promise<string[]> {
+    // One row per name. Reading the latest N videos instead returned a single name
+    // after a day with more than N videos at one resort (#108)
     const rows = await db
         .select({ skiResortName: videos.skiResortName })
         .from(videos)
-        .where(and(isNotNull(videos.skiResortName), ne(videos.skiResortName, "")))
-        .orderBy(desc(videos.capturedAt))
-        .limit(Math.max(limit * 5, limit));
+        .where(isNotNull(videos.skiResortName))
+        .groupBy(videos.skiResortName)
+        .orderBy(desc(max(videos.capturedAt)));
 
-    const names: string[] = [];
-    for (const row of rows) {
-        const name = row.skiResortName?.trim();
-        if (!name || names.includes(name)) continue;
-        names.push(name);
-        if (names.length >= limit) break;
-    }
-    return names;
+    const names = rows.map((row) => row.skiResortName?.trim() ?? "").filter((name) => name !== "");
+    return [...new Set(names)].slice(0, limit);
 }
 
 /** 複数動画のお気に入り状態を一括設定する */

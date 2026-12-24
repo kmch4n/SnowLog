@@ -25,6 +25,8 @@ The settings page also conveys backup/uninstall limitations. The **media-priorit
 
 Resort favorites are string names with a uniqueness constraint. They support suggestions; they do not rewrite a video's existing resort name. `SkiResortSearch` draws from the bundled resort master, favorites, recent and same-day suggestions, and manual input.
 
+The field reports a value as soon as its text equals a catalog name, which is when it shows the check mark. A form can therefore save without the field losing focus (Issue #106). Typing past that name returns to the value from before, and text that matches nothing goes back to the current value when the field loses focus. Typing shows the suggestion list, also right after a pick, because a pick leaves the keyboard up (Issue #112). Recent resorts are the distinct names of the whole library, latest capture first (Issue #108).
+
 Tag types are `technique`, `skier` and `custom`. The tag management screen is focused on user-defined custom tags. `tagRepository.deleteCustomTag` verifies type **before** deleting any links, then deletes `video_tags` links and the tag in a synchronous transaction. Removing a custom tag therefore removes that association from every video; it is not merely a UI hide operation.
 
 ### Add rows above the keyboard
@@ -50,7 +52,7 @@ Pair scoring currently includes:
 
 A pair qualifies if filenames match and durations differ by at most 2 seconds, **or** capture timestamps differ by at most 5 seconds and durations by at most 1 second, **or** total score is at least 5. Comparison scans a time-local window and shared exact-filename buckets.
 
-Qualified pairs form an **undirected connected graph**. Connected components of size at least 2 become groups, ordered by best similarity and size. A group's highest pair score ≥7 implies `high` confidence, otherwise `medium`. Confidence is an estimate, not proof that two movies are identical. The UI presents candidate groups with reasons and explicit selection/deletion; it must not auto-delete solely from the score. Actual deletions use the shared DB-first cleanup service.
+Qualified pairs form an **undirected connected graph**. Connected components of size at least 2 become groups, ordered by best similarity and size. A group's highest pair score ≥7 implies `high` confidence, otherwise `medium`. Confidence is an estimate, not proof that two movies are identical. The UI presents candidate groups with reasons and explicit selection/deletion; it must not auto-delete solely from the score. A group the user has not touched starts with every video but the newest marked. Once the user marks or keeps anything in a group, that choice belongs to its videos: it survives a reload, an edit on the detail screen and a deletion in any group, and a video that joins the group later is kept (Issue #110, `duplicateSelection.ts`). Actual deletions use the shared DB-first cleanup service.
 
 ## Localization contract
 
