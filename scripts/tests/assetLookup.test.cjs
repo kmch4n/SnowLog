@@ -49,6 +49,7 @@ const mediaLibraryStub = {
 const originalLoad = Module._load;
 Module._load = function (request, ...rest) {
     if (request === "expo-media-library") return mediaLibraryStub;
+    if (request === "expo-media-library/next") return {};
     return originalLoad.call(this, request, ...rest);
 };
 // The emit is rooted at src/ because mediaService imports ../utils.
