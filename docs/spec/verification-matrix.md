@@ -24,7 +24,7 @@ A fake counts for the logic around it, not for the service it replaces. "The imp
 | Single import, GPS suggestion | Sim `02_import`; Node `importService`, `importHooks`, `geoUtils` | iCloud-only movie: Device |
 | First-frame preview, thumbnails | Shot `12_selected.png` | Codec, HDR and slow-motion variants: Device |
 | Bulk import, skip, GPS confirmation | Sim `07_bulk_import`; Node `bulkImportGpsGroups`, `bulkImportProgressUtils` | |
-| Stopping a batch | Sim `13_bulk_stop`; Node `importHooks` | Stopping during an iCloud download: Device |
+| Stopping a batch | Node `importHooks`. No flow: twelve short movies are imported before a tap on Stop arrives, so a flow races the import | Stopping during an iCloud download: Device |
 | Failed import leaves nothing behind | Node `importService`, `importHooks`, `pickScratchFiles` | Full disk: Device |
 | Photos access denied | Sim `11_photos_denied` | |
 | Limited Photos access, movie outside the selection | Sim `12_photos_limited`; Node `playbackSource`, `assetLookup` | Changing the selection while the app runs: None |
@@ -49,7 +49,7 @@ A fake counts for the logic around it, not for the service it replaces. "The imp
 | Cleanup spares new and protected files | Node `orphanCleanupRun`, `importService` | |
 | Startup repair leaves a user-set date alone | Sim `08_capture_date`; Node `videoCapturedAt` | |
 | Missing access is not a missing file | Sim `11_photos_denied`; Node `playbackSource`, `playbackHook` | |
-| Data survives a relaunch | Sim `05`, `06`, `08`, `09`, `10`, `13` | Force quit in the middle of a write: None |
+| Data survives a relaunch | Sim `05`, `06`, `08`, `09`, `10` | Force quit in the middle of a write: None |
 | Seasons and local dates | Node `dateUtils`, `calendarUtils` in Asia/Tokyo; `dashboardStats` | |
 | Locale tables match | Node `i18nKeys`, `i18nPlural`; TypeScript | Layout of long English text: Shot |
 | Web shims match | Node `webShimParity`, `webEmptyModules`; Web | |
