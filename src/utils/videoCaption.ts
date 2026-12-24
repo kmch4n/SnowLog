@@ -1,6 +1,7 @@
 import type { SupportedLocale } from "../i18n/types";
 import type { VideoWithTags } from "../types";
-import { formatDate, formatDateTime, toIntlLocale } from "./dateUtils";
+import { formatDate, toIntlLocale } from "./dateUtils";
+import { isDefaultTitle } from "./defaultTitle";
 
 type CaptionSource = Pick<
     VideoWithTags,
@@ -14,18 +15,10 @@ export interface VideoCaption {
     details: string[];
 }
 
-/** ICU versions differ in the space before AM/PM; treat all spaces alike */
-const normalize = (text: string) => text.replace(/\s/gu, " ").trim();
-
 /** An import the user did not name is titled with its capture date and time. */
-export function hasOwnTitle(
-    video: Pick<VideoWithTags, "title" | "capturedAt">
-): boolean {
-    if (!video.title?.trim()) return false;
-    const title = normalize(video.title);
-    return !(["ja", "en"] as const).some(
-        (locale) => normalize(formatDateTime(video.capturedAt, locale)) === title
-    );
+export function hasOwnTitle(video: Pick<VideoWithTags, "title" | "capturedAt">): boolean {
+    const title = video.title?.trim();
+    return Boolean(title) && !isDefaultTitle(title!, video.capturedAt);
 }
 
 /** Text for a video card. File names and automatic titles say nothing a date does not. */

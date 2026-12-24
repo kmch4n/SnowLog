@@ -19,6 +19,19 @@ export function buildDefaultTitle(capturedAt: number, locale: SupportedLocale): 
     return formatDateTime(capturedAt, locale);
 }
 
+/** The language a title is the default one in, or undefined when the user wrote it */
+function defaultTitleLocale(title: string, capturedAt: number): SupportedLocale | undefined {
+    const current = normalizeSpaces(title);
+    return LOCALES.find(
+        (candidate) => normalizeSpaces(buildDefaultTitle(capturedAt, candidate)) === current
+    );
+}
+
+/** Whether the title says no more than the capture date does */
+export function isDefaultTitle(title: string, capturedAt: number): boolean {
+    return defaultTitleLocale(title, capturedAt) !== undefined;
+}
+
 export interface TitleChange {
     from: string;
     to: string;
@@ -37,10 +50,7 @@ export function followCaptureDate(
     newCapturedAt: number
 ): TitleChange | null {
     if (title === null) return null;
-    const current = normalizeSpaces(title);
-    const locale = LOCALES.find(
-        (candidate) => normalizeSpaces(buildDefaultTitle(oldCapturedAt, candidate)) === current
-    );
+    const locale = defaultTitleLocale(title, oldCapturedAt);
     if (!locale) return null;
 
     const to = buildDefaultTitle(newCapturedAt, locale);
