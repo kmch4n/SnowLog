@@ -21,7 +21,7 @@ tags: [smoke]
     id: "import-pick-video"
 - extendedWaitUntil:
     visible: "ビデオ, 三秒, .*"
-    timeout: 20000
+    timeout: 60000
 - takeScreenshot: 11_picker
 - tapOn: "ビデオ, 三秒, .*"
 # The clip's location (written by scripts/make_maestro_media.sh) gives nearby

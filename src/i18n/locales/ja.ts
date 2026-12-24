@@ -268,6 +268,16 @@ export const ja = {
             },
         },
         fileMissing: "元の動画ファイルが見つかりません",
+        needsDownload: {
+            title: "この動画は iPhone に保存されていません",
+            body: "再生するには iCloud からダウンロードします。モバイルデータ通信を使うことがあります。",
+            action: "ダウンロードして再生",
+        },
+        playbackFailed: {
+            title: "動画を読み込めませんでした",
+            body: "通信状態を確認して、もう一度お試しください。写真アプリで再生できるかも確かめてください。",
+            action: "もう一度試す",
+        },
         saveStatus: {
             saving: "保存中...",
             saved: "保存済み",

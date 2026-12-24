@@ -57,6 +57,7 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | `src/components/ErrorBoundaryScreen.tsx` | Recoverable application failure UI. |
 | `src/components/FilterBar.tsx` | Text, resort, tag and date filters with input debounce. |
 | `src/components/GpsConfirmationDialog.tsx` | Confirm grouped resort assignments after batch import. |
+| `src/components/PlaybackNotice.tsx` | Notice in place of the player: the reason and one action (settings, download, retry). |
 | `src/components/SkiResortSearch.tsx` | Resort search, suggestions, favorites and free text. |
 | `src/components/TagChip.tsx` | Styled tag display and optional remove action. |
 | `src/components/TagSelector.tsx` | Tag selection and custom-tag creation for a video. |
@@ -85,7 +86,7 @@ The bundled resort data set is `src/constants/skiResorts.json` (378 rows at the 
 | `src/hooks/useDashboard.ts` | Season selection, stats fetch and recent video enrichment. |
 | `src/hooks/useDiaryEntry.ts` | Read, upsert and delete one diary by local date key. |
 | `src/hooks/useKeyboardBottomInset.ts` | iOS keyboard overlap of a view, measured in window coordinates, as bottom padding. |
-| `src/hooks/usePlaybackSource.ts` | Resolve reference/copy movie URI and availability/permission state. |
+| `src/hooks/usePlaybackSource.ts` | Resolve reference/copy movie URI without the network; playback status, download on request and retry. |
 | `src/hooks/useSelectionMode.ts` | Selected-video set and transition into/out of bulk selection. |
 | `src/hooks/useSingleVideoSave.ts` | Single import Save, same-day resort prompt and return. |
 | `src/hooks/useSkiResortSuggestions.ts` | Suggestions from date context, recents and stored resorts. |
@@ -300,7 +301,7 @@ The root test runner discovers every top-level `scripts/tests/*.test.cjs` file. 
 | --- | --- |
 | Persistence and migrations | `appPreferenceRepository.test.cjs`, `deleteCustomTag.test.cjs`, `diaryEntryRepository.test.cjs` (also favorite resorts), `tagRepository.test.cjs`, `syncTransactions.test.cjs`, `migrationForeignKeys.test.cjs`, `repositoryHarnessDriver.test.cjs`, `repositoryHarnessMigrations.test.cjs` |
 | Video storage, import and deletion | `importService.test.cjs` (import row, files and failure cleanup on real SQLite), `importHooks.test.cjs` (pick order, leftovers, failed lookups, closed confirmation), `pickScratchFiles.test.cjs`, `assetId.test.cjs`, `assetLookup.test.cjs`, `bulkImportGpsGroups.test.cjs`, `bulkImportProgressUtils.test.cjs`, `managedVideoPath.test.cjs`, `thumbnailPath.test.cjs`, `videoDeletionOrder.test.cjs`, `orphanCleanupRun.test.cjs`, `videoStorageBackfill.test.cjs`, `videoStorageMigration.test.cjs`, `videoStorageMode.test.cjs` |
-| Transfer/network groundwork | `mediaMutationCoordinator.test.cjs`, `mediaPolicy.test.cjs`, `mediaPolicyService.test.cjs`, `snowlogMediaContract.test.cjs`, `videoTransferJob.test.cjs`, `videoTransferJobRepository.test.cjs`, `videoTransferRecovery.test.cjs`, `videoTransferRunner.test.cjs`, `photosErrors.test.cjs`, `playbackSource.test.cjs` |
+| Transfer/network groundwork | `mediaMutationCoordinator.test.cjs`, `mediaPolicy.test.cjs`, `mediaPolicyService.test.cjs`, `snowlogMediaContract.test.cjs`, `videoTransferJob.test.cjs`, `videoTransferJobRepository.test.cjs`, `videoTransferRecovery.test.cjs`, `videoTransferRunner.test.cjs`, `photosErrors.test.cjs`, `playbackSource.test.cjs`, `playbackHook.test.cjs` (each outcome of the detail player) |
 | User features and dates | `calendarToday.test.cjs` (calendar across midnight), `calendarUtils.test.cjs`, `dashboardLinks.test.cjs`, `dashboardStats.test.cjs`, `dateUtils.test.cjs`, `debouncedTask.test.cjs`, `defaultTitle.test.cjs`, `diaryEditor.test.cjs` (failed saves, card summary), `duplicateDetectionService.test.cjs`, `duplicateSelection.test.cjs`, `geoUtils.test.cjs`, `homeSwipeDelete.test.cjs`, `capturedAtEdit.test.cjs`, `videoCapturedAt.test.cjs` (user-set date versus startup repair on real SQLite), `parseTechniques.test.cjs`, `recentResorts.test.cjs`, `searchRouteParams.test.cjs`, `skiResortSearch.test.cjs`, `techniqueSeeding.test.cjs`, `videoDetailKeyboardAccessory.test.cjs`, `videoListEquality.test.cjs`, `videoSearch.test.cjs`, `versionUtils.test.cjs` |
 | Web and localization | `i18nKeys.test.cjs`, `i18nPlural.test.cjs`, `webAlertQueue.test.cjs`, `webEmptyModules.test.cjs`, `webShimParity.test.cjs` |
 | Verification tooling | `maestroSuite.test.cjs` (simulator flow selection and run report) |
